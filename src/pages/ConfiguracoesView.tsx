@@ -19,7 +19,14 @@ import {
 } from 'lucide-react'
 
 export const ConfiguracoesView: React.FC = () => {
-  const { currentCompany, currentUnit, currentProfile } = useAppState()
+  const {
+    currentCompany,
+    currentUnit,
+    currentProfile,
+    activeSegments,
+    toggleSegment,
+    SEGMENT_DEFINITIONS,
+  } = useAppState()
   const { theme, setTheme } = useAppTheme()
 
   return (
@@ -284,6 +291,57 @@ export const ConfiguracoesView: React.FC = () => {
                 </div>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Matriz de Módulos por Segmento */}
+        <Card className="border shadow-sm lg:col-span-2 border-primary/40">
+          <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Layers className="w-4 h-4 text-primary" />
+              Matriz de Módulos por Segmento
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Declare quais segmentos a empresa opera. A navegação e os indicadores da Área de
+              Trabalho reagem imediatamente — telas de um segmento só aparecem com ele ativo. Uma
+              empresa pode manter todos os segmentos ativos ao mesmo tempo.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {SEGMENT_DEFINITIONS.map((seg) => {
+                const isActive = activeSegments.includes(seg.id)
+                return (
+                  <div
+                    key={seg.id}
+                    className={`p-3 rounded-lg border text-xs transition-colors ${
+                      isActive ? 'border-primary/60 bg-primary/10' : 'border-border/60 bg-card'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-bold text-foreground">{seg.label}</span>
+                      <Button
+                        size="sm"
+                        variant={isActive ? 'default' : 'outline'}
+                        className="h-7 text-[11px]"
+                        aria-label={`${isActive ? 'Desativar' : 'Ativar'} segmento ${seg.label}`}
+                        onClick={() => toggleSegment(seg.id)}
+                      >
+                        {isActive ? 'Ativo' : 'Ativar'}
+                      </Button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">{seg.description}</p>
+                  </div>
+                )
+              })}
+            </div>
+            {activeSegments.length === 0 && (
+              <p className="text-xs text-amber-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5" />
+                Nenhum segmento ativo: apenas o núcleo comum (agenda, atendimento, tutores e pets)
+                permanece disponível.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

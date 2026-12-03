@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState } from 'react'
 import {
   BusinessCompany,
+  BusinessSegment,
   BusinessUnit,
   DemoProfile,
   AppointmentRecord,
@@ -12,6 +13,17 @@ import {
   CatalogProduct,
   AppointmentStatus,
   ServiceType,
+  AnamnesisRecord,
+  WeightEntry,
+  PrescriptionRecord,
+  TutorFeedback,
+  TriageRecord,
+  ClinicalDischarge,
+  ClinicalCareStage,
+  HospitalizationBed,
+  HospitalizationStay,
+  HospitalizationEvolution,
+  ShiftPeriod,
 } from '@/types/petErp'
 import {
   DEMO_COMPANIES,
@@ -24,6 +36,14 @@ import {
   DEMO_NOTES,
   DEMO_PRODUCTS,
   DEMO_SERVICES,
+  DEMO_ANAMNESIS,
+  DEMO_WEIGHTS,
+  DEMO_PRESCRIPTIONS,
+  DEMO_FEEDBACKS,
+  DEMO_TRIAGES,
+  DEMO_BEDS,
+  DEMO_STAYS,
+  DEMO_EVOLUTIONS,
 } from '@/data/demoData'
 import { toast } from 'sonner'
 
@@ -40,7 +60,12 @@ interface AppStateContextType {
   setUnit: (unitId: string) => void
   companies: BusinessCompany[]
 
-  // Dados operacionais
+  // Matriz de segmentos ativos da empresa corrente
+  activeSegments: BusinessSegment[]
+  hasSegment: (segment: BusinessSegment) => boolean
+  toggleSegment: (segment: BusinessSegment) => void
+
+  // Dados operacionais (núcleo comum a todo segmento)
   appointments: AppointmentRecord[]
   tutors: TutorContact[]
   pets: PetRecord[]
@@ -48,6 +73,98 @@ interface AppStateContextType {
   exams: ClinicalExam[]
   clinicalNotes: ClinicalNote[]
   products: CatalogProduct[]
+
+  // Dados clínicos (módulo clínica veterinária)
+  anamnesisRecords: AnamnesisRecord[]
+  weightEntries: WeightEntry[]
+  prescriptions: PrescriptionRecord[]
+  tutorFeedbacks: TutorFeedback[]
+  triages: TriageRecord[]
+  discharges: ClinicalDischarge[]
+  beds: HospitalizationBed[]
+  stays: HospitalizationStay[]
+  evolutions: HospitalizationEvolution[]
+
+  // Credencial clínica do profissional logado
+  canEditClinical: boolean
+  clinicalLicense: string | null
+
+  // Fluxo de atendimento clínico: fila → triagem → consulta → alta/reinternação
+  registerTriage: (data: {
+    appointmentId: string
+    petId: string
+    temperatureC: number
+    heartRateBpm: number
+    respiratoryRateBpm: number
+    capillaryRefillTime: string
+    mucousMembranes: TriageRecord['mucousMembranes']
+    painScore: number
+    chiefComplaint: string
+    priority: TriageRecord['priority']
+  }) => boolean
+  startClinicalConsultation: (appointmentId: string) => void
+  concludeClinicalCare: (
+    appointmentId: string,
+    stage: 'alta' | 'reinternacao',
+    reason: string,
+  ) => boolean
+  getCareStage: (appointmentId: string) => ClinicalCareStage
+  careStages: Record<string, ClinicalCareStage>
+
+  // Prontuário clínico estendido
+  addAnamnesis: (data: {
+    petId: string
+    appointmentId?: string
+    chiefComplaint: string
+    appetite: AnamnesisRecord['appetite']
+    waterIntake: AnamnesisRecord['waterIntake']
+    vomiting: boolean
+    diarrhea: boolean
+    lethargy: boolean
+    medicationsInUse: string
+    environmentNotes: string
+  }) => boolean
+  addWeightEntry: (data: { petId: string; weightKg: number; bcs: number }) => boolean
+  addPrescription: (data: {
+    petId: string
+    appointmentId?: string
+    medication: string
+    dose: string
+    frequency: string
+    durationDays: number
+    instructions: string
+  }) => boolean
+  addTutorFeedback: (data: {
+    petId: string
+    appointmentId?: string
+    summary: string
+    homeCareInstructions: string
+    returnWarning: string
+  }) => boolean
+  addExamResult: (data: {
+    petId: string
+    title: string
+    laboratory: string
+    resultsSummary: string
+    status: 'normal' | 'alterado' | 'pendente'
+  }) => boolean
+
+  // Internação
+  admitToBed: (data: {
+    bedId: string
+    petId: string
+    reason: string
+    therapeuticPlan: string
+  }) => boolean
+  dischargeFromBed: (stayId: string) => void
+  addEvolution: (data: {
+    stayId: string
+    shift: ShiftPeriod
+    observation: string
+    appetite: boolean
+    hydration: boolean
+    medicationsGiven: boolean
+  }) => boolean
 
   // Ações da Agenda e Atendimentos
   createAppointment: (data: {
@@ -117,9 +234,26 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [tutors, setTutors] = useState<TutorContact[]>(DEMO_TUTORS)
   const [pets, setPets] = useState<PetRecord[]>(DEMO_PETS)
   const [vaccines, setVaccines] = useState<ClinicalVaccine[]>(DEMO_VACCINES)
-  const [exams] = useState<ClinicalExam[]>(DEMO_EXAMS)
+  const [exams, setExamsState] = useState<ClinicalExam[]>(DEMO_EXAMS)
   const [clinicalNotes, setClinicalNotes] = useState<ClinicalNote[]>(DEMO_NOTES)
   const [products] = useState<CatalogProduct[]>(DEMO_PRODUCTS)
+
+  // Dados do módulo clínica veterinária
+  const [anamnesisRecords, setAnamnesisRecords] = useState<AnamnesisRecord[]>(DEMO_ANAMNESIS)
+  const [weightEntries, setWeightEntries] = useState<WeightEntry[]>(DEMO_WEIGHTS)
+  const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>(DEMO_PRESCRIPTIONS)
+  const [tutorFeedbacks, setTutorFeedbacks] = useState<TutorFeedback[]>(DEMO_FEEDBACKS)
+  const [triages, setTriages] = useState<TriageRecord[]>(DEMO_TRIAGES)
+  const [discharges, setDischarges] = useState<ClinicalDischarge[]>([])
+  const [beds] = useState<HospitalizationBed[]>(DEMO_BEDS)
+  const [stays, setStays] = useState<HospitalizationStay[]>(DEMO_STAYS)
+  const [evolutions, setEvolutions] = useState<HospitalizationEvolution[]>(DEMO_EVOLUTIONS)
+
+  // Trilha operacional do fluxo clínico por agendamento
+  const [careStages, setCareStages] = useState<Record<string, ClinicalCareStage>>({
+    apt_101: 'triagem',
+    apt_102: 'consulta',
+  })
 
   // Idempotência local: mapa de chaves executadas
   const [idempotencyMap, setIdempotencyMap] = useState<Record<string, any>>(() => {
@@ -147,6 +281,31 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const currentUnit =
     currentCompany.units.find((u) => u.id === currentUnitId) ?? currentCompany.units[0]
+
+  // Segmentos ativos da empresa corrente: controla navegação e indicadores
+  const [segmentOverrides, setSegmentOverrides] = useState<
+    Partial<Record<string, BusinessSegment[]>>
+  >({})
+  const activeSegments = segmentOverrides[currentCompany.id] ?? currentCompany.activeSegments
+
+  const hasSegment = (segment: BusinessSegment) => activeSegments.includes(segment)
+
+  const toggleSegment = (segment: BusinessSegment) => {
+    setSegmentOverrides((prev) => {
+      const base = prev[currentCompany.id] ?? currentCompany.activeSegments
+      const next = base.includes(segment) ? base.filter((s) => s !== segment) : [...base, segment]
+      return { ...prev, [currentCompany.id]: next }
+    })
+    toast.success('Matriz de segmentos atualizada para esta empresa (sessão de demonstração).')
+  }
+
+  // Credencial clínica: sem CRMV ativo, o profissional só tem leitura
+  const canEditClinical = Boolean(
+    currentProfile.licenseNumber ||
+    currentProfile.profession === 'vet' ||
+    currentProfile.role === 'owner',
+  )
+  const clinicalLicense = currentProfile.licenseNumber ?? null
 
   const handleSetCompany = (companyId: string) => {
     const comp = DEMO_COMPANIES.find((c) => c.id === companyId)
@@ -393,9 +552,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }) => {
     // Se a categoria for anamnese, exame_fisico ou prescricao, checa se é vet ou proprietário
     const isClinical = ['anamnese', 'exame_fisico', 'prescricao'].includes(data.category)
-    if (isClinical && currentProfile.profession !== 'vet' && currentProfile.role !== 'owner') {
+    if (isClinical && !canEditClinical) {
       toast.error(
-        'Apenas médicos veterinários habilitados podem emitir notas clínicas e prescrições.',
+        'Apenas médicos veterinários habilitados podem emitir notas clínicas e prescrições. Seu acesso é somente leitura.',
       )
       return false
     }
@@ -424,9 +583,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     nextDueDate: string
     batch: string
   }) => {
-    if (currentProfile.profession !== 'vet' && currentProfile.role !== 'owner') {
+    if (!canEditClinical) {
       toast.error(
-        'Apenas médicos veterinários habilitados com CRMV podem assinar registros vacinais.',
+        'Apenas profissionais com CRMV ativo podem assinar registros vacinais. Seu acesso é somente leitura.',
       )
       return false
     }
@@ -447,6 +606,378 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return true
   }
 
+  /* ---------------------------------------------------------------- */
+  /* Fluxo de atendimento clínico: fila → triagem → consulta → alta    */
+  /* ---------------------------------------------------------------- */
+
+  const registerTriage = (data: {
+    appointmentId: string
+    petId: string
+    temperatureC: number
+    heartRateBpm: number
+    respiratoryRateBpm: number
+    capillaryRefillTime: string
+    mucousMembranes: TriageRecord['mucousMembranes']
+    painScore: number
+    chiefComplaint: string
+    priority: TriageRecord['priority']
+  }) => {
+    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const newTriage: TriageRecord = {
+      id: `tri_${Date.now()}`,
+      appointmentId: data.appointmentId,
+      petId: data.petId,
+      triageAt: timestamp,
+      temperatureC: data.temperatureC,
+      heartRateBpm: data.heartRateBpm,
+      respiratoryRateBpm: data.respiratoryRateBpm,
+      capillaryRefillTime: data.capillaryRefillTime,
+      mucousMembranes: data.mucousMembranes,
+      painScore: data.painScore,
+      chiefComplaint: data.chiefComplaint,
+      priority: data.priority,
+      performedBy: currentProfile.name,
+    }
+    setTriages((prev) => [newTriage, ...prev])
+    setCareStages((prev) => ({ ...prev, [data.appointmentId]: 'triagem' }))
+    setAppointments((prev) =>
+      prev.map((apt) =>
+        apt.id === data.appointmentId
+          ? {
+              ...apt,
+              historyLog: [
+                ...(apt.historyLog || []),
+                `${timestamp} - Triagem registrada por ${currentProfile.name} (prioridade: ${data.priority})`,
+              ],
+            }
+          : apt,
+      ),
+    )
+    toast.success('Triagem registrada. Paciente liberado para a fila de consulta.')
+    return true
+  }
+
+  const startClinicalConsultation = (appointmentId: string) => {
+    const apt = appointments.find((a) => a.id === appointmentId)
+    if (!apt) return
+    const stage = careStages[appointmentId] ?? 'fila'
+    if (stage !== 'triagem') {
+      toast.error('Registre a triagem antes de iniciar a consulta clínica.')
+      return
+    }
+    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    setCareStages((prev) => ({ ...prev, [appointmentId]: 'consulta' }))
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === appointmentId
+          ? {
+              ...a,
+              status: 'in_progress',
+              historyLog: [
+                ...(a.historyLog || []),
+                `${timestamp} - Consulta clínica iniciada por ${currentProfile.name}`,
+              ],
+            }
+          : a,
+      ),
+    )
+    toast.success(`Consulta de ${apt.petName} em andamento.`)
+  }
+
+  const concludeClinicalCare = (
+    appointmentId: string,
+    stage: 'alta' | 'reinternacao',
+    reason: string,
+  ) => {
+    const apt = appointments.find((a) => a.id === appointmentId)
+    if (!apt) {
+      toast.error('Atendimento não encontrado.')
+      return false
+    }
+    if (!canEditClinical) {
+      toast.error(
+        'Somente profissionais com CRMV ativo podem conceder alta ou reinternar pacientes.',
+      )
+      return false
+    }
+    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const newDischarge: ClinicalDischarge = {
+      id: `dis_${Date.now()}`,
+      appointmentId,
+      petId: apt.petId,
+      stage,
+      decidedAt: timestamp,
+      decidedBy: currentProfile.name,
+      reason,
+    }
+    setDischarges((prev) => [newDischarge, ...prev])
+    setCareStages((prev) => ({ ...prev, [appointmentId]: stage }))
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === appointmentId
+          ? {
+              ...a,
+              status: 'completed',
+              historyLog: [
+                ...(a.historyLog || []),
+                `${timestamp} - ${stage === 'alta' ? 'Alta concedida' : 'Reinternação autorizada'} por ${currentProfile.name}: ${reason}`,
+              ],
+            }
+          : a,
+      ),
+    )
+    toast.success(stage === 'alta' ? 'Alta registrada com sucesso.' : 'Reinternação autorizada.')
+    return true
+  }
+
+  const getCareStage = (appointmentId: string): ClinicalCareStage =>
+    careStages[appointmentId] ?? 'fila'
+
+  /* ---------------------------------------------------------------- */
+  /* Prontuário clínico estendido                                      */
+  /* ---------------------------------------------------------------- */
+
+  const addAnamnesis = (data: {
+    petId: string
+    appointmentId?: string
+    chiefComplaint: string
+    appetite: AnamnesisRecord['appetite']
+    waterIntake: AnamnesisRecord['waterIntake']
+    vomiting: boolean
+    diarrhea: boolean
+    lethargy: boolean
+    medicationsInUse: string
+    environmentNotes: string
+  }) => {
+    if (!canEditClinical) {
+      toast.error('Seu perfil não possui CRMV ativo: acesso somente leitura ao prontuário.')
+      return false
+    }
+    const newRecord: AnamnesisRecord = {
+      id: `ana_${Date.now()}`,
+      petId: data.petId,
+      appointmentId: data.appointmentId,
+      authorName: currentProfile.name,
+      date: new Date().toISOString().slice(0, 10),
+      chiefComplaint: data.chiefComplaint,
+      appetite: data.appetite,
+      waterIntake: data.waterIntake,
+      vomiting: data.vomiting,
+      diarrhea: data.diarrhea,
+      lethargy: data.lethargy,
+      medicationsInUse: data.medicationsInUse,
+      environmentNotes: data.environmentNotes,
+    }
+    setAnamnesisRecords((prev) => [newRecord, ...prev])
+    toast.success('Anamnese estruturada registrada no prontuário.')
+    return true
+  }
+
+  const addWeightEntry = (data: { petId: string; weightKg: number; bcs: number }) => {
+    if (!canEditClinical) {
+      toast.error('Somente profissionais com CRMV ativo podem lançar peso/BCS.')
+      return false
+    }
+    const newEntry: WeightEntry = {
+      id: `wei_${Date.now()}`,
+      petId: data.petId,
+      date: new Date().toISOString().slice(0, 10),
+      weightKg: data.weightKg,
+      bcs: data.bcs,
+      authorName: currentProfile.name,
+    }
+    setWeightEntries((prev) => [newEntry, ...prev])
+    setPets((prev) =>
+      prev.map((p) => (p.id === data.petId ? { ...p, weightKg: data.weightKg, bcs: data.bcs } : p)),
+    )
+    toast.success('Nova aferição de peso e BCS registrada.')
+    return true
+  }
+
+  const addPrescription = (data: {
+    petId: string
+    appointmentId?: string
+    medication: string
+    dose: string
+    frequency: string
+    durationDays: number
+    instructions: string
+  }) => {
+    if (!canEditClinical) {
+      toast.error('Prescrição é ato privativo de médico veterinário com CRMV ativo.')
+      return false
+    }
+    const newPrescription: PrescriptionRecord = {
+      id: `pre_${Date.now()}`,
+      petId: data.petId,
+      appointmentId: data.appointmentId,
+      authorName: currentProfile.name,
+      authorLicense: currentProfile.licenseNumber || 'CRMV-SP 00.000',
+      date: new Date().toISOString().slice(0, 10),
+      medication: data.medication,
+      dose: data.dose,
+      frequency: data.frequency,
+      durationDays: data.durationDays,
+      instructions: data.instructions,
+    }
+    setPrescriptions((prev) => [newPrescription, ...prev])
+    setClinicalNotes((prev) => [
+      {
+        id: `note_${Date.now()}`,
+        petId: data.petId,
+        appointmentId: data.appointmentId,
+        authorName: currentProfile.name,
+        authorRole: currentProfile.roleLabel,
+        authorLicense: currentProfile.licenseNumber,
+        date: new Date().toISOString().slice(0, 10),
+        title: 'Prescrição medicamentosa',
+        body: `${data.medication} — ${data.dose}, ${data.frequency}, por ${data.durationDays} dia(s). ${data.instructions}`,
+        category: 'prescricao',
+      },
+      ...prev,
+    ])
+    toast.success('Prescrição assinada e lançada no prontuário.')
+    return true
+  }
+
+  const addTutorFeedback = (data: {
+    petId: string
+    appointmentId?: string
+    summary: string
+    homeCareInstructions: string
+    returnWarning: string
+  }) => {
+    if (!canEditClinical) {
+      toast.error('Devolutiva clínica exige CRMV ativo.')
+      return false
+    }
+    const newFeedback: TutorFeedback = {
+      id: `fb_${Date.now()}`,
+      petId: data.petId,
+      appointmentId: data.appointmentId,
+      date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+      authorName: currentProfile.name,
+      summary: data.summary,
+      homeCareInstructions: data.homeCareInstructions,
+      returnWarning: data.returnWarning,
+      acknowledged: false,
+    }
+    setTutorFeedbacks((prev) => [newFeedback, ...prev])
+    toast.success('Devolutiva registrada e disponível para o tutor.')
+    return true
+  }
+
+  const addExamResult = (data: {
+    petId: string
+    title: string
+    laboratory: string
+    resultsSummary: string
+    status: 'normal' | 'alterado' | 'pendente'
+  }) => {
+    if (!canEditClinical) {
+      toast.error('Somente profissionais com CRMV ativo podem anexar resultados de exames.')
+      return false
+    }
+    const newExam: ClinicalExam = {
+      id: `ex_${Date.now()}`,
+      petId: data.petId,
+      title: data.title,
+      date: new Date().toISOString().slice(0, 10),
+      laboratory: data.laboratory,
+      resultsSummary: data.resultsSummary,
+      status: data.status,
+    }
+    setExamsState((prev) => [newExam, ...prev])
+    toast.success('Resultado de exame anexado ao prontuário.')
+    return true
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Internação                                                        */
+  /* ---------------------------------------------------------------- */
+
+  const admitToBed = (data: {
+    bedId: string
+    petId: string
+    reason: string
+    therapeuticPlan: string
+  }) => {
+    if (!canEditClinical) {
+      toast.error('Internação exige CRMV ativo.')
+      return false
+    }
+    const pet = pets.find((p) => p.id === data.petId)
+    const tutor = tutors.find((t) => t.id === pet?.tutorId)
+    const bed = beds.find((b) => b.id === data.bedId)
+    const occupied = stays.some((s) => s.bedId === data.bedId && s.status === 'internado')
+    if (!pet || !bed) {
+      toast.error('Paciente ou leito inválido.')
+      return false
+    }
+    if (occupied) {
+      toast.error('Este leito já está ocupado por outro paciente.')
+      return false
+    }
+    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const newStay: HospitalizationStay = {
+      id: `stay_${Date.now()}`,
+      bedId: data.bedId,
+      petId: data.petId,
+      petName: pet.name,
+      tutorName: tutor?.name || 'Tutor não informado',
+      admittedAt: timestamp,
+      reason: data.reason,
+      therapeuticPlan: data.therapeuticPlan,
+      status: 'internado',
+    }
+    setStays((prev) => [...prev, newStay])
+    toast.success(`Paciente ${pet.name} internado no leito ${bed.code}.`)
+    return true
+  }
+
+  const dischargeFromBed = (stayId: string) => {
+    if (!canEditClinical) {
+      toast.error('Alta hospitalar exige CRMV ativo.')
+      return
+    }
+    const stay = stays.find((s) => s.id === stayId)
+    if (!stay) return
+    const bed = beds.find((b) => b.id === stay.bedId)
+    setStays((prev) => prev.map((s) => (s.id === stayId ? { ...s, status: 'alta_concedida' } : s)))
+    toast.success(
+      `Alta hospitalar concedida: ${stay.petName} (leito ${bed?.code || '-'}) liberado.`,
+    )
+  }
+
+  const addEvolution = (data: {
+    stayId: string
+    shift: ShiftPeriod
+    observation: string
+    appetite: boolean
+    hydration: boolean
+    medicationsGiven: boolean
+  }) => {
+    if (!canEditClinical) {
+      toast.error('Evolução de internação exige CRMV ativo.')
+      return false
+    }
+    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const newEvolution: HospitalizationEvolution = {
+      id: `evo_${Date.now()}`,
+      stayId: data.stayId,
+      shift: data.shift,
+      recordedAt: timestamp,
+      authorName: currentProfile.name,
+      observation: data.observation,
+      appetite: data.appetite,
+      hydration: data.hydration,
+      medicationsGiven: data.medicationsGiven,
+    }
+    setEvolutions((prev) => [newEvolution, ...prev])
+    toast.success('Evolução de turno registrada.')
+    return true
+  }
+
   return (
     <AppStateContext.Provider
       value={{
@@ -458,6 +989,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         currentUnit,
         setUnit: handleSetUnit,
         companies: DEMO_COMPANIES,
+        activeSegments,
+        hasSegment,
+        toggleSegment,
         appointments,
         tutors,
         pets,
@@ -465,6 +999,30 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         exams,
         clinicalNotes,
         products,
+        anamnesisRecords,
+        weightEntries,
+        prescriptions,
+        tutorFeedbacks,
+        triages,
+        discharges,
+        beds,
+        stays,
+        evolutions,
+        canEditClinical,
+        clinicalLicense,
+        registerTriage,
+        startClinicalConsultation,
+        concludeClinicalCare,
+        getCareStage,
+        careStages,
+        addAnamnesis,
+        addWeightEntry,
+        addPrescription,
+        addTutorFeedback,
+        addExamResult,
+        admitToBed,
+        dischargeFromBed,
+        addEvolution,
         createAppointment,
         updateAppointmentStatus,
         registerTutorAndPet,

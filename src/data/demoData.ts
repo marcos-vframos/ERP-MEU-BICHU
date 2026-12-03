@@ -9,7 +9,50 @@ import {
   AppointmentRecord,
   CatalogProduct,
   ServiceDefinition,
+  AnamnesisRecord,
+  WeightEntry,
+  PrescriptionRecord,
+  TutorFeedback,
+  TriageRecord,
+  HospitalizationBed,
+  HospitalizationStay,
+  HospitalizationEvolution,
 } from '@/types/petErp'
+
+/** Definição da matriz de segmentos suportados pelo núcleo multi-segmento */
+export const SEGMENT_MATRIX = [
+  {
+    id: 'clinica',
+    label: 'Clínica Veterinária',
+    description:
+      'Agenda médica, atendimento clínico, prontuário completo, internação e indicadores veterinários.',
+  },
+  {
+    id: 'petshop',
+    label: 'Pet Shop',
+    description: 'Varejo de produtos, farmácia veterinária e catálogo de itens.',
+  },
+  {
+    id: 'banho_tosa',
+    label: 'Banho & Tosa',
+    description: 'Estética animal, banho, tosa higiênica e tosa da raça.',
+  },
+  {
+    id: 'creche',
+    label: 'Creche / Daycare',
+    description: 'Recreação monitorada, socialização e atividades diárias.',
+  },
+  {
+    id: 'hotel',
+    label: 'Hotel / Hospedagem',
+    description: 'Suítes, pernoite e hospedagem de longa permanência.',
+  },
+  {
+    id: 'passeios',
+    label: 'Passeios',
+    description: 'Dog walking individual, matilha e pet sitting urbano.',
+  },
+] as const
 
 export const DEMO_SERVICES: ServiceDefinition[] = [
   {
@@ -58,6 +101,30 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
       border: 'border-emerald-500/50',
       text: 'text-emerald-700 dark:text-emerald-300',
       badge: 'bg-emerald-500 text-white',
+    },
+  },
+  {
+    id: 'retorno',
+    label: 'Retorno Médico',
+    defaultDurationMin: 25,
+    prepIntervalMin: 5,
+    colorClass: {
+      bg: 'bg-green-500/15 dark:bg-green-600/25',
+      border: 'border-green-500/50',
+      text: 'text-green-700 dark:text-green-300',
+      badge: 'bg-green-500 text-white',
+    },
+  },
+  {
+    id: 'cirurgia',
+    label: 'Cirurgia',
+    defaultDurationMin: 120,
+    prepIntervalMin: 30,
+    colorClass: {
+      bg: 'bg-red-600/15 dark:bg-red-700/25',
+      border: 'border-red-500/60',
+      text: 'text-red-700 dark:text-red-300',
+      badge: 'bg-red-600 text-white',
     },
   },
   {
@@ -118,7 +185,8 @@ export const DEMO_COMPANIES: BusinessCompany[] = [
     segmentLabel: 'Hospital e Clínica Veterinária',
     description:
       'Atendimento clínico, cirurgias, exames laboratoriais, vacinação e internação 24h.',
-    services: ['consulta', 'banho'],
+    services: ['consulta', 'retorno', 'cirurgia', 'banho'],
+    activeSegments: ['clinica'],
     active: true,
     units: [
       {
@@ -142,6 +210,7 @@ export const DEMO_COMPANIES: BusinessCompany[] = [
     segmentLabel: 'Pet Shop & Conveciência',
     description: 'Boutique pet, rações premium, farmácia veterinária, acessórios e estética.',
     services: ['banho', 'tosa', 'banho_e_tosa'],
+    activeSegments: ['petshop', 'banho_tosa'],
     active: true,
     units: [
       {
@@ -165,6 +234,7 @@ export const DEMO_COMPANIES: BusinessCompany[] = [
     segmentLabel: 'Centro de Estética & Tosa Especializada',
     description: 'Tosa na tesoura, tosa da raça, hidratação profunda, ozonioterapia e ofurô.',
     services: ['banho', 'tosa', 'banho_e_tosa'],
+    activeSegments: ['banho_tosa'],
     active: true,
     units: [
       {
@@ -183,6 +253,7 @@ export const DEMO_COMPANIES: BusinessCompany[] = [
     description:
       'Enriquecimento ambiental, piscina pet, socialização monitorada e atividades diárias.',
     services: ['daycare', 'adestramento', 'banho'],
+    activeSegments: ['creche', 'banho_tosa'],
     active: true,
     units: [
       {
@@ -201,6 +272,7 @@ export const DEMO_COMPANIES: BusinessCompany[] = [
     description:
       'Suítes climatizadas, câmeras 24h para tutores, ampla área verde e passeios monitorados.',
     services: ['hospedagem', 'daycare', 'banho'],
+    activeSegments: ['hotel', 'creche', 'banho_tosa'],
     active: true,
     units: [
       {
@@ -218,6 +290,7 @@ export const DEMO_COMPANIES: BusinessCompany[] = [
     segmentLabel: 'Passeios & Pet Sitter Urbano',
     description: 'Passeios individuais e em matilha, adestramento positivo e visitas pet sitter.',
     services: ['passeio', 'adestramento'],
+    activeSegments: ['passeios'],
     active: true,
     units: [
       {
@@ -493,6 +566,24 @@ export const DEMO_EXAMS: ClinicalExam[] = [
       'Rins simétricos com boa diferenciação cortiço-medular. Ausência de cálculo vesicular ou cistos.',
     status: 'normal',
   },
+  {
+    id: 'ex_4',
+    petId: 'pet_1',
+    title: 'Dosagem de TSH e T4 Total (Perfil Tireoidiano)',
+    date: '2025-05-10',
+    laboratory: 'Laboratório VetPat Jardins',
+    resultsSummary: 'Coleta realizada; aguardando processamento do laboratório parceiro.',
+    status: 'pendente',
+  },
+  {
+    id: 'ex_5',
+    petId: 'pet_2',
+    title: 'Citologia Ceruminal Bilateral (Orelhas)',
+    date: '2025-05-10',
+    laboratory: 'Intern — Microscopia clínica',
+    resultsSummary: 'Malassezia 3+ em ambos os canais. Realizada coleta antes da medicação tópica.',
+    status: 'alterado',
+  },
 ]
 
 export const DEMO_NOTES: ClinicalNote[] = [
@@ -527,6 +618,269 @@ export const DEMO_NOTES: ClinicalNote[] = [
     title: 'Boletim de Estética e Comportamento',
     body: 'Realizada tosa bebê na tesoura e hidratação com óleo de argan. Pet tolerou bem escovação dental e corte de unhas.',
     category: 'rotina',
+  },
+]
+
+/* ------------------------------------------------------------------ */
+/* Massa clínica do Hospital Veterinário São Francisco                */
+/* ------------------------------------------------------------------ */
+
+export const DEMO_ANAMNESIS: AnamnesisRecord[] = [
+  {
+    id: 'ana_1',
+    petId: 'pet_2',
+    appointmentId: 'apt_102',
+    authorName: 'Dr. Lucas Sampaio',
+    date: '2025-05-10',
+    chiefComplaint: 'Otitis bilateral com prurido intenso e secreção amarelada há 5 dias.',
+    appetite: 'normal',
+    waterIntake: 'normal',
+    vomiting: false,
+    diarrhea: false,
+    lethargy: false,
+    medicationsInUse: 'Nenhum em uso atualmente',
+    environmentNotes:
+      'Vive em apartamento, saídas para passeio 2x ao dia. Banho quinzenal em pet shop.',
+  },
+]
+
+export const DEMO_WEIGHTS: WeightEntry[] = [
+  {
+    id: 'wei_1',
+    petId: 'pet_1',
+    date: '2024-04-10',
+    weightKg: 29.6,
+    bcs: 6,
+    authorName: 'Dra. Helena Cavalcanti',
+  },
+  {
+    id: 'wei_2',
+    petId: 'pet_1',
+    date: '2024-10-05',
+    weightKg: 28.9,
+    bcs: 5,
+    authorName: 'Dr. Lucas Sampaio',
+  },
+  {
+    id: 'wei_3',
+    petId: 'pet_2',
+    date: '2024-09-15',
+    weightKg: 13.4,
+    bcs: 7,
+    authorName: 'Dra. Helena Cavalcanti',
+  },
+  {
+    id: 'wei_4',
+    petId: 'pet_2',
+    date: '2025-02-20',
+    weightKg: 13.0,
+    bcs: 6,
+    authorName: 'Dr. Lucas Sampaio',
+  },
+  {
+    id: 'wei_5',
+    petId: 'pet_3',
+    date: '2024-10-02',
+    weightKg: 3.1,
+    bcs: 4,
+    authorName: 'Dra. Helena Cavalcanti',
+  },
+  {
+    id: 'wei_6',
+    petId: 'pet_4',
+    date: '2024-05-14',
+    weightKg: 5.0,
+    bcs: 5,
+    authorName: 'Dra. Helena Cavalcanti',
+  },
+]
+
+export const DEMO_PRESCRIPTIONS: PrescriptionRecord[] = [
+  {
+    id: 'pre_1',
+    petId: 'pet_2',
+    appointmentId: 'apt_102',
+    authorName: 'Dr. Lucas Sampaio',
+    authorLicense: 'CRMV-SP 32.890',
+    date: '2025-05-10',
+    medication: 'Gentamicina + Betametasona + Clotrimazol (Otomax)',
+    dose: '4 gotas',
+    frequency: '12/12h',
+    durationDays: 14,
+    instructions: 'Aplicar no canal auditivo após limpeza com clorexidina diluída.',
+  },
+  {
+    id: 'pre_2',
+    petId: 'pet_2',
+    authorName: 'Dra. Helena Cavalcanti',
+    authorLicense: 'CRMV-SP 18.420',
+    date: '2024-08-22',
+    medication: 'Xampu de clorexidina 3% com miconazol',
+    dose: 'Banho completo',
+    frequency: '2x por semana',
+    durationDays: 21,
+    instructions: 'Deixar espuma em contato por 10 minutos antes do enxágue.',
+  },
+]
+
+export const DEMO_FEEDBACKS: TutorFeedback[] = [
+  {
+    id: 'fb_1',
+    petId: 'pet_2',
+    appointmentId: 'apt_102',
+    date: '2025-05-10',
+    authorName: 'Dr. Lucas Sampaio',
+    summary:
+      'Otitis bilateral em tratamento. Melhora esperada entre 7 e 10 dias com a medicação prescrita.',
+    homeCareInstructions:
+      'Manter as orelhas secas, aplicar 4 gotas 12/12h e evitar contato com água (proteger com algodão ao banho).',
+    returnWarning: 'Retorno em 14 dias para reavaliação citológica ou em caso de piora do prurido.',
+    acknowledged: true,
+  },
+]
+
+export const DEMO_TRIAGES: TriageRecord[] = [
+  {
+    id: 'tri_1',
+    appointmentId: 'apt_102',
+    petId: 'pet_2',
+    triageAt: '2025-05-10 10:05',
+    temperatureC: 38.9,
+    heartRateBpm: 128,
+    respiratoryRateBpm: 32,
+    capillaryRefillTime: '< 2 segundos',
+    mucousMembranes: 'rosadas',
+    painScore: 3,
+    chiefComplaint: 'Prurido e dor à palpação das orelhas, abanando a cabeça constantemente.',
+    priority: 'urgente',
+    performedBy: 'Mariana Duarte',
+  },
+  {
+    id: 'tri_2',
+    appointmentId: 'apt_101',
+    petId: 'pet_1',
+    triageAt: '2025-05-10 09:05',
+    temperatureC: 38.4,
+    heartRateBpm: 96,
+    respiratoryRateBpm: 24,
+    capillaryRefillTime: '< 2 segundos',
+    mucousMembranes: 'rosadas',
+    painScore: 0,
+    chiefComplaint: 'Consulta de rotina preventiva, sem queixas ativas do tutor.',
+    priority: 'eletivo',
+    performedBy: 'Mariana Duarte',
+  },
+]
+
+export const DEMO_BEDS: HospitalizationBed[] = [
+  {
+    id: 'bed_1',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    code: 'L-01',
+    kind: 'canino',
+  },
+  {
+    id: 'bed_2',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    code: 'L-02',
+    kind: 'canino',
+  },
+  {
+    id: 'bed_3',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    code: 'F-01',
+    kind: 'felino',
+  },
+  {
+    id: 'bed_4',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    code: 'F-02',
+    kind: 'felino',
+  },
+  {
+    id: 'bed_5',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    code: 'ISO-01',
+    kind: 'isolamento',
+  },
+  {
+    id: 'bed_6',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    code: 'UTI-01',
+    kind: 'uti',
+  },
+]
+
+export const DEMO_STAYS: HospitalizationStay[] = [
+  {
+    id: 'stay_1',
+    bedId: 'bed_1',
+    petId: 'pet_1',
+    petName: 'Pipoca',
+    tutorName: 'Patrícia Alvarenga Silva',
+    admittedAt: '2025-05-10 08:30',
+    reason: 'Pós-operatório de cirurgia abdominal (exploratória por ingestão de corpo estranho).',
+    therapeuticPlan:
+      'Fluidoterapia Ringer Lactato 10 ml/kg/h, tramadol 2 mg/kg IV 8/8h, enrofloxacina 5 mg/kg SC 24/24h. Jejum liberado gradualmente conforme aceitação.',
+    status: 'internado',
+  },
+  {
+    id: 'stay_2',
+    bedId: 'bed_3',
+    petId: 'pet_4',
+    petName: 'Simba',
+    tutorName: 'Fernando Rocha Peixoto',
+    admittedAt: '2025-05-09 19:10',
+    reason:
+      'Obstrução urinária por cristais (crise de Urolitíase felina) — desobstrução realizada.',
+    therapeuticPlan:
+      'Cateter vesical de demora por 48h, fluidoterapia cristaloide 5 ml/kg/h, dieta estruvite dissolvente e monitorização de débito urinário por turno.',
+    status: 'internado',
+  },
+]
+
+export const DEMO_EVOLUTIONS: HospitalizationEvolution[] = [
+  {
+    id: 'evo_1',
+    stayId: 'stay_1',
+    shift: 'manha',
+    recordedAt: '2025-05-10 07:40',
+    authorName: 'Dra. Helena Cavalcanti',
+    observation:
+      'Paciente alerta, mucosas rosadas, dor controlada (Escala Glasgow 3/10). Aceitou água sem vômitos.',
+    appetite: true,
+    hydration: true,
+    medicationsGiven: true,
+  },
+  {
+    id: 'evo_2',
+    stayId: 'stay_1',
+    shift: 'noite',
+    recordedAt: '2025-05-10 01:15',
+    authorName: 'Dr. Lucas Sampaio',
+    observation:
+      'Deitado em decúbito esternal, sem sinais de dor à palpação abdominal. Bolso urinário pequeno e vazio.',
+    appetite: false,
+    hydration: true,
+    medicationsGiven: true,
+  },
+  {
+    id: 'evo_3',
+    stayId: 'stay_2',
+    shift: 'manha',
+    recordedAt: '2025-05-10 08:00',
+    authorName: 'Dra. Helena Cavalcanti',
+    observation:
+      'Cateter pérvio, produção urinária 2 ml/kg/h (adequada). Paciente estressado, manejo cat-friendly mantido.',
+    appetite: true,
+    hydration: true,
+    medicationsGiven: true,
   },
 ]
 
@@ -663,6 +1017,51 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     notes: 'Check-in creche diária, lanche da tarde fornecido pelo tutor.',
     price: 110,
     historyLog: ['2025-05-10 08:15 - Entrada confirmada na creche'],
+  },
+  {
+    id: 'apt_107',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    tutorId: 'tut_3',
+    tutorName: 'Juliana Beatriz Fontes',
+    tutorPhone: '(11) 99887-2233',
+    petId: 'pet_3',
+    petName: 'Mel',
+    service: 'retorno',
+    serviceLabel: 'Retorno Médico',
+    staffId: 'prof_vet',
+    staffName: 'Dr. Lucas Sampaio',
+    date: '2025-05-10',
+    timeSlot: '11:00',
+    durationMinutes: 25,
+    status: 'confirmed',
+    notes: 'Reavaliação de peso e ajuste de dieta (BCS 4/9 — abaixo do ideal).',
+    price: 120,
+    historyLog: ['2025-05-05 09:00 - Retorno agendado após consulta prévia'],
+  },
+  {
+    id: 'apt_108',
+    companyId: 'comp_clinica',
+    unitId: 'unit_clinica_matriz',
+    tutorId: 'tut_4',
+    tutorName: 'Fernando Rocha Peixoto',
+    tutorPhone: '(11) 98221-5544',
+    petId: 'pet_4',
+    petName: 'Simba',
+    service: 'cirurgia',
+    serviceLabel: 'Cirurgia',
+    staffId: 'prof_owner',
+    staffName: 'Dra. Helena Cavalcanti',
+    date: '2025-05-10',
+    timeSlot: '14:00',
+    durationMinutes: 120,
+    status: 'confirmed',
+    notes: 'Cirurgia de correção de obstrução urinária (uretrostomia perineal). NPO 8h antes.',
+    price: 3200,
+    historyLog: [
+      '2025-05-06 11:00 - Cirurgia agendada pela recepção',
+      '2025-05-08 15:00 - Exames pré-operatórios liberados',
+    ],
   },
 ]
 

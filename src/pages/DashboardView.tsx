@@ -4,10 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
+  BedDouble,
   Calendar,
   Clock,
   CheckCircle2,
   AlertCircle,
+  FileText,
+  Syringe,
   TrendingUp,
   PawPrint,
   Building2,
@@ -24,11 +27,40 @@ interface DashboardViewProps {
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
-  const { currentCompany, currentUnit, appointments, currentProfile } = useAppState()
+  const {
+    currentCompany,
+    currentUnit,
+    appointments,
+    currentProfile,
+    hasSegment,
+    pets,
+    vaccines,
+    exams,
+    stays,
+  } = useAppState()
 
   // Filtra agendamentos da empresa e unidade ativas
   const companyAppointments = appointments.filter(
     (a) => a.companyId === currentCompany.id && a.unitId === currentUnit.id,
+  )
+
+  // Indicadores clínicos (módulo clínica veterinária)
+  const clinicalActive = hasSegment('clinica')
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const in30Days = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+
+  const clinicalServices = ['consulta', 'retorno', 'cirurgia']
+  const clinicalToday = companyAppointments.filter(
+    (a) => clinicalServices.includes(a.service) && a.date === todayStr && a.status !== 'cancelled',
+  )
+  const hospitalized = stays.filter((s) => s.companyId === currentCompany.id && !s.checkOutAt)
+  const companyPetIds = pets.filter((p) => p.companyId === currentCompany.id).map((p) => p.id)
+  const dueVaccines = vaccines.filter(
+    (v) =>
+      companyPetIds.includes(v.petId) && v.nextDueDate >= todayStr && v.nextDueDate <= in30Days,
+  )
+  const pendingExams = exams.filter(
+    (e) => companyPetIds.includes(e.petId) && e.status === 'pendente',
   )
 
   const inProgressApts = companyAppointments.filter((a) => a.status === 'in_progress')
@@ -167,6 +199,95 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Indicadores Clínicos (só com o segmento Clínica Veterinária ativo) */}
+      {clinicalActive && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Stethoscope className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">
+              Indicadores Clínicos — Clínica Veterinária
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('atendimento-clinico')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('atendimento-clinico')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Consultas do Dia
+                </CardTitle>
+                <Stethoscope className="w-4 h-4 text-emerald-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-emerald-500">{clinicalToday.length}</div>
+                <p className="text-xs text-muted-foreground mt-1">Consulta, retorno e cirurgia</p>
+              </CardContent>
+            </Card>
+
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('internacao')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('internacao')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Pacientes Internados
+                </CardTitle>
+                <BedDouble className="w-4 h-4 text-rose-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-rose-500">{hospitalized.length}</div>
+                <p className="text-xs text-muted-foreground mt-1">Acompanhamento contínuo</p>
+              </CardContent>
+            </Card>
+
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('prontuario-clinico')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('prontuario-clinico')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Vacinas Vencendo (30d)
+                </CardTitle>
+                <Syringe className="w-4 h-4 text-amber-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-amber-500">{dueVaccines.length}</div>
+                <p className="text-xs text-muted-foreground mt-1">Doses a vencer ou já vencidas</p>
+              </CardContent>
+            </Card>
+
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('prontuario-clinico')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('prontuario-clinico')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Exames Pendentes
+                </CardTitle>
+                <FileText className="w-4 h-4 text-blue-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-500">{pendingExams.length}</div>
+                <p className="text-xs text-muted-foreground mt-1">Aguardando resultado</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
 
       {/* Grade com Fila em Tempo Real e Resumo de Capacidade */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
