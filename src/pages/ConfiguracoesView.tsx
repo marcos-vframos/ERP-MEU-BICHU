@@ -1,0 +1,292 @@
+import React from 'react'
+import { useAppState } from '@/contexts/AppStateContext'
+import { useAppTheme, ThemeMode } from '@/contexts/ThemeContext'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import {
+  Settings,
+  Palette,
+  Building2,
+  Layers,
+  Sparkles,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
+  HelpCircle,
+} from 'lucide-react'
+
+export const ConfiguracoesView: React.FC = () => {
+  const { currentCompany, currentUnit, currentProfile } = useAppState()
+  const { theme, setTheme } = useAppTheme()
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Settings className="w-5 h-5 text-primary" />
+            Configurações e Aparência
+          </h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Seletor de tema (Carbon Grid e Editorial Ice), dados cadastrais, módulos ativos e
+            conexões planejadas.
+          </p>
+        </div>
+
+        <Badge variant="outline" className="text-xs font-mono text-primary border-primary/40">
+          Usuário: {currentProfile.username} ({currentProfile.name})
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Seletor de Aparência (Critério de Aceite 5: Carbon Grid vs Editorial Ice com persistência) */}
+        <Card className="border shadow-sm border-primary/40">
+          <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Palette className="w-4 h-4 text-primary" />
+              Seletor de Aparência e Temas
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Escolha entre os modelos oficiais aprovados. A preferência é salva e persistida para
+              este usuário.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="pt-4 space-y-4">
+            <RadioGroup
+              value={theme}
+              onValueChange={(val) => setTheme(val as ThemeMode)}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
+              {/* Opção 1: Carbon Grid (Padrão) */}
+              <div
+                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                  theme === 'carbon-grid'
+                    ? 'border-primary bg-primary/10 shadow-sm'
+                    : 'border-border/60 hover:border-border'
+                }`}
+                onClick={() => setTheme('carbon-grid')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setTheme('carbon-grid')
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="carbon-grid" id="theme-carbon" />
+                    <Label htmlFor="theme-carbon" className="font-bold text-xs cursor-pointer">
+                      Carbon Grid (Padrão)
+                    </Label>
+                  </div>
+                  {theme === 'carbon-grid' && (
+                    <Badge className="bg-primary text-primary-foreground text-[10px]">Ativo</Badge>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-muted-foreground mb-3">
+                  Modelo 07: Fundo escuro grafite (#15191d), painéis (#222b32), contraste alto
+                  (#edf2f5) e destaque vinho (#783c50).
+                </p>
+
+                {/* Mini Preview de Cores Carbon Grid */}
+                <div className="flex items-center gap-1.5 p-2 rounded bg-[#15191d] border border-border">
+                  <div
+                    className="w-4 h-4 rounded bg-[#222b32] border border-white/10"
+                    title="Card"
+                  />
+                  <div className="w-4 h-4 rounded bg-[#783c50]" title="Vinho / Primary" />
+                  <div className="w-4 h-4 rounded bg-[#edf2f5]" title="Texto claro" />
+                  <span className="text-[10px] text-white/70 ml-auto font-mono">Modo Dark</span>
+                </div>
+              </div>
+
+              {/* Opção 2: Editorial Ice */}
+              <div
+                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                  theme === 'editorial-ice'
+                    ? 'border-primary bg-primary/10 shadow-sm'
+                    : 'border-border/60 hover:border-border'
+                }`}
+                onClick={() => setTheme('editorial-ice')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setTheme('editorial-ice')
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="editorial-ice" id="theme-editorial" />
+                    <Label htmlFor="theme-editorial" className="font-bold text-xs cursor-pointer">
+                      Editorial Ice
+                    </Label>
+                  </div>
+                  {theme === 'editorial-ice' && (
+                    <Badge className="bg-primary text-primary-foreground text-[10px]">Ativo</Badge>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-muted-foreground mb-3">
+                  Modelo 06: Fundo gelo suave (#f3f5f2), cartões brancos (#ffffff), verde editorial
+                  (#273a31) e ação em vinho (#783c50).
+                </p>
+
+                {/* Mini Preview de Cores Editorial Ice */}
+                <div className="flex items-center gap-1.5 p-2 rounded bg-[#f3f5f2] border border-[#273a31]/20">
+                  <div
+                    className="w-4 h-4 rounded bg-[#ffffff] border border-black/10"
+                    title="Card"
+                  />
+                  <div className="w-4 h-4 rounded bg-[#783c50]" title="Vinho / Primary" />
+                  <div className="w-4 h-4 rounded bg-[#273a31]" title="Texto verde bosque" />
+                  <span className="text-[10px] text-[#273a31] ml-auto font-mono">Modo Light</span>
+                </div>
+              </div>
+            </RadioGroup>
+
+            <div className="p-3 rounded-md bg-muted/40 border border-border/60 text-xs text-muted-foreground flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <span>
+                A preferência de tema é gravada em{' '}
+                <code className="font-mono text-foreground">localStorage</code> e permanece ativa
+                mesmo ao fechar e recarregar a página.
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Dados Cadastrais da Empresa Ativa */}
+        <Card className="border shadow-sm">
+          <CardHeader className="pb-3 border-b border-border/50">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-primary" />
+              Dados Cadastrais da Empresa
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Informações do tenant selecionado na governança multiempresa
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="pt-4 space-y-3 text-xs">
+            <div className="flex justify-between py-1.5 border-b border-border/50">
+              <span className="text-muted-foreground">Razão Social / Nome:</span>
+              <span className="font-bold text-foreground">{currentCompany.name}</span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-border/50">
+              <span className="text-muted-foreground">Segmento Primário:</span>
+              <span className="font-medium text-foreground">{currentCompany.segmentLabel}</span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-border/50">
+              <span className="text-muted-foreground">Unidade Operacional Ativa:</span>
+              <span className="font-medium text-foreground">{currentUnit.name}</span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-border/50">
+              <span className="text-muted-foreground">Endereço da Unidade:</span>
+              <span className="font-medium text-foreground text-right">{currentUnit.address}</span>
+            </div>
+            <div className="flex justify-between py-1.5">
+              <span className="text-muted-foreground">Serviços Habilitados:</span>
+              <span className="font-medium text-primary">{currentCompany.services.join(', ')}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Módulos do Sistema e Governança */}
+        <Card className="border shadow-sm lg:col-span-2">
+          <CardHeader className="pb-3 border-b border-border/50">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Layers className="w-4 h-4 text-primary" />
+              Módulos do Sistema e Situação de Integrações
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Módulos funcionais v1 ativos e serviços externos previstos para v2
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="space-y-2">
+              <h3 className="font-bold text-foreground flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Módulos Funcionais v1 Ativos
+              </h3>
+              <ul className="space-y-1.5 text-muted-foreground pl-6 list-disc">
+                <li>Área de Trabalho com Indicadores e Fila de Atendimento</li>
+                <li>Agenda com grade de 14 horários e cores por serviço</li>
+                <li>
+                  Painel Contextual de Atendimento com ciclo de vida (iniciar, concluir, etc.)
+                </li>
+                <li>Visão 360° de Tutores e Pets com cadastro rápido local</li>
+                <li>Prontuário Pet com controle estrito de credencial médica (CRMV)</li>
+                <li>Comercial / PDV demonstrativo com controle de catálogo</li>
+                <li>Governança Multiempresa com troca dinâmica de 6 segmentos</li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="font-bold text-foreground flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4 text-amber-400" /> Integrações Planejadas (Sem
+                Disparo Real)
+              </h3>
+              <div className="space-y-2">
+                <div className="p-2.5 rounded bg-muted/40 border border-border/60">
+                  <div className="flex justify-between items-center mb-1">
+                    <strong className="text-foreground">WhatsApp Omnichannel:</strong>
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-amber-400 border-amber-500/40"
+                    >
+                      Planejada v2
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Envio de boletins e confirmações de horário diretamente pelo WhatsApp do tutor
+                    via API federada.
+                  </p>
+                </div>
+
+                <div className="p-2.5 rounded bg-muted/40 border border-border/60">
+                  <div className="flex justify-between items-center mb-1">
+                    <strong className="text-foreground">Gateway de Pagamentos & Pix:</strong>
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-amber-400 border-amber-500/40"
+                    >
+                      Planejada v2
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Cobrança online com conciliação automática em contas a receber.
+                  </p>
+                </div>
+
+                <div className="p-2.5 rounded bg-muted/40 border border-border/60">
+                  <div className="flex justify-between items-center mb-1">
+                    <strong className="text-foreground">Emissão de NFS-e Municipal:</strong>
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-amber-400 border-amber-500/40"
+                    >
+                      Planejada v2
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Transmissão automática de notas fiscais de serviço veterinário e estético.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}

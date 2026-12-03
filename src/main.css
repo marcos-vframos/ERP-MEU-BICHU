@@ -1,0 +1,104 @@
+/* Global styles - Theme, font, utilities, animations and global components */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Carbon Grid (Padrão Escuro - Ref. 07: #15191d, #222b32, #edf2f5, vinho #783c50) */
+  :root,
+  .theme-carbon-grid {
+    --background: 210 16% 10%; /* #15191d */
+    --foreground: 204 22% 94%; /* #edf2f5 */
+
+    --card: 208 19% 16%; /* #222b32 */
+    --card-foreground: 204 22% 94%;
+
+    --popover: 208 19% 16%;
+    --popover-foreground: 204 22% 94%;
+
+    /* Ação principal em vinho #783c50 -> hsl(340, 33%, 35%) */
+    --primary: 340 33% 40%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 208 19% 22%;
+    --secondary-foreground: 204 22% 94%;
+
+    --muted: 210 15% 18%;
+    --muted-foreground: 204 12% 65%;
+
+    --accent: 208 19% 24%;
+    --accent-foreground: 204 22% 96%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 208 18% 22%;
+    --input: 208 18% 22%;
+    --ring: 340 33% 50%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 210 18% 9%;
+    --sidebar-foreground: 204 22% 94%;
+    --sidebar-primary: 340 33% 40%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 208 19% 18%;
+    --sidebar-accent-foreground: 204 22% 96%;
+    --sidebar-border: 208 18% 18%;
+    --sidebar-ring: 340 33% 50%;
+  }
+
+  /* Editorial Ice (Ref. 06: fundo gelo #f3f5f2, cards #ffffff, verde bosque #273a31, vinho #783c50) */
+  .theme-editorial-ice {
+    --background: 100 11% 95%; /* #f3f5f2 */
+    --foreground: 152 20% 19%; /* #273a31 */
+
+    --card: 0 0% 100%; /* #ffffff */
+    --card-foreground: 152 20% 19%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 152 20% 19%;
+
+    --primary: 340 33% 36%; /* vinho #783c50 */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 100 15% 91%;
+    --secondary-foreground: 152 20% 19%;
+
+    --muted: 100 12% 92%;
+    --muted-foreground: 152 10% 42%;
+
+    --accent: 100 18% 88%;
+    --accent-foreground: 152 20% 15%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 100 10% 86%;
+    --input: 100 10% 86%;
+    --ring: 340 33% 36%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 100 14% 92%;
+    --sidebar-foreground: 152 20% 19%;
+    --sidebar-primary: 340 33% 36%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 100 16% 87%;
+    --sidebar-accent-foreground: 152 20% 15%;
+    --sidebar-border: 100 10% 84%;
+    --sidebar-ring: 340 33% 36%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  section[aria-label='Notifications alt+T'] {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}

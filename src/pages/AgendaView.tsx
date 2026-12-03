@@ -1,0 +1,523 @@
+import React, { useState } from 'react'
+import { useAppState } from '@/contexts/AppStateContext'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
+import { DEMO_SERVICES } from '@/data/demoData'
+import { ServiceType, AppointmentRecord } from '@/types/petErp'
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  Plus,
+  Filter,
+  CheckCircle2,
+  AlertCircle,
+  Scissors,
+  Stethoscope,
+  PawPrint,
+  User,
+  Info,
+} from 'lucide-react'
+
+// Horários de grade: das 08:00 às 21:00 (14 horários iniciais padrão)
+const TIME_SLOTS = [
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+  '19:00',
+  '20:00',
+  '21:00',
+]
+
+interface AgendaViewProps {
+  onSelectAppointmentForCare?: (appointmentId: string) => void
+}
+
+export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCare }) => {
+  const {
+    currentCompany,
+    currentUnit,
+    appointments,
+    tutors,
+    pets,
+    demoProfiles,
+    createAppointment,
+  } = useAppState()
+
+  const [selectedDate, setSelectedDate] = useState<string>('2025-05-10')
+  const [filterStaff, setFilterStaff] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<string>('all')
+
+  // Estado do Modal de Agendamento Sobreposto
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalTimeSlot, setModalTimeSlot] = useState('09:00')
+  const [selectedTutorId, setSelectedTutorId] = useState('')
+  const [selectedPetId, setSelectedPetId] = useState('')
+  const [selectedService, setSelectedService] = useState<ServiceType>('banho')
+  const [selectedStaffId, setSelectedStaffId] = useState(demoProfiles[0]?.id || '')
+  const [durationMinutes, setDurationMinutes] = useState(60)
+  const [notes, setNotes] = useState('')
+
+  // Filtra agendamentos da empresa e unidade ativas
+  const companyAppointments = appointments.filter(
+    (a) =>
+      a.companyId === currentCompany.id &&
+      a.unitId === currentUnit.id &&
+      a.date === selectedDate &&
+      (filterStaff === 'all' || a.staffId === filterStaff) &&
+      (filterStatus === 'all' || a.status === filterStatus),
+  )
+
+  // Pets do tutor selecionado no formulário
+  const tutorPets = pets.filter((p) => p.tutorId === selectedTutorId)
+
+  const handleOpenBooking = (slot: string) => {
+    setModalTimeSlot(slot)
+    const firstTutor = tutors[0]?.id || ''
+    setSelectedTutorId(firstTutor)
+    const firstPet = pets.find((p) => p.tutorId === firstTutor)?.id || pets[0]?.id || ''
+    setSelectedPetId(firstPet)
+
+    // Escolhe primeiro serviço habilitado para a empresa
+    const defaultSvc = currentCompany.services[0] || 'banho'
+    setSelectedService(defaultSvc)
+    const svcDef = DEMO_SERVICES.find((s) => s.id === defaultSvc)
+    setDurationMinutes(svcDef ? svcDef.defaultDurationMin : 60)
+    setNotes('')
+    setIsModalOpen(true)
+  }
+
+  const handleTutorChange = (tutorId: string) => {
+    setSelectedTutorId(tutorId)
+    const matchingPet = pets.find((p) => p.tutorId === tutorId)
+    if (matchingPet) {
+      setSelectedPetId(matchingPet.id)
+    }
+  }
+
+  const handleServiceChange = (serviceId: ServiceType) => {
+    setSelectedService(serviceId)
+    const svcDef = DEMO_SERVICES.find((s) => s.id === serviceId)
+    if (svcDef) {
+      setDurationMinutes(svcDef.defaultDurationMin)
+    }
+  }
+
+  const handleSubmitBooking = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedTutorId || !selectedPetId || !selectedStaffId) {
+      return
+    }
+
+    const res = createAppointment({
+      tutorId: selectedTutorId,
+      petId: selectedPetId,
+      service: selectedService,
+      staffId: selectedStaffId,
+      unitId: currentUnit.id,
+      date: selectedDate,
+      timeSlot: modalTimeSlot,
+      durationMinutes,
+      notes,
+    })
+
+    if (res.success) {
+      setIsModalOpen(false)
+    }
+  }
+
+  // Cores por serviço conforme especificação estrita:
+  // banho azul, tosa vermelho, ambos roxo, consulta verde, e demais com legenda
+  const getServiceColor = (service: ServiceType) => {
+    switch (service) {
+      case 'banho':
+        return 'bg-blue-600/20 text-blue-300 border-blue-500/60 hover:bg-blue-600/30'
+      case 'tosa':
+        return 'bg-rose-600/20 text-rose-300 border-rose-500/60 hover:bg-rose-600/30'
+      case 'banho_e_tosa':
+        return 'bg-purple-600/20 text-purple-300 border-purple-500/60 hover:bg-purple-600/30'
+      case 'consulta':
+        return 'bg-emerald-600/20 text-emerald-300 border-emerald-500/60 hover:bg-emerald-600/30'
+      case 'daycare':
+        return 'bg-amber-600/20 text-amber-300 border-amber-500/60 hover:bg-amber-600/30'
+      case 'hospedagem':
+        return 'bg-cyan-600/20 text-cyan-300 border-cyan-500/60 hover:bg-cyan-600/30'
+      case 'passeio':
+        return 'bg-teal-600/20 text-teal-300 border-teal-500/60 hover:bg-teal-600/30'
+      case 'adestramento':
+        return 'bg-orange-600/20 text-orange-300 border-orange-500/60 hover:bg-orange-600/30'
+      default:
+        return 'bg-primary/20 text-primary border-primary/50'
+    }
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {/* Barra de Filtros e Legenda de Cores dos Serviços */}
+      <div className="flex flex-col gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <CalendarIcon className="w-5 h-5 text-primary" />
+              Grade de Horários da Agenda
+            </h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Unidade: <strong className="text-foreground">{currentUnit.name}</strong> • Clique em
+              um horário livre para agendar.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Label htmlFor="date-picker" className="sr-only">
+                Data
+              </Label>
+              <Input
+                id="date-picker"
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="w-36 h-8 text-xs"
+              />
+            </div>
+
+            <Select value={filterStaff} onValueChange={setFilterStaff}>
+              <SelectTrigger className="w-40 h-8 text-xs">
+                <SelectValue placeholder="Profissional" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Profissionais</SelectItem>
+                {demoProfiles.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="w-36 h-8 text-xs">
+                <SelectValue placeholder="Situação" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas Situações</SelectItem>
+                <SelectItem value="confirmed">Confirmados</SelectItem>
+                <SelectItem value="in_progress">Em Andamento</SelectItem>
+                <SelectItem value="completed">Concluídos</SelectItem>
+                <SelectItem value="cancelled">Cancelados</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Legenda Oficial das Cores */}
+        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/50 text-[11px]">
+          <span className="font-semibold text-muted-foreground">Legenda dos Serviços:</span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-blue-500/50 bg-blue-500/10 text-blue-400 font-medium">
+            <span className="w-2 h-2 rounded-full bg-blue-500" /> Banho (Azul)
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-rose-500/50 bg-rose-500/10 text-rose-400 font-medium">
+            <span className="w-2 h-2 rounded-full bg-rose-500" /> Tosa (Vermelho)
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-purple-500/50 bg-purple-500/10 text-purple-400 font-medium">
+            <span className="w-2 h-2 rounded-full bg-purple-500" /> Ambos (Roxo)
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Consulta (Verde)
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium">
+            <span className="w-2 h-2 rounded-full bg-amber-500" /> Creche (Âmbar)
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-cyan-500/50 bg-cyan-500/10 text-cyan-400 font-medium">
+            <span className="w-2 h-2 rounded-full bg-cyan-500" /> Hotel (Ciano)
+          </span>
+        </div>
+      </div>
+
+      {/* Grade de Horários (14 slots das 08:00 às 21:00) */}
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-3 border-b border-border/60">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-semibold">
+              Disponibilidade em {selectedDate.split('-').reverse().join('/')}
+            </CardTitle>
+            <span className="text-xs text-muted-foreground">
+              Total nesta data: {companyAppointments.length} agendamentos
+            </span>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-0 divide-y divide-border/60">
+          {TIME_SLOTS.map((slot) => {
+            const slotAppointments = companyAppointments.filter((a) => a.timeSlot === slot)
+            const isOccupied = slotAppointments.length > 0
+
+            return (
+              <div
+                key={slot}
+                className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 hover:bg-muted/30 transition-colors gap-3"
+              >
+                {/* Indicador de Hora */}
+                <div className="flex items-center gap-3 sm:w-28 shrink-0">
+                  <div className="flex items-center gap-1 font-mono text-sm font-semibold text-foreground">
+                    <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                    {slot}
+                  </div>
+                  <span className="text-[11px] text-muted-foreground hidden sm:inline">
+                    {slot === '12:00' ? 'Almoço' : slot >= '18:00' ? 'Noite' : 'Vaga'}
+                  </span>
+                </div>
+
+                {/* Vagas Ocupadas vs Vaga Livre */}
+                <div className="flex-1">
+                  {isOccupied ? (
+                    <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+                      {slotAppointments.map((apt) => (
+                        <div
+                          key={apt.id}
+                          className={`p-2.5 rounded-md border text-xs flex items-center justify-between gap-3 transition-all cursor-pointer ${getServiceColor(
+                            apt.service,
+                          )}`}
+                          onClick={() => {
+                            if (onSelectAppointmentForCare) {
+                              onSelectAppointmentForCare(apt.id)
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              if (onSelectAppointmentForCare) {
+                                onSelectAppointmentForCare(apt.id)
+                              }
+                            }
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}`}
+                          title="Clique para abrir painel de atendimento deste pet"
+                        >
+                          {' '}
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-foreground">{apt.petName}</span>
+                            <span className="opacity-80">({apt.serviceLabel})</span>
+                            <span className="opacity-80">• {apt.tutorName}</span>
+                            <span className="text-[10px] opacity-75">Resp: {apt.staffName}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] font-medium bg-background/50"
+                            >
+                              {apt.durationMinutes} min
+                            </Badge>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-background/60">
+                              {apt.status === 'in_progress'
+                                ? 'Em curso'
+                                : apt.status === 'completed'
+                                  ? 'Concluído'
+                                  : apt.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-xs text-muted-foreground italic py-1">
+                      <span>Horário disponível para agendamento</span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10"
+                        onClick={() => handleOpenBooking(slot)}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Agendar neste horário
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </CardContent>
+      </Card>
+
+      {/* MODAL / FORMULÁRIO SOBREPOSTO DE AGENDAMENTO (Conforme especificação) */}
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-lg bg-card text-foreground border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <CalendarIcon className="w-5 h-5 text-primary" />
+              Novo Agendamento — {modalTimeSlot}
+            </DialogTitle>
+            <DialogDescription>
+              Unidade: {currentUnit.name} • Data: {selectedDate.split('-').reverse().join('/')}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmitBooking} className="space-y-4 py-2">
+            {/* 1. Tutor */}
+            <div className="space-y-1.5">
+              <Label htmlFor="booking-tutor" className="text-xs font-semibold">
+                Tutor Responsável <span className="text-destructive">*</span>
+              </Label>
+              <Select value={selectedTutorId} onValueChange={handleTutorChange}>
+                <SelectTrigger id="booking-tutor" className="text-xs">
+                  <SelectValue placeholder="Selecione o tutor" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tutors.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name} ({t.phone})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* 2. Pet */}
+            <div className="space-y-1.5">
+              <Label htmlFor="booking-pet" className="text-xs font-semibold">
+                Pet Atendido <span className="text-destructive">*</span>
+              </Label>
+              <Select value={selectedPetId} onValueChange={setSelectedPetId}>
+                <SelectTrigger id="booking-pet" className="text-xs">
+                  <SelectValue placeholder="Selecione o pet" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tutorPets.length > 0 ? (
+                    tutorPets.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name} ({p.species} • {p.breed})
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="none" disabled>
+                      Nenhum pet encontrado para este tutor
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* 3. Serviço e Profissional */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="booking-service" className="text-xs font-semibold">
+                  Serviço / Procedimento <span className="text-destructive">*</span>
+                </Label>
+                <Select
+                  value={selectedService}
+                  onValueChange={(val) => handleServiceChange(val as ServiceType)}
+                >
+                  <SelectTrigger id="booking-service" className="text-xs">
+                    <SelectValue placeholder="Serviço" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DEMO_SERVICES.filter((s) => currentCompany.services.includes(s.id)).map(
+                      (s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.label}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="booking-staff" className="text-xs font-semibold">
+                  Profissional Responsável <span className="text-destructive">*</span>
+                </Label>
+                <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+                  <SelectTrigger id="booking-staff" className="text-xs">
+                    <SelectValue placeholder="Profissional" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {demoProfiles.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name} ({p.roleLabel})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* 4. Duração */}
+            <div className="space-y-1.5">
+              <Label htmlFor="booking-duration" className="text-xs font-semibold">
+                Duração Prevista (minutos) <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="booking-duration"
+                type="number"
+                min={10}
+                max={480}
+                step={5}
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                className="text-xs"
+                required
+              />
+            </div>
+
+            {/* 5. Observações */}
+            <div className="space-y-1.5">
+              <Label htmlFor="booking-notes" className="text-xs font-semibold">
+                Observações de Manejo / Solicitações do Tutor
+              </Label>
+              <Textarea
+                id="booking-notes"
+                placeholder="Ex.: Cão idoso, cuidado com a coluna, secador brando, corte de unhas..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="text-xs min-h-[70px]"
+              />
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsModalOpen(false)}
+                className="text-xs"
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" className="text-xs bg-primary hover:bg-primary/90">
+                Confirmar Agendamento
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
