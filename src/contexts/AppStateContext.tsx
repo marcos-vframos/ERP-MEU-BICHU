@@ -42,8 +42,9 @@ import {
   summarizeExamAnalysis,
   formatExamAnalysis,
   buildMeuBichuSummary,
+  makeMeuBichuEvent,
+  computeNextSessionDate,
 } from '@/lib/clinicalRules'
-import { computeNextSessionDate } from '@/lib/clinicalRules'
 import {
   DEMO_STOCK_ITEMS,
   DEMO_TEAM_STATUS,
@@ -765,6 +766,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setVaccines((prev) => [newVac, ...prev])
+
+    // Baixa automática no estoque: dose da empresa/unidade corrente
+    // pelo lote informado; sem lote correspondente, baixa a primeira
+    // vacina válida em saldo (camada demo, dados em memória)
+    const stockCandidates = stockItems.filter(
+      (i) => i.companyId === currentCompany.id && i.quantity > 0,
+    )
+    const stockItem =
+      stockCandidates.find((i) => i.batch === data.batch) ??
+      stockCandidates.find((i) => i.kind === 'vacina')
+    if (stockItem) {
+      consumeStock(stockItem.id, 1)
+    } else {
+      toast.info('Sem dose correspondente no estoque: baixa automática não realizada.')
+    }
+
     dispatchMeuBichuEvent('vacina_aplicada', data.petId, {
       companyName: currentCompany.name,
       petName: petById(data.petId)?.name ?? 'pet',
