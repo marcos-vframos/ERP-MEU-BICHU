@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -23,19 +22,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { DEMO_SERVICES } from '@/data/demoData'
 import { ServiceType, AppointmentRecord } from '@/types/petErp'
-import {
-  Calendar as CalendarIcon,
-  Clock,
-  Plus,
-  Filter,
-  CheckCircle2,
-  AlertCircle,
-  Scissors,
-  Stethoscope,
-  PawPrint,
-  User,
-  Info,
-} from 'lucide-react'
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 
 // Horários de grade: das 08:00 às 21:00 (14 horários iniciais padrão)
 const TIME_SLOTS = [
@@ -54,6 +41,8 @@ const TIME_SLOTS = [
   '20:00',
   '21:00',
 ]
+
+const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 interface AgendaViewProps {
   onSelectAppointmentForCare?: (appointmentId: string) => void
@@ -74,9 +63,36 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const [filterStaff, setFilterStaff] = useState<string>('all')
   const [filterStatus, setFilterStatus] = useState<string>('all')
 
+  // Semana exibida na grade (domingo a sábado da data selecionada)
+  const weekDays = React.useMemo(() => {
+    const [y, m, d] = selectedDate.split('-').map(Number)
+    const base = new Date(y, (m || 1) - 1, d || 1)
+    const sunday = new Date(base)
+    sunday.setDate(base.getDate() - base.getDay())
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(sunday)
+      day.setDate(sunday.getDate() + i)
+      return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+    })
+  }, [selectedDate])
+
+  const weekLabel = React.useMemo(() => {
+    const fmt = (iso: string) => iso.split('-').reverse().join('/')
+    return `${fmt(weekDays[0])} — ${fmt(weekDays[6])}`
+  }, [weekDays])
+
+  const shiftWeek = (delta: number) => {
+    const [y, m, d] = weekDays[3].split('-').map(Number)
+    const next = new Date(y, (m || 1) - 1, (d || 1) + delta * 7)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    setSelectedDate(`${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`)
+  }
+
   // Estado do Modal de Agendamento Sobreposto
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalTimeSlot, setModalTimeSlot] = useState('09:00')
+  const [modalDate, setModalDate] = useState(selectedDate)
   const [selectedTutorId, setSelectedTutorId] = useState('')
   const [selectedPetId, setSelectedPetId] = useState('')
   const [selectedService, setSelectedService] = useState<ServiceType>('banho')
@@ -84,21 +100,23 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const [durationMinutes, setDurationMinutes] = useState(60)
   const [notes, setNotes] = useState('')
 
-  // Filtra agendamentos da empresa e unidade ativas
-  const companyAppointments = appointments.filter(
+  // Filtra agendamentos da empresa e unidade ativas (com filtros de profissional e situação)
+  const unitAppointments = appointments.filter(
     (a) =>
       a.companyId === currentCompany.id &&
       a.unitId === currentUnit.id &&
-      a.date === selectedDate &&
       (filterStaff === 'all' || a.staffId === filterStaff) &&
       (filterStatus === 'all' || a.status === filterStatus),
   )
+  const companyAppointments = unitAppointments.filter((a) => a.date === selectedDate)
+  const weekAppointments = unitAppointments.filter((a) => weekDays.includes(a.date))
 
   // Pets do tutor selecionado no formulário
   const tutorPets = pets.filter((p) => p.tutorId === selectedTutorId)
 
-  const handleOpenBooking = (slot: string) => {
+  const handleOpenBooking = (slot: string, day: string) => {
     setModalTimeSlot(slot)
+    setModalDate(day)
     const firstTutor = tutors[0]?.id || ''
     setSelectedTutorId(firstTutor)
     const firstPet = pets.find((p) => p.tutorId === firstTutor)?.id || pets[0]?.id || ''
@@ -141,7 +159,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
       service: selectedService,
       staffId: selectedStaffId,
       unitId: currentUnit.id,
-      date: selectedDate,
+      date: modalDate,
       timeSlot: modalTimeSlot,
       durationMinutes,
       notes,
@@ -177,6 +195,30 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     }
   }
 
+  // Ponto colorido da legenda/bloco (cor sólida do serviço)
+  const getDotColor = (service: ServiceType) => {
+    switch (service) {
+      case 'banho':
+        return 'bg-blue-500'
+      case 'tosa':
+        return 'bg-rose-500'
+      case 'banho_e_tosa':
+        return 'bg-purple-500'
+      case 'consulta':
+        return 'bg-emerald-500'
+      case 'daycare':
+        return 'bg-amber-500'
+      case 'hospedagem':
+        return 'bg-cyan-500'
+      case 'passeio':
+        return 'bg-teal-500'
+      case 'adestramento':
+        return 'bg-orange-500'
+      default:
+        return 'bg-primary'
+    }
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Barra de Filtros e Legenda de Cores dos Serviços */}
@@ -194,7 +236,25 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 w-8 p-0"
+                onClick={() => shiftWeek(-1)}
+                aria-label="Semana anterior"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 w-8 p-0"
+                onClick={() => shiftWeek(1)}
+                aria-label="Próxima semana"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
               <Label htmlFor="date-picker" className="sr-only">
                 Data
               </Label>
@@ -260,111 +320,127 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
         </div>
       </div>
 
-      {/* Grade de Horários (14 slots das 08:00 às 21:00) */}
+      {/* Grade de Calendário Semanal (7 dias x 14 horários, 08:00 às 21:00) */}
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/60">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <CardTitle className="text-base font-semibold">
-              Disponibilidade em {selectedDate.split('-').reverse().join('/')}
+              Calendário da semana {weekLabel}
             </CardTitle>
             <span className="text-xs text-muted-foreground">
-              Total nesta data: {companyAppointments.length} agendamentos
+              {companyAppointments.length} em {selectedDate.split('-').reverse().join('/')} •{' '}
+              {weekAppointments.length} na semana
             </span>
           </div>
         </CardHeader>
 
-        <CardContent className="p-0 divide-y divide-border/60">
-          {TIME_SLOTS.map((slot) => {
-            const slotAppointments = companyAppointments.filter((a) => a.timeSlot === slot)
-            const isOccupied = slotAppointments.length > 0
+        <CardContent className="p-0 overflow-x-auto">
+          <div className="min-w-[880px]">
+            {/* Cabeçalho: coluna de hora + 7 dias */}
+            <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-border/60 bg-muted/40">
+              <div className="p-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground text-center">
+                Hora
+              </div>
+              {weekDays.map((day, idx) => {
+                const isSelected = day === selectedDate
+                const [y, m, d] = day.split('-')
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => setSelectedDate(day)}
+                    className={`p-2 text-center border-l border-border/40 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                      isSelected ? 'bg-primary/10' : 'hover:bg-muted/60'
+                    }`}
+                    aria-label={`Selecionar dia ${d}/${m}/${y}`}
+                    aria-pressed={isSelected}
+                  >
+                    <span
+                      className={`block text-[10px] font-semibold uppercase tracking-wider ${
+                        isSelected ? 'text-primary' : 'text-muted-foreground'
+                      }`}
+                    >
+                      {WEEKDAY_LABELS[idx]}
+                    </span>
+                    <span
+                      className={`block text-sm font-bold ${
+                        isSelected ? 'text-primary' : 'text-foreground'
+                      }`}
+                    >
+                      {d}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
 
-            return (
+            {/* Linhas de horário */}
+            {TIME_SLOTS.map((slot) => (
               <div
                 key={slot}
-                className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 hover:bg-muted/30 transition-colors gap-3"
+                className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-border/40 last:border-b-0"
               >
-                {/* Indicador de Hora */}
-                <div className="flex items-center gap-3 sm:w-28 shrink-0">
-                  <div className="flex items-center gap-1 font-mono text-sm font-semibold text-foreground">
-                    <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                <div className="p-1.5 flex items-start justify-center">
+                  <span className="font-mono text-[11px] font-semibold text-foreground">
                     {slot}
-                  </div>
-                  <span className="text-[11px] text-muted-foreground hidden sm:inline">
-                    {slot === '12:00' ? 'Almoço' : slot >= '18:00' ? 'Noite' : 'Vaga'}
                   </span>
                 </div>
-
-                {/* Vagas Ocupadas vs Vaga Livre */}
-                <div className="flex-1">
-                  {isOccupied ? (
-                    <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-                      {slotAppointments.map((apt) => (
-                        <div
-                          key={apt.id}
-                          className={`p-2.5 rounded-md border text-xs flex items-center justify-between gap-3 transition-all cursor-pointer ${getServiceColor(
-                            apt.service,
-                          )}`}
-                          onClick={() => {
-                            if (onSelectAppointmentForCare) {
-                              onSelectAppointmentForCare(apt.id)
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault()
-                              if (onSelectAppointmentForCare) {
-                                onSelectAppointmentForCare(apt.id)
-                              }
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}`}
-                          title="Clique para abrir painel de atendimento deste pet"
-                        >
-                          {' '}
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-foreground">{apt.petName}</span>
-                            <span className="opacity-80">({apt.serviceLabel})</span>
-                            <span className="opacity-80">• {apt.tutorName}</span>
-                            <span className="text-[10px] opacity-75">Resp: {apt.staffName}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] font-medium bg-background/50"
+                {weekDays.map((day) => {
+                  const cellAppointments = weekAppointments.filter(
+                    (a) => a.date === day && a.timeSlot === slot,
+                  )
+                  return (
+                    <div
+                      key={`${day}-${slot}`}
+                      className={`relative min-h-[56px] border-l border-border/40 p-1 ${
+                        day === selectedDate ? 'bg-primary/[0.04]' : ''
+                      }`}
+                    >
+                      {cellAppointments.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          {cellAppointments.map((apt) => (
+                            <button
+                              key={apt.id}
+                              type="button"
+                              className={`w-full text-left p-1.5 rounded-md border text-[11px] leading-tight transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${getServiceColor(
+                                apt.service,
+                              )}`}
+                              onClick={() => onSelectAppointmentForCare?.(apt.id)}
+                              aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}`}
+                              title="Clique para abrir painel de atendimento deste pet"
                             >
-                              {apt.durationMinutes} min
-                            </Badge>
-                            <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-background/60">
-                              {apt.status === 'in_progress'
-                                ? 'Em curso'
-                                : apt.status === 'completed'
-                                  ? 'Concluído'
-                                  : apt.status}
-                            </span>
-                          </div>
+                              <span className="flex items-center gap-1 font-bold text-foreground">
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${getDotColor(apt.service)}`}
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">{apt.petName}</span>
+                              </span>
+                              <span className="block truncate opacity-80">{apt.serviceLabel}</span>
+                              <span className="flex items-center gap-1 opacity-75">
+                                <span className="truncate">{apt.staffName}</span>
+                                <span className="shrink-0">• {apt.durationMinutes} min</span>
+                              </span>
+                            </button>
+                          ))}
                         </div>
-                      ))}
+                      ) : (
+                        <button
+                          type="button"
+                          className="group h-full min-h-[48px] w-full rounded-md border border-dashed border-transparent hover:border-primary/40 hover:bg-primary/5 transition-colors flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                          onClick={() => handleOpenBooking(slot, day)}
+                          aria-label={`Agendamento livre em ${day.split('-').reverse().join('/')} às ${slot}`}
+                          title="Agendar neste horário"
+                        >
+                          <Plus className="w-3.5 h-3.5 text-muted-foreground/0 group-hover:text-primary transition-colors" />
+                        </button>
+                      )}
                     </div>
-                  ) : (
-                    <div className="flex items-center justify-between text-xs text-muted-foreground italic py-1">
-                      <span>Horário disponível para agendamento</span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10"
-                        onClick={() => handleOpenBooking(slot)}
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Agendar neste horário
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                  )
+                })}
               </div>
-            )
-          })}
+            ))}
+          </div>
         </CardContent>
       </Card>
 
@@ -377,7 +453,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
               Novo Agendamento — {modalTimeSlot}
             </DialogTitle>
             <DialogDescription>
-              Unidade: {currentUnit.name} • Data: {selectedDate.split('-').reverse().join('/')}
+              Unidade: {currentUnit.name} • Data: {modalDate.split('-').reverse().join('/')}
             </DialogDescription>
           </DialogHeader>
 
