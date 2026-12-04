@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -69,10 +69,22 @@ export const ProntuarioClinicoView: React.FC = () => {
     addTutorFeedback,
     addExamResult,
     canEditClinical,
+    focusedPetId,
+    clearFocusedPet,
   } = useAppState()
-
-  const [selectedPetId, setSelectedPetId] = useState<string>(pets[0]?.id || '')
+  const [selectedPetId, setSelectedPetId] = useState<string>(
+    focusedPetId && pets.some((p) => p.id === focusedPetId) ? focusedPetId : pets[0]?.id || '',
+  )
   const [searchTerm, setSearchTerm] = useState('')
+
+  // Quando outra tela pede foco em um pet (ex.: Tutores e Pets → Prontuário),
+  // aplica a seleção e limpa o pedido para não re focar em visitas seguintes
+  useEffect(() => {
+    if (focusedPetId && pets.some((p) => p.id === focusedPetId)) {
+      setSelectedPetId(focusedPetId)
+      clearFocusedPet()
+    }
+  }, [focusedPetId, pets, clearFocusedPet])
 
   // Dialogs do módulo clínico
   const [anamnesisOpen, setAnamnesisOpen] = useState(false)

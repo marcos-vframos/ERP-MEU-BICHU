@@ -89,6 +89,11 @@ interface AppStateContextType {
   canEditClinical: boolean
   clinicalLicense: string | null
 
+  // Pet focado no prontuário clínico (navegação de outras telas)
+  focusedPetId: string | null
+  focusPetInRecord: (petId: string) => void
+  clearFocusedPet: () => void
+
   // Fluxo de atendimento clínico: fila → triagem → consulta → alta/reinternação
   registerTriage: (data: {
     appointmentId: string
@@ -254,6 +259,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     apt_101: 'triagem',
     apt_102: 'consulta',
   })
+
+  // Pet focado no prontuário clínico: permite navegar de outra tela
+  // (ex.: Tutores e Pets → "Acessar Prontuário Clínico") já com o pet selecionado
+  const [focusedPetId, setFocusedPetId] = useState<string | null>(null)
+  const focusPetInRecord = (petId: string) => setFocusedPetId(petId)
+  const clearFocusedPet = () => setFocusedPetId(null)
 
   // Idempotência local: mapa de chaves executadas
   const [idempotencyMap, setIdempotencyMap] = useState<Record<string, any>>(() => {
@@ -1010,6 +1021,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         evolutions,
         canEditClinical,
         clinicalLicense,
+        focusedPetId,
+        focusPetInRecord,
+        clearFocusedPet,
         registerTriage,
         startClinicalConsultation,
         concludeClinicalCare,

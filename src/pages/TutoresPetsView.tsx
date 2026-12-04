@@ -46,7 +46,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
   onNavigateToPetRecord,
   onNavigateToAgenda,
 }) => {
-  const { tutors, pets, appointments, currentCompany, registerTutorAndPet } = useAppState()
+  const { tutors, pets, appointments, currentCompany, registerTutorAndPet, focusPetInRecord } =
+    useAppState()
 
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTutorId, setSelectedTutorId] = useState<string>(tutors[0]?.id || '')
@@ -352,7 +353,10 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                           size="sm"
                           variant="secondary"
                           className="w-full text-xs gap-1.5 justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
-                          onClick={() => onNavigateToPetRecord(pet.id)}
+                          onClick={() => {
+                            focusPetInRecord(pet.id)
+                            onNavigateToPetRecord(pet.id)
+                          }}
                         >
                           <FileText className="w-3.5 h-3.5" />
                           Acessar Prontuário Clínico &rarr;
