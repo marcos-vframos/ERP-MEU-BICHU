@@ -14,40 +14,47 @@
  * sem compressão — zero dependências novas).
  */
 
-/* Código do app: tudo sob src/, em texto */
+export interface SourceFile {
+  path: string
+  content: string
+}
+
+/* Código do app: tudo sob src/, em texto — embutido no build pelo ?raw do Vite.
+   O glob é dinâmico: arquivos novos (novos módulos, telas, contexts) entram no
+   snapshot sem precisar atualizar lista manual nenhuma. */
 const srcModules = import.meta.glob('/src/**/*.{ts,tsx,css,md}', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>
 
-export interface SourceFile {
-  path: string
-  content: string
-}
+/* Configs da raiz: glob tolerante a falhas — o que o bundler não resolver
+   simplesmente não entra no snapshot (nenhum import ?raw hardcoded). */
+const rootModules = import.meta.glob('/*.{json,ts,js,html,md}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
 
-// Imports de configuração da raiz do projeto (embutidos como texto pelo ?raw do Vite)
-import pkgJson from '../../package.json?raw'
-import tsJson from '../../tsconfig.json?raw'
-import tsAppJson from '../../tsconfig.app.json?raw'
-import tsNodeJson from '../../tsconfig.node.json?raw'
-import viteCfg from '../../vite.config.ts?raw'
-import tailwindCfg from '../../tailwind.config.ts?raw'
-import postcssCfg from '../../postcss.config.js?raw'
-import componentsCfg from '../../components.json?raw'
-import indexHtml from '../../index.html?raw'
+// Whitelist: só configs de texto úteis entram (de fora: pnpm-lock, .skip.config etc.)
+const ROOT_WHITELIST = [
+  'package.json',
+  'tsconfig.json',
+  'tsconfig.app.json',
+  'tsconfig.node.json',
+  'vite.config.ts',
+  'tailwind.config.ts',
+  'postcss.config.js',
+  'components.json',
+  'index.html',
+  'README.md',
+  'PROMPT_MODIFICACOES.md',
+] as const
 
-const ROOT_FILES: SourceFile[] = [
-  { path: 'package.json', content: pkgJson },
-  { path: 'tsconfig.json', content: tsJson },
-  { path: 'tsconfig.app.json', content: tsAppJson },
-  { path: 'tsconfig.node.json', content: tsNodeJson },
-  { path: 'vite.config.ts', content: viteCfg },
-  { path: 'tailwind.config.ts', content: tailwindCfg },
-  { path: 'postcss.config.js', content: postcssCfg },
-  { path: 'components.json', content: componentsCfg },
-  { path: 'index.html', content: indexHtml },
-].filter((f) => typeof f.content === 'string' && f.content.length > 0)
+const ROOT_FILES: SourceFile[] = ROOT_WHITELIST.flatMap((path) => {
+  const content = rootModules[`/${path}`]
+  return typeof content === 'string' && content.length > 0 ? [{ path, content }] : []
+})
 
 /** Todos os arquivos do snapshot, com a raiz do projeto como base da árvore */
 export const collectSourceFiles = (): SourceFile[] => {

@@ -16,8 +16,14 @@ Contexto do projeto:
   src/contexts/AppStateContext.tsx (useAppState). Nada persiste além do tema (localStorage).
 - Arquitetura multi-segmento: núcleo comum (Área de Trabalho, Agenda, Atendimento,
   Tutores e Pets, Comercial, Configurações) + segmentos declarados por empresa
-  (activeSegments/toggleSegment). O segmento Clínica Veterinária está 100% desenvolvido
-  (Atendimento Clínico, Prontuário Clínico, Internação, Estoque, Equipe, Meu Bichu).
+  (activeSegments/toggleSegment). O segmento Clínica Veterinária está 100% desenvolvida
+  (Atendimento Clínico, Prontuário Clínico, Internação, Estoque, Equipe, Meu Bichu) e o
+  segmento Pet Shop (varejo pet) também (PDV, Catálogo, Estoque/Transferências, Encomendas,
+  Promoções, Painel consolidado — estado em src/contexts/RetailStateContext.tsx, dados em
+  src/data/retailData.ts, multi-loja via flag retailMultiStore).
+- A grade da Agenda é semanal (domingo→sábado) e os serviços exibidos derivam de
+  src/lib/segmentServices.ts (getServicesForSegments / getPetSectionsForSegments); as
+  seções do cadastro de pet/tutor reagem ao segmento ativo via PetSegmentSections.
 
 Modificação pedida:
 - Área/tela afetada: [ex.: "Prontuário Clínico → aba Vacinas"]
@@ -91,8 +97,14 @@ quem executa a adivinhar o que é "bug" e o que é "melhora", e normalmente entr
 
 - `src/contexts/AppStateContext.tsx` — estado global (empresas, pets, agenda, prontuários,
   estoque, equipe, eventos Meu Bichu) e ações (`adjustStock`, `dispatchMeuBichuEvent`, ...).
+- `src/contexts/RetailStateContext.tsx` + `src/data/retailData.ts` — módulo de varejo pet
+  (PDV, catálogo, estoque, transferências, encomendas, promoções).
+- `src/lib/segmentServices.ts` — serviços por segmento e seções do cadastro de pet/tutor;
+  `src/components/pet/PetSegmentSections.tsx` — renderização dessas seções.
 - `src/data/demoData.ts` / `src/data/clinicExtras.ts` — dados de demonstração em memória.
 - `src/lib/clinicalRules.ts` — faixas de referência, análise de exames e eventos Meu Bichu.
 - `src/pages/Index.tsx` — qual tela aparece e em qual condição (segmento ativo).
+- `src/pages/AgendaView.tsx` — grade semanal de agendamentos (dias × horários).
 - `src/pages/*View.tsx` — uma tela por arquivo; `src/components/ui/` — kit shadcn.
 - `src/contexts/ThemeContext.tsx` — temas Editorial Ice e Carbon Grid.
+- `src/lib/sourceSnapshot.ts` — download do código-fonte (Configurações → Exportação).

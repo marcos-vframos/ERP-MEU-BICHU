@@ -39,12 +39,18 @@ export const ConfiguracoesView: React.FC = () => {
   const [downloadState, setDownloadState] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
   const [downloadedName, setDownloadedName] = useState<string | null>(null)
 
-  const sourceFileCount = useMemo(() => collectSourceFiles().length, [])
+  const sourceFiles = useMemo(() => collectSourceFiles(), [])
+  const sourceFileCount = sourceFiles.length
+
+  // Os docs vivem em src/docs/ dentro do snapshot, mas baixam com o nome simples
+  const findDoc = (filename: string) =>
+    sourceFiles.find((f) => f.path === filename || f.path === `src/docs/${filename}`)
 
   const handleDownloadSource = () => {
     try {
       setDownloadState('working')
       const files = collectSourceFiles()
+      if (files.length === 0) throw new Error('snapshot vazio')
       downloadBlob(buildZip(files), SOURCE_SNAPSHOT_FILENAME)
       setDownloadedName(SOURCE_SNAPSHOT_FILENAME)
       setDownloadState('done')
@@ -54,23 +60,27 @@ export const ConfiguracoesView: React.FC = () => {
   }
 
   const handleDownloadReadme = () => {
-    const readme = collectSourceFiles().find((f) => f.path === README_FILENAME)
-    if (!readme) {
+    try {
+      const readme = findDoc(README_FILENAME)
+      if (!readme) throw new Error('README não encontrado no snapshot')
+      downloadText(readme.content, README_FILENAME)
+      setDownloadedName(README_FILENAME)
+      setDownloadState('done')
+    } catch {
       setDownloadState('error')
-      return
     }
-    downloadText(readme.content, README_FILENAME)
-    setDownloadedName(README_FILENAME)
   }
 
   const handleDownloadPrompt = () => {
-    const prompt = collectSourceFiles().find((f) => f.path === PROMPT_FILENAME)
-    if (!prompt) {
+    try {
+      const prompt = findDoc(PROMPT_FILENAME)
+      if (!prompt) throw new Error('prompt não encontrado no snapshot')
+      downloadText(prompt.content, PROMPT_FILENAME)
+      setDownloadedName(PROMPT_FILENAME)
+      setDownloadState('done')
+    } catch {
       setDownloadState('error')
-      return
     }
-    downloadText(prompt.content, PROMPT_FILENAME)
-    setDownloadedName(PROMPT_FILENAME)
   }
 
   return (
@@ -271,7 +281,9 @@ export const ConfiguracoesView: React.FC = () => {
               </h3>
               <ul className="space-y-1.5 text-muted-foreground pl-6 list-disc">
                 <li>Área de Trabalho com Indicadores e Fila de Atendimento</li>
-                <li>Agenda com grade de 14 horários e cores por serviço</li>
+                <li>Agenda com grade semanal (domingo a sábado) e cores por serviço</li>
+                <li>Módulo de varejo pet (PDV, catálogo, estoque, encomendas e promoções)</li>
+                <li>Cadastro de pet/tutor reativo ao segmento ativo (matriz de segmentos)</li>
                 <li>
                   Painel Contextual de Atendimento com ciclo de vida (iniciar, concluir, etc.)
                 </li>

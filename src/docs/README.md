@@ -20,7 +20,7 @@ cada sessão — nada persiste entre recargas (exceto a preferência de tema, em
 | Tela | O que faz |
 |---|---|
 | **Área de Trabalho** (Dashboard) | Indicadores da empresa ativa, fila de atendimento e atalhos por segmento ativo |
-| **Agenda** | Grade de horários com serviços coloridos por tipo, agendamento e remarcação |
+| **Agenda** | Grade semanal (domingo a sábado, derivada da data selecionada) com blocos coloridos por serviço; clicar em uma célula abre o agendamento já naquela data; remarcação pelo próprio bloco |
 | **Atendimento** | Painel do ciclo de vida do atendimento (fila/triagem, iniciar, concluir) |
 | **Atendimento Clínico** | Fila clínica com triagem e abertura direta do prontuário do pet |
 | **Tutores e Pets** | Visão 360° de tutores e pets, cadastro rápido local, atalho para o prontuário |
@@ -30,6 +30,7 @@ cada sessão — nada persiste entre recargas (exceto a preferência de tema, em
 | **Equipe** | Profissionais, papéis (CRMV exigido para atos médicos) e status |
 | **Integração Meu Bichu** | Fila de eventos despachados ao app do tutor, vínculos de tutores e botão "Simular entrega" |
 | **Comercial** | PDV demonstrativo, catálogo de produtos e serviços |
+| **Pet Shop (varejo)** | PDV com ração sob medida (kg × preço/kg), catálogo, estoque com transferências entre lojas, encomendas, promoções e painel consolidado — estado em `src/contexts/RetailStateContext.tsx` |
 | **Configurações** | Temas Editorial Ice / Carbon Grid, dados cadastrais, matriz de segmentos por empresa, módulos e integrações planejadas, e download do código-fonte |
 
 Perfis de acesso (demonstração): administrador, veterinário (com CRMV), recepcionista e
@@ -43,11 +44,21 @@ Em `src/data/demoData.ts` (`SEGMENT_MATRIX`) e na tela Configurações:
   Comercial e Configurações.
 - **Clínica Veterinária**: 100% desenvolvida — Atendimento Clínico, Prontuário Clínico,
   Internação, Estoque, Equipe e Integração Meu Bichu.
-- **Pet Shop, Banho & Tosa, Creche, Hotel e Passeios**: recebem o núcleo comum; telas
-  específicas por segmento são o próximo passo do produto.
+- **Pet Shop (varejo pet)**: módulo completo — PDV, Catálogo, Estoque/Transferências,
+  Encomendas, Promoções e Painel consolidado. Estado isolado em
+  `src/contexts/RetailStateContext.tsx` (envolve o `AppStateProvider`), dados demo em
+  `src/data/retailData.ts`; multi-loja via flag `retailMultiStore` no `BusinessCompany`.
+  O petshop não define serviços de grade própria — a grade da agenda vem da união dos demais
+  segmentos ativos cruzada com os serviços da empresa (`src/lib/segmentServices.ts`).
+- **Banho & Tosa, Creche, Hotel e Passeios**: recebem o núcleo comum; telas específicas por
+  segmento são o próximo passo do produto.
 - **Empresa multi-segmento**: cada empresa declara quais segmentos opera
   (`activeSegments` + `toggleSegment`); a navegação lateral reage imediatamente, e uma empresa
   pode manter todos os segmentos ativos ao mesmo tempo — cenário final desejado.
+- **Cadastro de pet/tutor reativo**: as seções do cadastro derivam de
+  `getPetSectionsForSegments(activeSegments)` (`src/lib/segmentServices.ts`) e são renderizadas
+  por um único componente, `src/components/pet/PetSegmentSections.tsx` (vacinas/CRMV na clínica,
+  recompra no varejo).
 
 ## Comunicação ERP → Meu Bichu (camada de despacho simulada)
 
@@ -84,7 +95,9 @@ A escolha fica em `src/contexts/ThemeContext.tsx` e persiste em `localStorage`.
 ## Dados de demonstração
 
 `src/data/demoData.ts` e `src/data/clinicExtras.ts` carregam empresas, unidades, perfis,
-tutores, pets, agenda, estoque, equipe, prontuários e eventos Meu Bichu **em memória**. Ao
+tutores, pets, agenda, estoque, equipe, prontuários e eventos Meu Bichu **em memória**;
+`src/data/retailData.ts` carrega lojas, produtos, movimentações, encomendas, promoções e
+vendas do varejo pet (incl. o cenário multi-loja `comp_shopping` com 3 lojas). Ao
 recarregar a página, tudo volta ao estado inicial de demonstração.
 
 ## Rodando o projeto
