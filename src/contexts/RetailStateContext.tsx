@@ -149,8 +149,17 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     [allPromotions, companyId],
   )
 
-  const currentStore: RetailStore =
-    retailStores.find((s) => s.id === activeStoreIdByCompany[companyId]) ?? retailStores[0]
+  // Loja ativa; se a empresa não tem loja cadastrada, cria uma loja implícita
+  // (sede única) para o módulo de varejo continuar utilizável sem crashar
+  const currentStore: RetailStore = retailStores.find(
+    (s) => s.id === activeStoreIdByCompany[companyId],
+  ) ??
+    retailStores[0] ?? {
+      id: `${companyId}__implicit_store`,
+      companyId,
+      name: 'Sede única',
+      address: currentCompany.units[0]?.address ?? '',
+    }
 
   const setCurrentStore = (storeId: string) => {
     if (retailStores.some((s) => s.id === storeId)) {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { LoginModal } from '@/components/LoginModal'
 import Layout from '@/components/Layout'
+import { CompanySwitcher } from '@/components/CompanySwitcher'
 import { Badge } from '@/components/ui/badge'
 import { AtendimentoClinicoView } from '@/pages/AtendimentoClinicoView'
 import { ProntuarioClinicoView } from '@/pages/ProntuarioClinicoView'
@@ -168,13 +169,9 @@ const IndexPage: React.FC = () => {
       mobileDrawerOpen={mobileDrawerOpen}
       setMobileDrawerOpen={setMobileDrawerOpen}
       navHeader={
-        <div className="px-3 py-3">
-          <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Empresa</div>
-          <div className="text-sm font-semibold text-foreground">
-            {currentCompany.name}
-            {currentCompany.retailMultiStore ? ' (multi-loja)' : ''}
-          </div>
-          <div className="flex flex-wrap gap-1 mt-2">
+        <div className="px-3 py-3 space-y-2">
+          <CompanySwitcher variant="sidebar" />
+          <div className="flex flex-wrap gap-1">
             {activeSegments.map((seg) => (
               <Badge
                 key={seg}

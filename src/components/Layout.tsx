@@ -3,6 +3,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
+import { CompanySwitcher } from '@/components/CompanySwitcher'
 
 export interface NavItem {
   id: string
@@ -128,9 +129,12 @@ const Layout: React.FC<LayoutProps> = ({
                 <line x1="4" x2="20" y1="18" y2="18" />
               </svg>
             </Button>
-            <span className="text-sm font-semibold">
+            <span className="text-sm font-semibold truncate">
               {navItems.find((i) => i.id === view)?.label}
             </span>
+            <div className="ml-auto">
+              <CompanySwitcher variant="mobile" />
+            </div>
           </header>
         )}
 

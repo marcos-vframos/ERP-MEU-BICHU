@@ -1,5 +1,6 @@
 import React from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
+import { useRetailState } from '@/contexts/RetailStateContext'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,8 @@ import {
   Scissors,
   Stethoscope,
   ShoppingBag,
+  ShoppingCart,
+  ClipboardList,
 } from 'lucide-react'
 
 interface DashboardViewProps {
@@ -71,6 +74,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     .filter((a) => a.status !== 'cancelled' && a.status !== 'no_show')
     .reduce((acc, curr) => acc + curr.price, 0)
 
+  // Indicadores de varejo (segmento pet shop): vendas da rede/loja ativa
+  const retailActive = hasSegment('petshop')
+  const { retailSales, retailStores, retailStockEntries, retailOrders, retailTransfers } =
+    useRetailState()
+  const retailRevenue = retailSales
+    .filter((s) => s.status === 'concluida')
+    .reduce((acc, s) => acc + s.total, 0)
+  const lowStockCount = retailStockEntries.filter((e) => e.quantity <= e.minQuantity).length
+  const pendingOrdersCount = retailOrders.filter((o) => o.status === 'solicitada').length
+  const openTransfersCount = retailTransfers.filter((t) => t.status !== 'recebida').length
+  const brl = (v: number) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Cabeçalho da Área de Trabalho */}
@@ -95,24 +111,125 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="default"
-            className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
-            onClick={() => onNavigate('agenda')}
-          >
-            <Calendar className="w-4 h-4" />
-            Ver Grade de Horários
-          </Button>
+          {retailActive ? (
+            <Button
+              variant="default"
+              className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              onClick={() => onNavigate('petshop-pdv')}
+            >
+              <ShoppingCart className="w-4 h-4" />
+              Abrir PDV
+            </Button>
+          ) : (
+            <Button
+              variant="default"
+              className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              onClick={() => onNavigate('agenda')}
+            >
+              <Calendar className="w-4 h-4" />
+              Ver Grade de Horários
+            </Button>
+          )}
           <Button
             variant="outline"
             className="gap-2 border-border"
-            onClick={() => onNavigate('tutores')}
+            onClick={() => onNavigate('tutores-pets')}
           >
             <PawPrint className="w-4 h-4" />
             Cadastrar Tutor/Pet
           </Button>
         </div>
       </div>
+
+      {/* Indicadores de Varejo (só com o segmento Pet Shop ativo) */}
+      {retailActive && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <ShoppingBag className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">
+              Indicadores de Varejo — {retailStores.length > 1 ? 'Rede' : 'Loja'}
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('petshop-painel')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('petshop-painel')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Faturamento Varejo
+                </CardTitle>
+                <TrendingUp className="w-4 h-4 text-primary" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{brl(retailRevenue)}</div>
+                <p className="text-xs text-muted-foreground mt-1">Cupons concluídos</p>
+              </CardContent>
+            </Card>
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('petshop-catalogo')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('petshop-catalogo')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Alertas de Recompra
+                </CardTitle>
+                <AlertCircle className="w-4 h-4 text-amber-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-amber-500">{lowStockCount}</div>
+                <p className="text-xs text-muted-foreground mt-1">SKUs no mínimo ou abaixo</p>
+              </CardContent>
+            </Card>
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('petshop-encomendas')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('petshop-encomendas')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Encomendas Pendentes
+                </CardTitle>
+                <ClipboardList className="w-4 h-4 text-blue-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-500">{pendingOrdersCount}</div>
+                <p className="text-xs text-muted-foreground mt-1">Aguardando chegada/retirada</p>
+              </CardContent>
+            </Card>
+            <Card
+              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              onClick={() => onNavigate('petshop-transferencias')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('petshop-transferencias')}
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  {retailStores.length > 1 ? 'Transferências Abertas' : 'Lojas na Rede'}
+                </CardTitle>
+                <Building2 className="w-4 h-4 text-emerald-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-emerald-500">
+                  {retailStores.length > 1 ? openTransfersCount : retailStores.length}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {retailStores.length > 1 ? 'Entre lojas da rede' : 'Operação loja única'}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
 
       {/* Indicadores Principais do Dia (Cards Clicáveis) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

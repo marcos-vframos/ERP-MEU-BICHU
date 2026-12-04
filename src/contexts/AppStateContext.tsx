@@ -493,8 +493,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }
 
   const handleSetUnit = (unitId: string) => {
-    const un = currentCompany.units.find((u) => u.id === unitId)
-    if (un) {
+    // Procura a unidade em qualquer empresa (a troca de empresa + unidade
+    // acontece no mesmo clique, antes do re-render com a nova empresa)
+    const owner = DEMO_COMPANIES.find((c) => c.units.some((u) => u.id === unitId))
+    const un = owner?.units.find((u) => u.id === unitId)
+    if (un && owner) {
+      if (owner.id !== currentCompanyId) setCurrentCompanyId(owner.id)
       setCurrentUnitId(un.id)
       toast.info(`Unidade ativa: ${un.name}`)
     }
