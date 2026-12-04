@@ -126,6 +126,14 @@ export interface ClinicalExam {
   laboratory: string
   resultsSummary: string
   status: 'normal' | 'alterado' | 'pendente'
+  /** Resultados estruturados "parâmetro: valor" para a análise regrada */
+  measuredParams?: ExamParameterResult[]
+}
+
+/** Um parâmetro medido em um exame */
+export interface ExamParameterResult {
+  parameter: string
+  value: number
 }
 
 export interface ClinicalNote {
@@ -169,7 +177,10 @@ export interface WeightEntry {
   authorName: string
 }
 
-/** Prescrição medicamentosa assinada por médico veterinário */
+/** Tipo da prescrição: medicamentosa ou plano de tratamento */
+export type PrescriptionKind = 'medicamento' | 'tratamento'
+
+/** Prescrição assinada por médico veterinário (medicamento ou tratamento) */
 export interface PrescriptionRecord {
   id: string
   petId: string
@@ -177,11 +188,18 @@ export interface PrescriptionRecord {
   authorName: string
   authorLicense: string
   date: string
+  kind: PrescriptionKind
   medication: string
   dose: string
   frequency: string
   durationDays: number
   instructions: string
+  /** Exclusivo do tipo "tratamento": sessões e periodicidade */
+  treatmentSessions?: number
+  treatmentPeriodicity?: string
+  /** Item do estoque consumido (baixa automática) */
+  stockItemId?: string
+  stockQuantity?: number
 }
 
 /** Devolutiva ao tutor (comunicação de alta/consulta) */
@@ -311,5 +329,153 @@ export interface ServiceDefinition {
     border: string
     text: string
     badge: string
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Controle de estoque (módulo clínica)                                */
+/* ------------------------------------------------------------------ */
+
+export type StockItemKind = 'medicamento' | 'vacina' | 'insumo' | 'racao'
+
+/** Item de estoque com lote e validade — saldo consumido por aplicação/prescrição */
+export interface StockItem {
+  id: string
+  companyId: string
+  unitId?: string
+  kind: StockItemKind
+  sku: string
+  name: string
+  batch: string
+  expiryDate: string // YYYY-MM-DD
+  quantity: number
+  minQuantity: number
+  unit: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Gerenciamento de equipe (módulo clínica)                            */
+/* ------------------------------------------------------------------ */
+
+/** Extensão de equipe: situação local (leitura + toggle, sem edição complexa) */
+export interface TeamMemberStatus {
+  profileId: string
+  active: boolean
+}
+
+/* ------------------------------------------------------------------ */
+/* Canal Meu Bichu: vínculos e despacho de eventos (camada simulada)   */
+/* ------------------------------------------------------------------ */
+
+/** Áreas de destino organizadas como no app Meu Bichu (Saúde Assistida + Prontuário) */
+export type MeuBichuArea =
+  | 'consultas'
+  | 'vacinas'
+  | 'medicacoes'
+  | 'tratamentos'
+  | 'peso'
+  | 'exames'
+
+export type MeuBichuEventKind =
+  | 'vacina_aplicada'
+  | 'prescricao_medicamento'
+  | 'prescricao_tratamento'
+  | 'consulta_concluida'
+  | 'peso_registrado'
+  | 'exame_lancado'
+  | 'lembrete_retorno'
+
+export type MeuBichuLinkStatus = 'vinculado' | 'pendente'
+
+/** Vínculo entre a empresa (estabelecimento) e o tutor no app Meu Bichu */
+export interface MeuBichuLink {
+  id: string
+  companyId: string
+  tutorId: string
+  status: MeuBichuLinkStatus
+  linkedAt: string
+}
+
+/** Evento despachado para uma área de destino do app do tutor */
+export interface MeuBichuEvent {
+  id: string
+  companyId: string
+  petId: string
+  tutorId: string
+  date: string // YYYY-MM-DD HH:mm
+  kind: MeuBichuEventKind
+  kindLabel: string
+  area: MeuBichuArea
+  summary: string
+  status: 'pending' | 'delivered'
+}
+
+/** Situação da equipe por membro (toggle local de sessão demo) */
+export type TeamMemberStatusMap = Record<string, boolean>
+
+/** Contexto opcional de despacho, por tipo de evento (resumo legível) */
+export interface MeuBichuEventContext {
+  companyName?: string
+  petName?: string
+  vaccineName?: string
+  batch?: string
+  nextDueDate?: string
+  medication?: string
+  dose?: string
+  frequency?: string
+  durationDays?: number
+  treatmentName?: string
+  sessions?: number
+  periodicity?: string
+  nextSessionDate?: string | null
+  reason?: string
+  newDate?: string
+  newTime?: string
+  weightKg?: number
+  bcs?: number
+  examTitle?: string
+  outOfRangeCount?: number
+  outOfRangeLines?: string
+}
+
+/** Tratamento receitado (sessões, periodicidade) — cai na área Tratamentos */
+export interface TreatmentRecord {
+  id: string
+  petId: string
+  appointmentId?: string
+  authorName: string
+  authorLicense: string
+  date: string
+  name: string
+  sessions: number
+  periodicity: string
+  notes: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Leitura de exames: faixas de referência por parâmetro               */
+/* ------------------------------------------------------------------ */
+
+/** Faixa típica de um parâmetro laboratorial por espécie */
+export interface ReferenceRange {
+  parameter: string // nome canônico (comparação sem acento/caixa)
+  species: 'canino' | 'felino'
+  unit: string
+  min: number
+  max: number
+}
+
+/** Resultado de um parâmetro após a análise regrada */
+export interface ExamLineAnalysis {
+  parameter: string
+  value: number
+  unit: string
+  status: 'dentro' | 'acima' | 'abaixo' | 'critico' | 'desconhecido'
+  reference?: ReferenceRange
+  /** Discrepância vs exame anterior do mesmo pet/parâmetro */
+  deltaFromPrevious?: {
+    previousValue: number
+    previousDate: string
+    changePercent: number
   }
 }

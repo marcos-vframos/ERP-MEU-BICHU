@@ -24,7 +24,33 @@ import {
   HospitalizationStay,
   HospitalizationEvolution,
   ShiftPeriod,
+  StockItem,
+  StockItemKind,
+  TeamMemberStatusMap,
+  MeuBichuLink,
+  MeuBichuLinkStatus,
+  MeuBichuArea,
+  MeuBichuEvent,
+  MeuBichuEventKind,
+  TreatmentRecord,
+  PrescriptionKind,
+  ExamLineAnalysis,
+  MeuBichuEventContext,
 } from '@/types/petErp'
+import {
+  buildExamAnalysis,
+  summarizeExamAnalysis,
+  formatExamAnalysis,
+  buildMeuBichuSummary,
+} from '@/lib/clinicalRules'
+import { computeNextSessionDate } from '@/lib/clinicalRules'
+import {
+  DEMO_STOCK_ITEMS,
+  DEMO_TEAM_STATUS,
+  DEMO_MEU_BICHU_LINKS,
+  DEMO_MEU_BICHU_EVENTS,
+  DEMO_TREATMENTS,
+} from '@/data/clinicExtras'
 import {
   DEMO_COMPANIES,
   DEMO_PROFILES,
@@ -85,6 +111,28 @@ interface AppStateContextType {
   stays: HospitalizationStay[]
   evolutions: HospitalizationEvolution[]
 
+  // Estoque (módulo clínica)
+  stockItems: StockItem[]
+  consumeStock: (stockItemId: string, quantity: number) => boolean
+
+  // Equipe (módulo clínica)
+  teamStatus: TeamMemberStatusMap
+  toggleTeamMemberActive: (profileId: string) => void
+
+  // Canal Meu Bichu (despacho simulado)
+  meuBichuEvents: MeuBichuEvent[]
+  meuBichuLinks: MeuBichuLink[]
+  dispatchMeuBichuEvent: (
+    kind: MeuBichuEventKind,
+    petId: string,
+    context: MeuBichuEventContext,
+  ) => void
+  markMeuBichuDelivered: (eventId: string) => void
+  setMeuBichuLinkStatus: (linkId: string, status: MeuBichuLinkStatus) => void
+
+  // Tratamentos receitados (prontuário → área Tratamentos)
+  treatments: TreatmentRecord[]
+
   // Credencial clínica do profissional logado
   canEditClinical: boolean
   clinicalLicense: string | null
@@ -133,11 +181,16 @@ interface AppStateContextType {
   addPrescription: (data: {
     petId: string
     appointmentId?: string
+    kind: PrescriptionKind
     medication: string
     dose: string
     frequency: string
     durationDays: number
     instructions: string
+    treatmentSessions?: number
+    treatmentPeriodicity?: string
+    stockItemId?: string
+    stockQuantity?: number
   }) => boolean
   addTutorFeedback: (data: {
     petId: string
@@ -153,6 +206,16 @@ interface AppStateContextType {
     resultsSummary: string
     status: 'normal' | 'alterado' | 'pendente'
   }) => boolean
+
+  // Análise regrada de exames (faixas de referência + discrepâncias)
+  analyzeExamResults: (
+    petId: string,
+    resultsText: string,
+  ) => {
+    analysis: ExamLineAnalysis[]
+    summary: string
+    formattedSummary: string
+  }
 
   // Internação
   admitToBed: (data: {
@@ -259,6 +322,79 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     apt_101: 'triagem',
     apt_102: 'consulta',
   })
+
+  // Estoque, equipe, vínculos e eventos do canal Meu Bichu (módulos clínicos)
+  const [stockItems, setStockItems] = useState<StockItem[]>(DEMO_STOCK_ITEMS)
+  const [teamStatus, setTeamStatus] = useState<TeamMemberStatusMap>(DEMO_TEAM_STATUS)
+  const [meuBichuLinks, setMeuBichuLinks] = useState<MeuBichuLink[]>(DEMO_MEU_BICHU_LINKS)
+  const [meuBichuEvents, setMeuBichuEvents] = useState<MeuBichuEvent[]>(DEMO_MEU_BICHU_EVENTS)
+  const [treatments, setTreatments] = useState<TreatmentRecord[]>(DEMO_TREATMENTS)
+
+  const petById = (petId: string) => pets.find((p) => p.id === petId)
+
+  // Baixa de saldo do estoque (manual ou por aplicação/prescrição)
+  const consumeStock = (stockItemId: string, quantity: number) => {
+    const item = stockItems.find((i) => i.id === stockItemId)
+    if (!item) {
+      toast.error('Item de estoque não encontrado para baixa.')
+      return false
+    }
+    if (item.quantity < quantity) {
+      toast.error(
+        `Saldo insuficiente de ${item.name}: há ${item.quantity} ${item.unit}(s), pedido ${quantity}.`,
+      )
+      return false
+    }
+    setStockItems((prev) =>
+      prev.map((i) => (i.id === stockItemId ? { ...i, quantity: i.quantity - quantity } : i)),
+    )
+    toast.success(`Baixa de ${quantity} ${item.unit}(s) de ${item.name} realizada no estoque.`)
+    return true
+  }
+
+  const toggleTeamMemberActive = (profileId: string) => {
+    setTeamStatus((prev) => ({ ...prev, [profileId]: !prev[profileId] }))
+  }
+
+  // Despacho simulado: monta evento endereçado à área correta do Meu Bichu
+  const dispatchMeuBichuEvent = (
+    kind: MeuBichuEventKind,
+    petId: string,
+    context: MeuBichuEventContext,
+  ) => {
+    const pet = pets.find((p) => p.id === petId)
+    if (!pet) return
+    const tutor = tutors.find((t) => t.id === pet.tutorId)
+    const link = meuBichuLinks.find(
+      (l) => l.companyId === currentCompany.id && l.tutorId === pet.tutorId,
+    )
+    if (!link || link.status !== 'vinculado') {
+      toast.info(
+        `${tutor?.name ?? 'Tutor'} ainda não está vinculado ao Meu Bichu: evento registrado apenas no prontuário.`,
+      )
+      return
+    }
+    const event = makeMeuBichuEvent({
+      companyId: currentCompany.id,
+      pet,
+      tutor,
+      kind,
+      summary: buildMeuBichuSummary(kind, pet.name, tutor?.name ?? '', context),
+    })
+    setMeuBichuEvents((prev) => [event, ...prev])
+  }
+
+  const markMeuBichuDelivered = (eventId: string) => {
+    setMeuBichuEvents((prev) =>
+      prev.map((e) => (e.id === eventId ? { ...e, status: 'delivered' as const } : e)),
+    )
+    toast.success('Evento marcado como "Visto pelo tutor".')
+  }
+
+  const setMeuBichuLinkStatus = (linkId: string, status: MeuBichuLinkStatus) => {
+    setMeuBichuLinks((prev) => prev.map((l) => (l.id === linkId ? { ...l, status } : l)))
+    toast.success(`Vínculo atualizado: ${status}.`)
+  }
 
   // Pet focado no prontuário clínico: permite navegar de outra tela
   // (ex.: Tutores e Pets → "Acessar Prontuário Clínico") já com o pet selecionado
@@ -492,6 +628,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     )
 
     toast.success(`Situação atualizada: ${logMessage}`)
+    if (action === 'complete') {
+      dispatchMeuBichuEvent('consulta_concluida', apt.petId, {
+        companyName: currentCompany.name,
+        petName: apt.petName,
+        reason: apt.serviceLabel,
+      })
+    }
+    if (action === 'reschedule' && params?.newDate) {
+      dispatchMeuBichuEvent('lembrete_retorno', apt.petId, {
+        companyName: currentCompany.name,
+        petName: apt.petName,
+        reason: apt.serviceLabel,
+        newDate: params.newDate,
+        newTime: params.newTime,
+      })
+    }
     return { success: true, message: 'Atualizado com sucesso.' }
   }
 
@@ -613,6 +765,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setVaccines((prev) => [newVac, ...prev])
+    dispatchMeuBichuEvent('vacina_aplicada', data.petId, {
+      companyName: currentCompany.name,
+      petName: petById(data.petId)?.name ?? 'pet',
+      vaccineName: data.name,
+      batch: data.batch,
+      nextDueDate: data.nextDueDate,
+    })
     toast.success('Vacina aplicada e registrada no prontuário!')
     return true
   }
@@ -738,6 +897,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ),
     )
     toast.success(stage === 'alta' ? 'Alta registrada com sucesso.' : 'Reinternação autorizada.')
+    if (stage === 'alta') {
+      dispatchMeuBichuEvent('consulta_concluida', apt.petId, {
+        companyName: currentCompany.name,
+        petName: apt.petName,
+        reason,
+      })
+    }
     return true
   }
 
@@ -801,6 +967,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setPets((prev) =>
       prev.map((p) => (p.id === data.petId ? { ...p, weightKg: data.weightKg, bcs: data.bcs } : p)),
     )
+    dispatchMeuBichuEvent('peso_registrado', data.petId, {
+      companyName: currentCompany.name,
+      petName: petById(data.petId)?.name ?? 'pet',
+      weightKg: data.weightKg,
+      bcs: data.bcs,
+    })
     toast.success('Nova aferição de peso e BCS registrada.')
     return true
   }
@@ -808,11 +980,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const addPrescription = (data: {
     petId: string
     appointmentId?: string
+    kind: PrescriptionKind
     medication: string
     dose: string
     frequency: string
     durationDays: number
     instructions: string
+    treatmentSessions?: number
+    treatmentPeriodicity?: string
+    stockItemId?: string
+    stockQuantity?: number
   }) => {
     if (!canEditClinical) {
       toast.error('Prescrição é ato privativo de médico veterinário com CRMV ativo.')
@@ -825,13 +1002,24 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       authorName: currentProfile.name,
       authorLicense: currentProfile.licenseNumber || 'CRMV-SP 00.000',
       date: new Date().toISOString().slice(0, 10),
+      kind: data.kind,
       medication: data.medication,
       dose: data.dose,
       frequency: data.frequency,
       durationDays: data.durationDays,
       instructions: data.instructions,
+      treatmentSessions: data.treatmentSessions,
+      treatmentPeriodicity: data.treatmentPeriodicity,
+      stockItemId: data.stockItemId,
+      stockQuantity: data.stockQuantity,
     }
     setPrescriptions((prev) => [newPrescription, ...prev])
+
+    const isTratamento = data.kind === 'tratamento'
+    const noteTitle = isTratamento ? 'Prescrição de tratamento' : 'Prescrição medicamentosa'
+    const noteBody = isTratamento
+      ? `Tratamento: ${data.medication} — ${data.treatmentSessions ?? 0} sessão(ões), ${data.treatmentPeriodicity || 'periodicidade a definir'}. ${data.instructions}`
+      : `${data.medication} — ${data.dose}, ${data.frequency}, por ${data.durationDays} dia(s). ${data.instructions}`
     setClinicalNotes((prev) => [
       {
         id: `note_${Date.now()}`,
@@ -841,13 +1029,58 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         authorRole: currentProfile.roleLabel,
         authorLicense: currentProfile.licenseNumber,
         date: new Date().toISOString().slice(0, 10),
-        title: 'Prescrição medicamentosa',
-        body: `${data.medication} — ${data.dose}, ${data.frequency}, por ${data.durationDays} dia(s). ${data.instructions}`,
+        title: noteTitle,
+        body: noteBody,
         category: 'prescricao',
       },
       ...prev,
     ])
-    toast.success('Prescrição assinada e lançada no prontuário.')
+
+    // Tratamento vira registro próprio (aba Tratamentos do pet) e evento Meu Bichu
+    if (isTratamento) {
+      const treatment: TreatmentRecord = {
+        id: `trm_${Date.now()}`,
+        petId: data.petId,
+        appointmentId: data.appointmentId,
+        authorName: currentProfile.name,
+        authorLicense: currentProfile.licenseNumber || 'CRMV-SP 00.000',
+        date: new Date().toISOString().slice(0, 10),
+        name: data.medication,
+        sessions: data.treatmentSessions ?? 1,
+        periodicity: data.treatmentPeriodicity || 'A definir',
+        notes: data.instructions,
+      }
+      setTreatments((prev) => [treatment, ...prev])
+      dispatchMeuBichuEvent('prescricao_tratamento', data.petId, {
+        companyName: currentCompany.name,
+        petName: petById(data.petId)?.name ?? 'pet',
+        treatmentName: data.medication,
+        sessions: data.treatmentSessions ?? 1,
+        periodicity: data.treatmentPeriodicity || 'A definir',
+        nextSessionDate: computeNextSessionDate(data.treatmentPeriodicity),
+      })
+    } else {
+      const petName = petById(data.petId)?.name ?? 'pet'
+      dispatchMeuBichuEvent('prescricao_medicamento', data.petId, {
+        companyName: currentCompany.name,
+        petName,
+        medication: data.medication,
+        dose: data.dose,
+        frequency: data.frequency,
+        durationDays: data.durationDays,
+      })
+    }
+
+    // Baixa de estoque (quando vinculada a um item)
+    if (data.stockItemId && data.stockQuantity && data.stockQuantity > 0) {
+      consumeStock(data.stockItemId, data.stockQuantity)
+    }
+
+    toast.success(
+      isTratamento
+        ? 'Tratamento prescrito, lançado no prontuário e despachado ao Meu Bichu.'
+        : 'Prescrição assinada, lançada no prontuário e despachada ao Meu Bichu.',
+    )
     return true
   }
 
@@ -899,8 +1132,49 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       status: data.status,
     }
     setExamsState((prev) => [newExam, ...prev])
-    toast.success('Resultado de exame anexado ao prontuário.')
+
+    // Leitura regrada do exame: faixas de referência + discrepâncias vs exames anteriores
+    const { analysis, summary } = analyzeExamResults(data.petId, data.resultsSummary)
+    if (analysis.length > 0) {
+      const outOfRange = analysis.filter(
+        (a) => a.status !== 'dentro' && a.status !== 'desconhecido',
+      )
+      if (outOfRange.length > 0) {
+        dispatchMeuBichuEvent('exame_lancado', data.petId, {
+          companyName: currentCompany.name,
+          petName: petById(data.petId)?.name ?? 'pet',
+          examTitle: data.title,
+          outOfRangeCount: outOfRange.length,
+          outOfRangeLines: formatExamAnalysis(outOfRange),
+        })
+      }
+    }
+
+    toast.success(
+      summary
+        ? `Resultado de exame anexado ao prontuário. ${summary}`
+        : 'Resultado de exame anexado ao prontuário.',
+    )
     return true
+  }
+
+  // Análise regrada sem persistir: a tela chama antes de salvar para prévia
+  const analyzeExamResults = (petId: string, resultsText: string) => {
+    const analysis = buildExamAnalysis(
+      resultsText,
+      exams.filter((e) => e.petId === petId),
+      speciesOf(petId),
+    )
+    return {
+      analysis,
+      summary: summarizeExamAnalysis(analysis),
+      formattedSummary: formatExamAnalysis(analysis),
+    }
+  }
+
+  const speciesOf = (petId: string): 'canino' | 'felino' => {
+    const p = pets.find((x) => x.id === petId)
+    return p?.species === 'felino' ? 'felino' : 'canino'
   }
 
   /* ---------------------------------------------------------------- */
@@ -1019,6 +1293,17 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         beds,
         stays,
         evolutions,
+        stockItems,
+        consumeStock,
+        teamStatus,
+        toggleTeamMemberActive,
+        meuBichuEvents,
+        meuBichuLinks,
+        dispatchMeuBichuEvent,
+        markMeuBichuDelivered,
+        setMeuBichuLinkStatus,
+        treatments,
+        analyzeExamResults,
         canEditClinical,
         clinicalLicense,
         focusedPetId,
