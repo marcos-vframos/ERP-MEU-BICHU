@@ -29,8 +29,9 @@ export const SEGMENT_MATRIX = [
   },
   {
     id: 'petshop',
-    label: 'Pet Shop',
-    description: 'Varejo de produtos, farmácia veterinária e catálogo de itens.',
+    label: 'Pet Shop / Casa de Ração',
+    description:
+      'PDV com baixa de estoque, catálogo com SKU e código de barras, encomendas e promoções. Empresas de grande porte ganham multi-loja.',
   },
   {
     id: 'banho_tosa',
@@ -53,6 +54,13 @@ export const SEGMENT_MATRIX = [
     description: 'Dog walking individual, matilha e pet sitting urbano.',
   },
 ] as const
+
+/** Empresas de varejo multi-loja (Shopping Pet) — habilitam transferências e painel consolidado */
+export const MULTI_STORE_RETAIL_COMPANY_IDS = ['comp_shopping'] as const
+
+/** Verifica se a empresa ativa opera no modo multi-loja do varejo pet */
+export const isMultiStoreRetail = (companyId: string) =>
+  (MULTI_STORE_RETAIL_COMPANY_IDS as readonly string[]).includes(companyId)
 
 export const DEMO_SERVICES: ServiceDefinition[] = [
   {
@@ -199,6 +207,57 @@ export const DEMO_COMPANIES: BusinessCompany[] = [
         id: 'unit_clinica_sul',
         name: 'Unidade Sul Moema',
         address: 'Al. dos Maracatins, 450 - SP',
+        active: true,
+      },
+    ],
+  },
+  {
+    id: 'comp_shopping',
+    name: 'Shopping Pet Paulista',
+    kind: 'petshop',
+    segmentLabel: 'Shopping Pet (Grande Porte Multi-loja)',
+    description:
+      'Rede multi-loja de varejo pet: PDV por loja, catálogo central, transferências entre lojas, encomendas e promoções.',
+    services: [],
+    activeSegments: ['petshop'],
+    active: true,
+    retailMultiStore: true,
+    units: [
+      {
+        id: 'store_shopping_morumbi',
+        name: 'Loja Morumbi',
+        address: 'Av. Roque Petroni Jr, 1089 - SP',
+        active: true,
+      },
+      {
+        id: 'store_shopping_paulista',
+        name: 'Loja Paulista',
+        address: 'Av. Paulista, 1900 - SP',
+        active: true,
+      },
+      {
+        id: 'store_shopping_santana',
+        name: 'Loja Santana',
+        address: 'Rua Voluntários da Pátria, 2100 - SP',
+        active: true,
+      },
+    ],
+  },
+  {
+    id: 'comp_bairro',
+    name: 'Casa de Ração do Zé',
+    kind: 'petshop',
+    segmentLabel: 'Pet Shop & Casa de Ração de Bairro',
+    description:
+      'Loja única de bairro: PDV simples, catálogo com código de barras, estoque único, encomendas e promoções.',
+    services: [],
+    activeSegments: ['petshop'],
+    active: true,
+    units: [
+      {
+        id: 'store_bairro_casa_racao',
+        name: 'Sede Pompeia',
+        address: 'Rua Cotoxó, 315 - SP',
         active: true,
       },
     ],

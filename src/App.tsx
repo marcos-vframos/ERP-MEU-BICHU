@@ -5,22 +5,25 @@ import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { AppStateProvider } from '@/contexts/AppStateContext'
+import { RetailStateProvider } from '@/contexts/RetailStateContext'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 
 const App = () => (
   <ThemeProvider>
     <AppStateProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner richColors position="top-right" />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+      <RetailStateProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner richColors position="top-right" />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </RetailStateProvider>
     </AppStateProvider>
   </ThemeProvider>
 )

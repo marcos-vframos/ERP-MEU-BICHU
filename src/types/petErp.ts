@@ -62,6 +62,8 @@ export interface BusinessCompany {
   activeSegments: BusinessSegment[]
   active: boolean
   description: string
+  /** Varejo pet multi-loja (Shopping Pet) — habilita transferências e painel consolidado */
+  retailMultiStore?: boolean
 }
 
 export interface DemoProfile {
@@ -463,6 +465,141 @@ export interface ReferenceRange {
   unit: string
   min: number
   max: number
+}
+
+/* ------------------------------------------------------------------ */
+/* Varejo pet shop: catálogo, lojas, PDV, encomendas e promoções       */
+/* ------------------------------------------------------------------ */
+
+/** Empresa do varejo opera multi-loja (Shopping Pet) ou loja única (bairro) */
+export type RetailOperatingMode = 'multi_loja' | 'loja_unica'
+
+/**
+ * Loja física do varejo. Na variante multi-loja cada loja é um "unit" da
+ * empresa; na loja única há exatamente uma (mapeada ao unit da empresa).
+ */
+export interface RetailStore {
+  id: string
+  companyId: string
+  name: string
+  address: string
+}
+
+/** Produto do catálogo central de varejo (SKU único na rede) */
+export interface RetailProduct {
+  id: string
+  companyId: string
+  sku: string
+  barcode: string
+  name: string
+  category: string
+  brand: string
+  price: number
+  costPrice: number
+  unit: string
+  /** Ração sob medida: vendida por peso (kg informado no balcão) */
+  soldByWeight: boolean
+  pricePerKg?: number
+}
+
+/** Saldo de um produto em uma loja (na loja única, também há uma entrada só) */
+export interface RetailStockEntry {
+  id: string
+  productId: string
+  storeId: string
+  quantity: number
+  minQuantity: number
+}
+
+export type RetailSaleStatus = 'concluida' | 'cancelada'
+
+/** Item de cupom de venda (produto unitário ou ração sob medida por kg) */
+export interface RetailSaleItem {
+  productId: string
+  sku: string
+  name: string
+  unit: string
+  /** Quantidade em unidades ou kg (venda sob medida) */
+  quantity: number
+  unitPrice: number
+  soldByWeight: boolean
+  promotionId?: string
+  promotionLabel?: string
+  lineTotal: number
+}
+
+/** Venda fechada no PDV de uma loja */
+export interface RetailSale {
+  id: string
+  companyId: string
+  storeId: string
+  date: string // YYYY-MM-DD HH:mm
+  operatorName: string
+  tutorName?: string
+  petName?: string
+  items: RetailSaleItem[]
+  grossTotal: number
+  discountTotal: number
+  total: number
+  status: RetailSaleStatus
+}
+
+export type RetailTransferStatus = 'solicitada' | 'enviada' | 'recebida' | 'cancelada'
+
+/** Transferência de estoque entre lojas (apenas variante multi-loja) */
+export interface RetailTransfer {
+  id: string
+  companyId: string
+  fromStoreId: string
+  toStoreId: string
+  productId: string
+  quantity: number
+  requestedAt: string
+  requestedBy: string
+  sentAt?: string
+  receivedAt?: string
+  status: RetailTransferStatus
+}
+
+export type RetailOrderStatus = 'solicitada' | 'chegou' | 'retirada' | 'cancelada'
+
+/** Encomenda: pedido do tutor por item, com aviso quando chegar */
+export interface RetailOrder {
+  id: string
+  companyId: string
+  storeId: string
+  tutorName: string
+  tutorPhone: string
+  petName?: string
+  productName: string
+  quantity: number
+  notes?: string
+  createdAt: string
+  arrivedAt?: string
+  status: RetailOrderStatus
+}
+
+/** Escopo da promoção: uma loja ou toda a rede */
+export type RetailPromotionScope = 'loja' | 'rede'
+
+/** Promoção por período aplicável no PDV */
+export interface RetailPromotion {
+  id: string
+  companyId: string
+  label: string
+  scope: RetailPromotionScope
+  storeId?: string // exigido quando scope = 'loja'
+  discountPercent: number
+  productIds: string[] // vazio = catálogo inteiro
+  startsAt: string // YYYY-MM-DD
+  endsAt: string // YYYY-MM-DD
+  active: boolean
+}
+
+/** Cabeçalho de resposta da API de varejo */
+export interface RetailApiResult {
+  success: boolean
+  message: string
 }
 
 /** Resultado de um parâmetro após a análise regrada */

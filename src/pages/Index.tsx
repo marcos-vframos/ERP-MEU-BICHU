@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { LoginModal } from '@/components/LoginModal'
 import Layout from '@/components/Layout'
@@ -15,6 +15,12 @@ import { ConfiguracoesView } from '@/pages/ConfiguracoesView'
 import { EstoqueView } from '@/pages/EstoqueView'
 import { EquipeView } from '@/pages/EquipeView'
 import { MeuBichuView } from '@/pages/MeuBichuView'
+import { PetShopPdvView } from '@/pages/PetShopPdvView'
+import { PetShopCatalogView } from '@/pages/PetShopCatalogView'
+import { PetShopTransfersView } from '@/pages/PetShopTransfersView'
+import { PetShopOrdersView } from '@/pages/PetShopOrdersView'
+import { PetShopPromotionsView } from '@/pages/PetShopPromotionsView'
+import { PetShopDashboardView } from '@/pages/PetShopDashboardView'
 import {
   BedDouble,
   Boxes,
@@ -22,12 +28,18 @@ import {
   ClipboardList,
   HeartPulse,
   LayoutDashboard,
+  LayoutGrid,
+  Package,
+  Percent,
   Settings,
   ShoppingBag,
+  ShoppingCart,
   Smartphone,
   Stethoscope,
   Users,
   UsersRound,
+  ArrowLeftRight,
+  ClipboardList as ClipboardListIcon,
 } from 'lucide-react'
 
 const IndexPage: React.FC = () => {
@@ -57,9 +69,44 @@ const IndexPage: React.FC = () => {
     { id: 'meu-bichu', label: 'Integração Meu Bichu', icon: Smartphone },
   ]
 
-  const navItems = hasSegment('clinica')
-    ? [...coreNavItems.slice(0, 3), ...clinicalNavItems, ...coreNavItems.slice(3)]
-    : coreNavItems
+  // --- Módulos do segmento Pet Shop (loja única e shopping multi-loja) ---
+  const petShopNavItems = [
+    { id: 'petshop-painel', label: 'Painel Varejo', icon: LayoutGrid },
+    { id: 'petshop-pdv', label: 'PDV', icon: ShoppingCart },
+    { id: 'petshop-catalogo', label: 'Catálogo & Estoque', icon: Package },
+    { id: 'petshop-encomendas', label: 'Encomendas', icon: ClipboardListIcon },
+    { id: 'petshop-promocoes', label: 'Promoções', icon: Percent },
+  ]
+
+  // Transferências só existem na variante multi-loja (shopping pet)
+  const petShopMultiStoreNavItems = [
+    { id: 'petshop-transferencias', label: 'Transferências', icon: ArrowLeftRight },
+  ]
+
+  const isMultiStoreRetail = currentCompany.retailMultiStore === true && hasSegment('petshop')
+
+  const navItems = (() => {
+    const items = [...coreNavItems]
+    const clinical = hasSegment('clinica') ? clinicalNavItems : []
+    const petshop = hasSegment('petshop')
+      ? [...petShopNavItems, ...(isMultiStoreRetail ? petShopMultiStoreNavItems : [])]
+      : []
+    // Insere os módulos de segmento depois de "Atendimento" (ordem: clínica, pet shop, resto do núcleo)
+    return [...items.slice(0, 3), ...clinical, ...petshop, ...items.slice(3)]
+  })()
+
+  // Ao trocar de empresa, volta para a Área de Trabalho se a view atual não pertencer ao novo segmento
+  useEffect(() => {
+    const segmentViewIds = [
+      ...clinicalNavItems.map((i) => i.id),
+      ...petShopNavItems.map((i) => i.id),
+      ...petShopMultiStoreNavItems.map((i) => i.id),
+    ]
+    if (segmentViewIds.includes(view) && !navItems.some((i) => i.id === view)) {
+      setView('dashboard')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentCompany.id])
 
   const renderView = () => {
     switch (view) {
@@ -94,6 +141,18 @@ const IndexPage: React.FC = () => {
         return <ComercialView />
       case 'configuracoes':
         return <ConfiguracoesView />
+      case 'petshop-painel':
+        return <PetShopDashboardView onNavigate={setView} />
+      case 'petshop-pdv':
+        return <PetShopPdvView />
+      case 'petshop-catalogo':
+        return <PetShopCatalogView />
+      case 'petshop-transferencias':
+        return <PetShopTransfersView />
+      case 'petshop-encomendas':
+        return <PetShopOrdersView />
+      case 'petshop-promocoes':
+        return <PetShopPromotionsView />
       default:
         return <DashboardView onNavigate={setView} />
     }
@@ -111,7 +170,10 @@ const IndexPage: React.FC = () => {
       navHeader={
         <div className="px-3 py-3">
           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Empresa</div>
-          <div className="text-sm font-semibold text-foreground">{currentCompany.name}</div>
+          <div className="text-sm font-semibold text-foreground">
+            {currentCompany.name}
+            {currentCompany.retailMultiStore ? ' (multi-loja)' : ''}
+          </div>
           <div className="flex flex-wrap gap-1 mt-2">
             {activeSegments.map((seg) => (
               <Badge
