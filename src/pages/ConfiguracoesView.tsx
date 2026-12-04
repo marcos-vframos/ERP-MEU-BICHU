@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { SEGMENT_MATRIX } from '@/data/demoData'
 import {
   Settings,
   Palette,
@@ -19,14 +20,8 @@ import {
 } from 'lucide-react'
 
 export const ConfiguracoesView: React.FC = () => {
-  const {
-    currentCompany,
-    currentUnit,
-    currentProfile,
-    activeSegments,
-    toggleSegment,
-    SEGMENT_DEFINITIONS,
-  } = useAppState()
+  const { currentCompany, currentUnit, currentProfile, activeSegments, toggleSegment } =
+    useAppState()
   const { theme, setTheme } = useAppTheme()
 
   return (
@@ -309,7 +304,7 @@ export const ConfiguracoesView: React.FC = () => {
           </CardHeader>
           <CardContent className="pt-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {SEGMENT_DEFINITIONS.map((seg) => {
+              {SEGMENT_MATRIX.map((seg) => {
                 const isActive = activeSegments.includes(seg.id)
                 return (
                   <div

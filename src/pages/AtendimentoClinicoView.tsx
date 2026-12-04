@@ -36,6 +36,7 @@ import {
   Thermometer,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import type { TriageRecord } from '@/types/petErp'
 
 const STAGE_LABEL: Record<string, string> = {
   fila: 'Fila de espera',
@@ -145,7 +146,7 @@ export const AtendimentoClinicoView: React.FC = () => {
 
     setTriageDialogOpen(false)
     setComplaint('')
-    setPriority('rotina')
+    setPriority('eletivo')
   }
 
   const openDischargeDialog = (appointmentId: string, stage: 'alta' | 'reinternacao') => {

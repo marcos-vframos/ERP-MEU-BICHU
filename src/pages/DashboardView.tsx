@@ -53,8 +53,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const clinicalToday = companyAppointments.filter(
     (a) => clinicalServices.includes(a.service) && a.date === todayStr && a.status !== 'cancelled',
   )
-  const hospitalized = stays.filter((s) => s.companyId === currentCompany.id && !s.checkOutAt)
-  const companyPetIds = pets.filter((p) => p.companyId === currentCompany.id).map((p) => p.id)
+  const hospitalized = stays.filter((s) => s.status === 'internado')
+  const companyPetIds = pets.map((p) => p.id)
   const dueVaccines = vaccines.filter(
     (v) =>
       companyPetIds.includes(v.petId) && v.nextDueDate >= todayStr && v.nextDueDate <= in30Days,

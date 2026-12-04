@@ -67,12 +67,12 @@ export const InternacaoView: React.FC = () => {
   const [evolutionShift, setEvolutionShift] = useState<'manha' | 'tarde' | 'noite'>('manha')
   const [evolutionText, setEvolutionText] = useState('')
 
-  const activeStays = companyStays.filter((s) => s.status === 'ativa')
+  const activeStays = companyStays.filter((s) => s.status === 'internado')
   const occupancy =
     companyBeds.length > 0 ? Math.round((activeStays.length / companyBeds.length) * 100) : 0
 
   const stayForBed = (bedId: string) =>
-    companyStays.find((s) => s.bedId === bedId && s.status === 'ativa')
+    companyStays.find((s) => s.bedId === bedId && s.status === 'internado')
 
   const openAdmit = (bedId: string) => {
     setSelectedBedId(bedId)
@@ -91,7 +91,12 @@ export const InternacaoView: React.FC = () => {
       toast.error('Informe o motivo da internação e o plano terapêutico.')
       return
     }
-    const ok = admitToBed(selectedBedId, admitPetId, admitReason.trim(), admitPlan.trim())
+    const ok = admitToBed({
+      bedId: selectedBedId,
+      petId: admitPetId,
+      reason: admitReason.trim(),
+      therapeuticPlan: admitPlan.trim(),
+    })
     if (ok) setAdmitOpen(false)
   }
 
@@ -107,7 +112,14 @@ export const InternacaoView: React.FC = () => {
       toast.error('Descreva a evolução do turno.')
       return
     }
-    const ok = addEvolution(evolutionStayId, evolutionShift, evolutionText.trim())
+    const ok = addEvolution({
+      stayId: evolutionStayId,
+      shift: evolutionShift,
+      observation: evolutionText.trim(),
+      appetite: true,
+      hydration: true,
+      medicationsGiven: false,
+    })
     if (ok) setEvolutionOpen(false)
   }
 
@@ -149,7 +161,7 @@ export const InternacaoView: React.FC = () => {
           const stayEvolutions = stay
             ? evolutions
                 .filter((ev) => ev.stayId === stay.id)
-                .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+                .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
             : []
 
           return (
@@ -166,9 +178,9 @@ export const InternacaoView: React.FC = () => {
                     <BedDouble
                       className={cn('w-4 h-4', stay ? 'text-red-400' : 'text-emerald-400')}
                     />
-                    {bed.label}
+                    {bed.code}
                     <Badge variant="outline" className="text-[10px]">
-                      {bed.sector}
+                      {bed.kind}
                     </Badge>
                   </CardTitle>
                   <Badge
@@ -228,10 +240,10 @@ export const InternacaoView: React.FC = () => {
                                 {SHIFT_LABEL[ev.shift] || ev.shift}
                               </Badge>
                               <span className="text-[9px] text-muted-foreground">
-                                {ev.timestamp} • {ev.authorName}
+                                {ev.recordedAt} • {ev.authorName}
                               </span>
                             </div>
-                            <p className="text-[11px]">{ev.text}</p>
+                            <p className="text-[11px]">{ev.observation}</p>
                           </div>
                         ))
                       )}
@@ -253,8 +265,8 @@ export const InternacaoView: React.FC = () => {
                             variant="outline"
                             className="text-xs gap-1.5 border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10"
                             onClick={() => {
-                              const ok = dischargeFromBed(stay.id)
-                              if (ok) toast.success('Alta da internação registrada.')
+                              dischargeFromBed(stay.id)
+                              toast.success('Alta da internação registrada.')
                             }}
                           >
                             <LogOut className="w-3.5 h-3.5" /> Alta

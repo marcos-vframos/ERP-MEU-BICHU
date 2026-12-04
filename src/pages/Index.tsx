@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { LoginModal } from '@/components/LoginModal'
-import { Layout } from '@/components/Layout'
+import Layout from '@/components/Layout'
 import { Badge } from '@/components/ui/badge'
 import { AtendimentoClinicoView } from '@/pages/AtendimentoClinicoView'
 import { ProntuarioClinicoView } from '@/pages/ProntuarioClinicoView'
@@ -67,13 +67,20 @@ const IndexPage: React.FC = () => {
       case 'internacao':
         return <InternacaoView />
       case 'tutores-pets':
-        return <TutoresPetsView />
+        return (
+          <TutoresPetsView
+            onNavigateToPetRecord={(petId) => {
+              setView('prontuario-clinico')
+              return petId
+            }}
+          />
+        )
       case 'comercial':
         return <ComercialView />
       case 'configuracoes':
         return <ConfiguracoesView />
       default:
-        return <DashboardView />
+        return <DashboardView onNavigate={setView} />
     }
   }
 
