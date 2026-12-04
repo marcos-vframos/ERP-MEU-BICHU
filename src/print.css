@@ -1,0 +1,44 @@
+/* ---------------------------------------------------------------- */
+/* Documento de receita (impressão)                                   */
+/*                                                                    */
+/* Regra de impressão: enquanto um documento está montado em telas    */
+/* separadas (desktop + impressora), a regra @media print esconde     */
+/* TODO o app e imprime apenas o bloco .print-document.               */
+/* ----------------------------------------------------------------- */
+
+/* Esconde a aplicação inteira quando existe um documento de receita  */
+/* montado na árvore (o <body> recebe a classe .print-mode).          */
+@media print {
+  body.print-mode > #root {
+    display: none !important;
+  }
+
+  /* O portal do documento imprime fora da #root, direto no body */
+  @page {
+    margin: 14mm;
+  }
+
+  .print-document {
+    color: #000 !important;
+    background: #fff !important;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .print-document * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #000 !important;
+  }
+
+  .print-document table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-document th,
+  .print-document td {
+    border: 1px solid #000;
+    padding: 6px 8px;
+    text-align: left;
+  }
+}

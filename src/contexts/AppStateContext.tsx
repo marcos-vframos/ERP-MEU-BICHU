@@ -115,6 +115,8 @@ interface AppStateContextType {
   // Estoque (módulo clínica)
   stockItems: StockItem[]
   consumeStock: (stockItemId: string, quantity: number) => boolean
+  /** Ajuste manual local (+ entra, − sai) para a tela Estoque */
+  adjustStock: (stockItemId: string, delta: number) => boolean
 
   // Equipe (módulo clínica)
   teamStatus: TeamMemberStatusMap
@@ -353,6 +355,30 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return true
   }
 
+  // Ajuste manual de quantidade (entrada ou saída pontual na tela Estoque)
+  const adjustStock = (stockItemId: string, delta: number) => {
+    if (!Number.isFinite(delta) || delta === 0) {
+      toast.error('Informe uma quantidade diferente de zero.')
+      return false
+    }
+    const item = stockItems.find((i) => i.id === stockItemId)
+    if (!item) {
+      toast.error('Item de estoque não encontrado.')
+      return false
+    }
+    if (item.quantity + delta < 0) {
+      toast.error(`Ajuste inválido: ${item.name} tem ${item.quantity} ${item.unit}(s) em saldo.`)
+      return false
+    }
+    setStockItems((prev) =>
+      prev.map((i) => (i.id === stockItemId ? { ...i, quantity: i.quantity + delta } : i)),
+    )
+    toast.success(
+      `${item.name}: ${delta > 0 ? '+' : ''}${delta} ${item.unit}(s) — novo saldo ${item.quantity + delta}.`,
+    )
+    return true
+  }
+
   const toggleTeamMemberActive = (profileId: string) => {
     setTeamStatus((prev) => ({ ...prev, [profileId]: !prev[profileId] }))
   }
@@ -377,8 +403,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     const event = makeMeuBichuEvent({
       companyId: currentCompany.id,
-      pet,
-      tutor,
+      petId,
+      tutorId: tutor?.id ?? pet.tutorId,
+      // 'pet'/'tutor' não fazem parte de MakeMeuBichuEventInput
+      // (o evento carrega apenas ids + resumo legível)
       kind,
       summary: buildMeuBichuSummary(kind, pet.name, tutor?.name ?? '', context),
     })
@@ -1312,6 +1340,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         evolutions,
         stockItems,
         consumeStock,
+        adjustStock,
         teamStatus,
         toggleTeamMemberActive,
         meuBichuEvents,

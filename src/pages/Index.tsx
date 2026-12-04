@@ -12,16 +12,22 @@ import { DashboardView } from '@/pages/DashboardView'
 import { TutoresPetsView } from '@/pages/TutoresPetsView'
 import { ComercialView } from '@/pages/ComercialView'
 import { ConfiguracoesView } from '@/pages/ConfiguracoesView'
+import { EstoqueView } from '@/pages/EstoqueView'
+import { EquipeView } from '@/pages/EquipeView'
+import { MeuBichuView } from '@/pages/MeuBichuView'
 import {
   BedDouble,
+  Boxes,
   Calendar,
   ClipboardList,
   HeartPulse,
   LayoutDashboard,
   Settings,
   ShoppingBag,
+  Smartphone,
   Stethoscope,
   Users,
+  UsersRound,
 } from 'lucide-react'
 
 const IndexPage: React.FC = () => {
@@ -46,6 +52,9 @@ const IndexPage: React.FC = () => {
     { id: 'atendimento-clinico', label: 'Atendimento Clínico', icon: HeartPulse },
     { id: 'prontuario-clinico', label: 'Prontuário Clínico', icon: Stethoscope },
     { id: 'internacao', label: 'Internação', icon: BedDouble },
+    { id: 'estoque', label: 'Estoque', icon: Boxes },
+    { id: 'equipe', label: 'Equipe', icon: UsersRound },
+    { id: 'meu-bichu', label: 'Integração Meu Bichu', icon: Smartphone },
   ]
 
   const navItems = hasSegment('clinica')
@@ -66,6 +75,12 @@ const IndexPage: React.FC = () => {
         return <ProntuarioClinicoView />
       case 'internacao':
         return <InternacaoView />
+      case 'estoque':
+        return <EstoqueView />
+      case 'equipe':
+        return <EquipeView />
+      case 'meu-bichu':
+        return <MeuBichuView />
       case 'tutores-pets':
         return (
           <TutoresPetsView

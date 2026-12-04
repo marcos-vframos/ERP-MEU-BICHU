@@ -23,18 +23,44 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { PrescriptionKind, PrescriptionRecord } from '@/types/petErp'
 import {
   Activity,
   AlertTriangle,
   ClipboardList,
   FileText,
+  FlaskConical,
+  HeartPulse,
   Pill,
+  Printer,
   Search,
   ShieldCheck,
+  Stethoscope,
   Syringe,
   Weight,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { PrintDocument } from '@/components/PrintDocument'
+import { normalizeParam } from '@/lib/clinicalRules'
+
+/** Rótulos amigáveis por parâmetro canônico (espelha clinicalRules) */
+const PARAM_LABEL_MAP: Record<string, string> = {
+  hemoglobina: 'Hemoglobina',
+  hematocrito: 'Hematócrito',
+  eritrocitos: 'Eritrócitos',
+  leucocitos: 'Leucócitos',
+  neutrofilos: 'Neutrófilos',
+  linfocitos: 'Linfócitos',
+  plaquetas: 'Plaquetas',
+  creatinina: 'Creatinina',
+  ureia: 'Ureia',
+  alt: 'ALT (TGP)',
+  alk: 'FA (ALK)',
+  glicose: 'Glicose',
+  'proteinas totais': 'Proteínas totais',
+  t4: 'T4 total',
+  tsh: 'TSH',
+}
 
 const APPETITE_LABEL: Record<string, string> = {
   normal: 'Normal',
@@ -60,6 +86,7 @@ export const ProntuarioClinicoView: React.FC = () => {
     vaccines,
     exams,
     prescriptions,
+    treatments,
     tutorFeedbacks,
     clinicalNotes,
     addAnamnesis,
@@ -68,6 +95,7 @@ export const ProntuarioClinicoView: React.FC = () => {
     addPrescription,
     addTutorFeedback,
     addExamResult,
+    analyzeExamResults,
     canEditClinical,
     focusedPetId,
     clearFocusedPet,
@@ -110,11 +138,14 @@ export const ProntuarioClinicoView: React.FC = () => {
   const [vacNextDue, setVacNextDue] = useState('')
 
   const [prescriptionOpen, setPrescriptionOpen] = useState(false)
+  const [rxKind, setRxKind] = useState<PrescriptionKind>('medicamento')
   const [rxMedication, setRxMedication] = useState('')
   const [rxDose, setRxDose] = useState('')
   const [rxFrequency, setRxFrequency] = useState('')
   const [rxDuration, setRxDuration] = useState('7')
   const [rxInstructions, setRxInstructions] = useState('')
+  const [rxSessions, setRxSessions] = useState('4')
+  const [rxPeriodicity, setRxPeriodicity] = useState('Semanal')
 
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [fbSummary, setFbSummary] = useState('')
@@ -126,6 +157,13 @@ export const ProntuarioClinicoView: React.FC = () => {
   const [exLab, setExLab] = useState('')
   const [exSummary, setExSummary] = useState('')
   const [exStatus, setExStatus] = useState<'normal' | 'alterado' | 'pendente'>('normal')
+
+  // Prévia da análise regrada (exibida junto ao formulário e salvo nos cards)
+  const [previewAnalysis, setPreviewAnalysis] = useState<
+    ReturnType<typeof analyzeExamResults> | undefined
+  >(undefined)
+  const [openedExamId, setOpenedExamId] = useState<string | null>(null)
+  const [printRx, setPrintRx] = useState<PrescriptionRecord | null>(null)
 
   const filteredPets = pets.filter(
     (p) =>
@@ -154,6 +192,10 @@ export const ProntuarioClinicoView: React.FC = () => {
   const petPrescriptions = useMemo(
     () => prescriptions.filter((p) => p.petId === pet?.id),
     [prescriptions, pet?.id],
+  )
+  const petTreatments = useMemo(
+    () => treatments.filter((t) => t.petId === pet?.id),
+    [treatments, pet?.id],
   )
   const petFeedbacks = useMemo(
     () => tutorFeedbacks.filter((f) => f.petId === pet?.id),
@@ -234,20 +276,37 @@ export const ProntuarioClinicoView: React.FC = () => {
       toast.error('Preencha medicamento, dose e frequência.')
       return
     }
+    const isTreatment = rxKind === 'tratamento'
+    if (isTreatment) {
+      if (!rxMedication.trim() || !rxSessions) {
+        toast.error('Preencha o nome do tratamento e o número de sessões.')
+        return
+      }
+    } else if (!rxMedication.trim() || !rxDose.trim() || !rxFrequency.trim()) {
+      toast.error('Preencha medicamento, dose e frequência.')
+      return
+    }
     const ok = addPrescription({
       petId: pet.id,
+      kind: rxKind,
       medication: rxMedication.trim(),
-      dose: rxDose.trim(),
-      frequency: rxFrequency.trim(),
+      dose: rxKind === 'tratamento' ? `${rxSessions} sessão(ões)` : rxDose.trim(),
+      frequency: rxKind === 'tratamento' ? rxPeriodicity.trim() || 'A definir' : rxFrequency.trim(),
       durationDays: Number(rxDuration) || 7,
       instructions: rxInstructions.trim() || 'Administrar conforme orientação veterinária.',
+      ...(rxKind === 'tratamento'
+        ? { treatmentSessions: Number(rxSessions) || 1, treatmentPeriodicity: rxPeriodicity.trim() }
+        : {}),
     })
     if (ok) {
       setPrescriptionOpen(false)
+      setRxKind('medicamento')
       setRxMedication('')
       setRxDose('')
       setRxFrequency('')
       setRxInstructions('')
+      setRxSessions('4')
+      setRxPeriodicity('Semanal')
     }
   }
 
@@ -290,6 +349,7 @@ export const ProntuarioClinicoView: React.FC = () => {
       setExLab('')
       setExSummary('')
       setExStatus('normal')
+      setPreviewAnalysis(undefined)
     }
   }
 
@@ -308,6 +368,28 @@ export const ProntuarioClinicoView: React.FC = () => {
       : status === 'alterado'
         ? 'border-amber-500/50 text-amber-400'
         : 'border-sky-500/50 text-sky-400'
+
+  const examLineBadge = (status: string) =>
+    status === 'critico'
+      ? 'border-red-500/60 text-red-400'
+      : status === 'acima' || status === 'abaixo'
+        ? 'border-amber-500/50 text-amber-400'
+        : 'border-emerald-500/50 text-emerald-400'
+
+  const examLineLabel = (status: string) =>
+    status === 'critico'
+      ? 'Crítico'
+      : status === 'acima'
+        ? 'Acima'
+        : status === 'abaixo'
+          ? 'Abaixo'
+          : status === 'dentro'
+            ? 'Dentro'
+            : 'Sem faixa'
+
+  const labelForParameter = (parameter: string) =>
+    // normalizeParam dá o formato canônico usado por clinicalRules (sem acento, minúsculas)
+    PARAM_LABEL_MAP[normalizeParam(parameter)] ?? parameter
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -427,6 +509,9 @@ export const ProntuarioClinicoView: React.FC = () => {
                   </TabsTrigger>
                   <TabsTrigger value="prescricoes" className="text-xs gap-1.5">
                     <Pill className="w-3.5 h-3.5" /> Prescrições
+                  </TabsTrigger>
+                  <TabsTrigger value="tratamentos" className="text-xs gap-1.5">
+                    <HeartPulse className="w-3.5 h-3.5" /> Tratamentos
                   </TabsTrigger>
                   <TabsTrigger value="devolutiva" className="text-xs gap-1.5">
                     <FileText className="w-3.5 h-3.5" /> Devolutiva
@@ -593,23 +678,118 @@ export const ProntuarioClinicoView: React.FC = () => {
                       <Activity className="w-3.5 h-3.5" /> Anexar resultado
                     </Button>
                   )}
-                  {petExams.map((e) => (
-                    <Card key={e.id} className="border shadow-sm p-4 text-xs space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-foreground">{e.title}</span>
-                        <Badge
-                          variant="outline"
-                          className={cn('text-[10px]', examStatusBadge(e.status))}
-                        >
-                          {e.status}
-                        </Badge>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        {e.date} • {e.laboratory}
-                      </p>
-                      <p className="text-[11px]">{e.resultsSummary}</p>
+                  {petExams.length === 0 && (
+                    <Card className="p-8 text-center text-xs text-muted-foreground">
+                      Nenhum exame anexado para este paciente.
                     </Card>
-                  ))}
+                  )}
+                  {petExams.map((e) => {
+                    const isOpen = openedExamId === e.id
+                    // Análise regrada ao abrir o exame (faixas + discrepâncias vs anteriores)
+                    const analysis = isOpen
+                      ? analyzeExamResults(e.petId, e.resultsSummary)
+                      : undefined
+                    return (
+                      <Card key={e.id} className="border shadow-sm p-4 text-xs space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-foreground">{e.title}</span>
+                          <div className="flex items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className={cn('text-[10px]', examStatusBadge(e.status))}
+                            >
+                              {e.status}
+                            </Badge>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 gap-1.5 text-[11px]"
+                              aria-expanded={isOpen}
+                              aria-label={`${isOpen ? 'Fechar' : 'Abrir'} leitura do exame ${e.title}`}
+                              onClick={() => setOpenedExamId(isOpen ? null : e.id)}
+                            >
+                              <FlaskConical className="w-3.5 h-3.5" />
+                              {isOpen ? 'Ocultar leitura' : 'Ler exame'}
+                            </Button>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {e.date} • {e.laboratory}
+                        </p>
+                        <p className="text-[11px]">{e.resultsSummary}</p>
+                        {isOpen && analysis && (
+                          <div className="mt-2 space-y-1.5 rounded-md border border-border/60 bg-muted/30 p-3">
+                            <p className="text-[11px] font-semibold text-foreground">
+                              <FlaskConical className="mr-1.5 inline w-3.5 h-3.5 text-primary" />
+                              Leitura regrada: {analysis.summary}
+                            </p>
+                            {analysis.analysis.length === 0 ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                Nenhum parâmetro numérico reconhecido no formato "parâmetro: valor"
+                                — nada a analisar contra as faixas de referência.
+                              </p>
+                            ) : (
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-[11px]">
+                                  <thead>
+                                    <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground">
+                                      <th className="py-1 pr-3 font-medium">Parâmetro</th>
+                                      <th className="py-1 pr-3 font-medium">Valor</th>
+                                      <th className="py-1 pr-3 font-medium">Referência</th>
+                                      <th className="py-1 pr-3 font-medium">Situação</th>
+                                      <th className="py-1 font-medium">Discrepância</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {analysis.analysis.map((line) => (
+                                      <tr
+                                        key={line.parameter}
+                                        className={cn(
+                                          'border-t border-border/40',
+                                          line.status === 'critico' && 'bg-red-500/10',
+                                          (line.status === 'acima' || line.status === 'abaixo') &&
+                                            'bg-amber-500/10',
+                                        )}
+                                      >
+                                        <td className="py-1.5 pr-3 font-medium">
+                                          {labelForParameter(line.parameter)}
+                                        </td>
+                                        <td className="py-1.5 pr-3">
+                                          {line.value}
+                                          {line.unit ? ` ${line.unit}` : ''}
+                                        </td>
+                                        <td className="py-1.5 pr-3 text-muted-foreground">
+                                          {line.reference
+                                            ? `${line.reference.min} – ${line.reference.max} ${line.unit}`
+                                            : '—'}
+                                        </td>
+                                        <td className="py-1.5 pr-3">
+                                          <Badge
+                                            variant="outline"
+                                            className={cn(
+                                              'text-[10px]',
+                                              examLineBadge(line.status),
+                                            )}
+                                          >
+                                            {examLineLabel(line.status)}
+                                          </Badge>
+                                        </td>
+                                        <td className="py-1.5">
+                                          {line.deltaFromPrevious
+                                            ? `${line.deltaFromPrevious.changePercent.toFixed(0)}% vs ${line.deltaFromPrevious.previousValue} (${line.deltaFromPrevious.previousDate})`
+                                            : '—'}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </Card>
+                    )
+                  })}
                 </TabsContent>
 
                 {/* Prescrições */}
@@ -629,17 +809,69 @@ export const ProntuarioClinicoView: React.FC = () => {
                         <span className="font-semibold text-foreground">{p.medication}</span>
                         <span className="text-[10px] text-muted-foreground">{p.date}</span>
                       </div>
+                      <Badge variant="outline" className="text-[10px] gap-1 w-fit">
+                        {p.kind === 'tratamento' ? 'Tratamento' : 'Medicamento'}
+                      </Badge>
                       <p className="text-[11px]">
-                        <strong className="text-primary">Dose:</strong> {p.dose} •{' '}
-                        <strong className="text-primary">Frequência:</strong> {p.frequency} •{' '}
-                        <strong className="text-primary">Duração:</strong> {p.durationDays} dia(s)
+                        {p.kind === 'tratamento' ? (
+                          <>
+                            <strong className="text-primary">Sessões:</strong> {p.dose} •{' '}
+                            <strong className="text-primary">Periodicidade:</strong> {p.frequency} •{' '}
+                            <strong className="text-primary">Duração:</strong> {p.durationDays}{' '}
+                            dia(s)
+                          </>
+                        ) : (
+                          <>
+                            <strong className="text-primary">Dose:</strong> {p.dose} •{' '}
+                            <strong className="text-primary">Frequência:</strong> {p.frequency} •{' '}
+                            <strong className="text-primary">Duração:</strong> {p.durationDays}{' '}
+                            dia(s)
+                          </>
+                        )}
                       </p>
                       <p className="text-[11px] text-muted-foreground">{p.instructions}</p>
-                      <p className="text-[10px] text-muted-foreground">
-                        Assinado por: {p.authorName} ({p.authorLicense})
-                      </p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] text-muted-foreground">
+                          Assinado por: {p.authorName} ({p.authorLicense})
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 gap-1.5 text-[11px]"
+                          onClick={() => setPrintRx(p)}
+                          aria-label={`Imprimir receita de ${p.medication}`}
+                        >
+                          <Printer className="w-3.5 h-3.5" /> Imprimir receita
+                        </Button>
+                      </div>
                     </Card>
                   ))}
+                </TabsContent>
+
+                {/* Tratamentos (alimentado por prescrições do tipo Tratamento) */}
+                <TabsContent value="tratamentos" className="space-y-3">
+                  {petTreatments.length === 0 ? (
+                    <Card className="p-8 text-center text-xs text-muted-foreground">
+                      Nenhum tratamento ativo. Prescreva pelo tipo "Tratamento" na aba Prescrições.
+                    </Card>
+                  ) : (
+                    petTreatments.map((t) => (
+                      <Card key={t.id} className="border shadow-sm p-4 text-xs space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-foreground">{t.name}</span>
+                          <span className="text-[10px] text-muted-foreground">{t.date}</span>
+                        </div>
+                        <p className="text-[11px]">
+                          <strong className="text-primary">Sessões:</strong> {t.sessions} •{' '}
+                          <strong className="text-primary">Periodicidade:</strong> {t.periodicity}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">{t.notes}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          Prescrito por: {t.authorName} ({t.authorLicense})
+                        </p>
+                      </Card>
+                    ))
+                  )}
                 </TabsContent>
 
                 {/* Devolutiva */}
@@ -911,39 +1143,82 @@ export const ProntuarioClinicoView: React.FC = () => {
           <DialogHeader>
             <DialogTitle className="text-base font-semibold">Nova prescrição</DialogTitle>
             <DialogDescription className="text-xs">
-              Medicamento, dose, frequência e duração — ato privativo de médico veterinário.
+              Medicamento ou tratamento — ato privativo de médico veterinário. Tratamentos caem
+              diretamente na área de Tratamentos do pet e são despachados ao Meu Bichu.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
             <div className="space-y-1">
-              <Label htmlFor="rx-med">Medicamento *</Label>
+              <Label htmlFor="rx-kind">Tipo de prescrição *</Label>
+              <Select value={rxKind} onValueChange={(v) => setRxKind(v as PrescriptionKind)}>
+                <SelectTrigger id="rx-kind">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="medicamento">Medicamento</SelectItem>
+                  <SelectItem value="tratamento">Tratamento</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="rx-med">
+                {rxKind === 'tratamento' ? 'Tratamento *' : 'Medicamento *'}
+              </Label>
               <Input
                 id="rx-med"
                 value={rxMedication}
                 onChange={(e) => setRxMedication(e.target.value)}
-                placeholder="Ex.: Amoxicilina 50mg/mL"
+                placeholder={
+                  rxKind === 'tratamento'
+                    ? 'Ex.: Sessões de fisioterapia'
+                    : 'Ex.: Amoxicilina 50mg/mL'
+                }
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="rx-dose">Dose *</Label>
-                <Input
-                  id="rx-dose"
-                  value={rxDose}
-                  onChange={(e) => setRxDose(e.target.value)}
-                  placeholder="Ex.: 1 mL"
-                />
+            {rxKind === 'tratamento' ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="rx-sessions">Sessões *</Label>
+                  <Input
+                    id="rx-sessions"
+                    type="number"
+                    min={1}
+                    value={rxSessions}
+                    onChange={(e) => setRxSessions(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="rx-periodicity">Periodicidade *</Label>
+                  <Input
+                    id="rx-periodicity"
+                    value={rxPeriodicity}
+                    onChange={(e) => setRxPeriodicity(e.target.value)}
+                    placeholder="Ex.: Semanal, Quinzenal, 2 dias"
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="rx-freq">Frequência *</Label>
-                <Input
-                  id="rx-freq"
-                  value={rxFrequency}
-                  onChange={(e) => setRxFrequency(e.target.value)}
-                  placeholder="Ex.: 12/12h"
-                />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="rx-dose">Dose *</Label>
+                  <Input
+                    id="rx-dose"
+                    value={rxDose}
+                    onChange={(e) => setRxDose(e.target.value)}
+                    placeholder="Ex.: 1 mL"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="rx-freq">Frequência *</Label>
+                  <Input
+                    id="rx-freq"
+                    value={rxFrequency}
+                    onChange={(e) => setRxFrequency(e.target.value)}
+                    placeholder="Ex.: 12/12h"
+                  />
+                </div>
               </div>
-            </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="rx-duration">Duração (dias)</Label>
@@ -970,7 +1245,9 @@ export const ProntuarioClinicoView: React.FC = () => {
             <Button variant="outline" onClick={() => setPrescriptionOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleSubmitPrescription}>Assinar prescrição</Button>
+            <Button onClick={handleSubmitPrescription}>
+              {rxKind === 'tratamento' ? 'Prescrever tratamento' : 'Assinar prescrição'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1081,6 +1358,17 @@ export const ProntuarioClinicoView: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <PrintDocument
+        prescription={printRx}
+        clinicName={currentCompany.name}
+        clinicAddress="Rua das Acácias, 245 — São Paulo/SP • Fone (11) 4002-8922"
+        tutorName={tutors.find((t) => t.id === pet?.tutorId)?.name ?? '—'}
+        petName={pet?.name ?? '—'}
+        petSpecies={pet?.species === 'felino' ? 'Felino' : 'Canino'}
+        petBreed={pet?.breed ?? ''}
+        onClose={() => setPrintRx(null)}
+      />
     </div>
   )
 }
