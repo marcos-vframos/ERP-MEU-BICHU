@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { useAppTheme, ThemeMode } from '@/contexts/ThemeContext'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -17,12 +17,61 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
+  Download,
+  FileText,
+  ListChecks,
+  Loader2,
 } from 'lucide-react'
+import {
+  buildZip,
+  collectSourceFiles,
+  downloadBlob,
+  downloadText,
+  PROMPT_FILENAME,
+  README_FILENAME,
+  SOURCE_SNAPSHOT_FILENAME,
+} from '@/lib/sourceSnapshot'
 
 export const ConfiguracoesView: React.FC = () => {
   const { currentCompany, currentUnit, currentProfile, activeSegments, toggleSegment } =
     useAppState()
   const { theme, setTheme } = useAppTheme()
+  const [downloadState, setDownloadState] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
+  const [downloadedName, setDownloadedName] = useState<string | null>(null)
+
+  const sourceFileCount = useMemo(() => collectSourceFiles().length, [])
+
+  const handleDownloadSource = () => {
+    try {
+      setDownloadState('working')
+      const files = collectSourceFiles()
+      downloadBlob(buildZip(files), SOURCE_SNAPSHOT_FILENAME)
+      setDownloadedName(SOURCE_SNAPSHOT_FILENAME)
+      setDownloadState('done')
+    } catch {
+      setDownloadState('error')
+    }
+  }
+
+  const handleDownloadReadme = () => {
+    const readme = collectSourceFiles().find((f) => f.path === README_FILENAME)
+    if (!readme) {
+      setDownloadState('error')
+      return
+    }
+    downloadText(readme.content, README_FILENAME)
+    setDownloadedName(README_FILENAME)
+  }
+
+  const handleDownloadPrompt = () => {
+    const prompt = collectSourceFiles().find((f) => f.path === PROMPT_FILENAME)
+    if (!prompt) {
+      setDownloadState('error')
+      return
+    }
+    downloadText(prompt.content, PROMPT_FILENAME)
+    setDownloadedName(PROMPT_FILENAME)
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -337,6 +386,82 @@ export const ConfiguracoesView: React.FC = () => {
                 permanece disponível.
               </p>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Download do código-fonte e documentação */}
+        <Card className="border shadow-sm lg:col-span-2">
+          <CardHeader className="pb-3 border-b border-border/50">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Download className="w-4 h-4 text-primary" />
+              Exportação do Projeto
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Baixe o código-fonte gerado até agora com a árvore de arquivos preservada (sem
+              node_modules), junto com o README do sistema e o prompt-modelo para modificações.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                onClick={handleDownloadSource}
+                disabled={downloadState === 'working'}
+                aria-label="Baixar código-fonte do projeto em arquivo zip"
+                className="gap-2"
+              >
+                {downloadState === 'working' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                )}
+                Baixar código-fonte (.zip)
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleDownloadReadme}
+                aria-label="Baixar README do sistema"
+                className="gap-2"
+              >
+                <FileText className="w-4 h-4" aria-hidden="true" />
+                Baixar README.md
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleDownloadPrompt}
+                aria-label="Baixar prompt-modelo para modificações"
+                className="gap-2"
+              >
+                <ListChecks className="w-4 h-4" aria-hidden="true" />
+                Baixar prompt de modificações
+              </Button>
+              <span className="text-[11px] text-muted-foreground">
+                {sourceFileCount} arquivos incluídos no .zip (código, configs, README e prompt).
+              </span>
+            </div>
+
+            <div aria-live="polite" className="min-h-[1.25rem]">
+              {downloadState === 'done' && downloadedName && (
+                <p className="text-emerald-400 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Download concluído: {downloadedName}
+                </p>
+              )}
+              {downloadState === 'error' && (
+                <p className="text-amber-400 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  Não foi possível gerar o download nesta sessão. Tente novamente.
+                </p>
+              )}
+            </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              O .zip contém: <code className="font-mono text-foreground">src/</code> completo
+              (ts/tsx/css), <code className="font-mono text-foreground">README.md</code>,{' '}
+              <code className="font-mono text-foreground">PROMPT_MODIFICACOES.md</code>,
+              package.json, tsconfig, vite.config.ts, tailwind.config.ts, postcss.config.js,
+              components.json e index.html. Documentação também disponível individualmente nos
+              botões ao lado.
+            </p>
           </CardContent>
         </Card>
       </div>

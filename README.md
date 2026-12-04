@@ -1,131 +1,94 @@
-# Projeto Criado com o Skip
+# Painel Integrado de Gestão Pet — ERP WORK + Meu Bichu Pro
 
-Este projeto foi criado de ponta a ponta com o [Skip](https://goskip.dev).
+Sistema web (React + Vite + TypeScript + Tailwind + shadcn/ui) que funde o ERP multi-segmento
+"WORK" com o aplicativo do tutor "Meu Bichu Pro" em um único painel de gestão para negócios pet.
+**Não há banco de dados conectado**: todos os dados são de demonstração, carregados em memória a
+cada sessão — nada persiste entre recargas (exceto a preferência de tema, em `localStorage`).
 
-## 🚀 Stack Tecnológica
+## Stack
 
-- **React 19** - Biblioteca JavaScript para construção de interfaces
-- **Vite** - Build tool extremamente rápida
-- **TypeScript** - Superset tipado do JavaScript
-- **Shadcn UI** - Componentes reutilizáveis e acessíveis
-- **Tailwind CSS** - Framework CSS utility-first
-- **React Router** - Roteamento para aplicações React
-- **React Hook Form** - Gerenciamento de formulários performático
-- **Zod** - Validação de schemas TypeScript-first
-- **Recharts** - Biblioteca de gráficos para React
+- React 19 + Vite + TypeScript
+- Tailwind CSS 3 + kit completo shadcn/ui (Radix)
+- React Router (rota única em `/`), lucide-react (ícones)
+- Estado global em `src/contexts/AppStateContext.tsx` (sem backend)
 
-## 📋 Pré-requisitos
+## Áreas e telas
 
-- Node.js 18+
-- npm
+| Tela | O que faz |
+|---|---|
+| **Área de Trabalho** (Dashboard) | Indicadores da empresa ativa, fila de atendimento e atalhos por segmento ativo |
+| **Agenda** | Grade de horários com serviços coloridos por tipo, agendamento e remarcação |
+| **Atendimento** | Painel do ciclo de vida do atendimento (fila/triagem, iniciar, concluir) |
+| **Atendimento Clínico** | Fila clínica com triagem e abertura direta do prontuário do pet |
+| **Tutores e Pets** | Visão 360° de tutores e pets, cadastro rápido local, atalho para o prontuário |
+| **Prontuário Clínico** | Anamnese, peso/BCS, vacinas, prescrições (medicamento e tratamento), exames com análise, devolutiva ao tutor e impressão de receita |
+| **Internação** | Leitos (UTI, isolamento, comum), estadias e evoluções clínicas |
+| **Estoque** | Itens, níveis mínimos, ajuste manual (`adjustStock`) e baixas automáticas por prescrição |
+| **Equipe** | Profissionais, papéis (CRMV exigido para atos médicos) e status |
+| **Integração Meu Bichu** | Fila de eventos despachados ao app do tutor, vínculos de tutores e botão "Simular entrega" |
+| **Comercial** | PDV demonstrativo, catálogo de produtos e serviços |
+| **Configurações** | Temas Editorial Ice / Carbon Grid, dados cadastrais, matriz de segmentos por empresa, módulos e integrações planejadas, e download do código-fonte |
 
-## 🔧 Instalação
+Perfis de acesso (demonstração): administrador, veterinário (com CRMV), recepcionista e
+groomer — atos privativos médicos só liberados para perfis com credencial.
+
+## Matriz de segmentos por empresa
+
+Em `src/data/demoData.ts` (`SEGMENT_MATRIX`) e na tela Configurações:
+
+- **Núcleo comum** (todos os segmentos): Área de Trabalho, Agenda, Atendimento, Tutores e Pets,
+  Comercial e Configurações.
+- **Clínica Veterinária**: 100% desenvolvida — Atendimento Clínico, Prontuário Clínico,
+  Internação, Estoque, Equipe e Integração Meu Bichu.
+- **Pet Shop, Banho & Tosa, Creche, Hotel e Passeios**: recebem o núcleo comum; telas
+  específicas por segmento são o próximo passo do produto.
+- **Empresa multi-segmento**: cada empresa declara quais segmentos opera
+  (`activeSegments` + `toggleSegment`); a navegação lateral reage imediatamente, e uma empresa
+  pode manter todos os segmentos ativos ao mesmo tempo — cenário final desejado.
+
+## Comunicação ERP → Meu Bichu (camada de despacho simulada)
+
+Todo evento clínico relevante (vacina aplicada, medicamento prescrito, tratamento prescrito,
+consulta concluída, peso registrado, exame lançado, lembrete de retorno) passa por
+`dispatchMeuBichuEvent` / `makeMeuBichuEvent` (`src/lib/clinicalRules.ts`):
+
+- o evento é endereçado a uma **área** do app do tutor (Consultas, Vacinas, Medicações,
+  Tratamentos, Peso, Exames) derivada automaticamente do tipo;
+- o evento entra "na fila" e a tela Integração Meu Bichu tem o botão **Simular entrega**;
+- **não há envio real**: é uma camada de despacho simulada, pronta para plugar em um servidor
+  quando o backend existir.
+
+## Análise de exames (regrada — não é IA)
+
+`src/lib/clinicalRules.ts` implementa análise por regras:
+
+- **Faixas de referência por espécie** (canino/felino) para hemograma, bioquímica e T4/TSH;
+- o resultado textual é interpretado no formato `parâmetro: valor` (aceita vírgula decimal);
+- status por linha: dentro, acima, abaixo, **crítico** (fora da faixa + 50% da amplitude) ou
+  desconhecido (sem faixa cadastrada);
+- **discrepâncias ≥25%** entre o exame atual e exames anteriores do mesmo pet/parâmetro;
+- resumo ("N de M parâmetros fora do padrão") e lista formatada que alimenta o evento Meu Bichu.
+
+## Temas
+
+- **Carbon Grid** (padrão): fundo grafite escuro `#15191d`, painéis `#222b32`, texto `#edf2f5`,
+  destaque vinho `#783c50`.
+- **Editorial Ice**: fundo gelo `#f3f5f2`, cartões brancos, verde editorial `#273a31`, ação em
+  vinho `#783c50`.
+
+A escolha fica em `src/contexts/ThemeContext.tsx` e persiste em `localStorage`.
+
+## Dados de demonstração
+
+`src/data/demoData.ts` e `src/data/clinicExtras.ts` carregam empresas, unidades, perfis,
+tutores, pets, agenda, estoque, equipe, prontuários e eventos Meu Bichu **em memória**. Ao
+recarregar a página, tudo volta ao estado inicial de demonstração.
+
+## Rodando o projeto
 
 ```bash
 npm install
+npm run dev      # servidor de desenvolvimento
+npm run build    # build de produção
+npm run lint     # oxlint
 ```
-
-## 💻 Scripts Disponíveis
-
-### Desenvolvimento
-
-```bash
-# Iniciar servidor de desenvolvimento
-npm start
-# ou
-npm run dev
-```
-
-Abre a aplicação em modo de desenvolvimento em [http://localhost:5173](http://localhost:5173).
-
-### Build
-
-```bash
-# Build para produção
-npm run build
-
-# Build para desenvolvimento
-npm run build:dev
-```
-
-Gera os arquivos otimizados para produção na pasta `dist/`.
-
-### Preview
-
-```bash
-# Visualizar build de produção localmente
-npm run preview
-```
-
-Permite visualizar a build de produção localmente antes do deploy.
-
-### Linting e Formatação
-
-```bash
-# Executar linter
-npm run lint
-
-# Executar linter e corrigir problemas automaticamente
-npm run lint:fix
-
-# Formatar código com Oxfmt
-npm run format
-```
-
-## 📁 Estrutura do Projeto
-
-```
-.
-├── src/              # Código fonte da aplicação
-├── public/           # Arquivos estáticos
-├── dist/             # Build de produção (gerado)
-├── node_modules/     # Dependências (gerado)
-└── package.json      # Configurações e dependências do projeto
-```
-
-## 🎨 Componentes UI
-
-Este template inclui uma biblioteca completa de componentes Shadcn UI baseados em Radix UI:
-
-- Accordion
-- Alert Dialog
-- Avatar
-- Button
-- Checkbox
-- Dialog
-- Dropdown Menu
-- Form
-- Input
-- Label
-- Select
-- Switch
-- Tabs
-- Toast
-- Tooltip
-- E muito mais...
-
-## 📝 Ferramentas de Qualidade de Código
-
-- **TypeScript**: Tipagem estática
-- **Oxlint**: Linter extremamente rápido
-- **Oxfmt**: Formatação automática de código
-
-## 🔄 Workflow de Desenvolvimento
-
-1. Instale as dependências: `npm install`
-2. Inicie o servidor de desenvolvimento: `npm start`
-3. Faça suas alterações
-4. Verifique o código: `npm run lint`
-5. Formate o código: `npm run format`
-6. Crie a build: `npm run build`
-7. Visualize a build: `npm run preview`
-
-## 📦 Build e Deploy
-
-Para criar uma build otimizada para produção:
-
-```bash
-npm run build
-```
-
-Os arquivos otimizados serão gerados na pasta `dist/` e estarão prontos para deploy.
