@@ -4,6 +4,8 @@ import { useRetailState } from '@/contexts/RetailStateContext'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { getServicesForSegments } from '@/lib/segmentServices'
+import { DEMO_SERVICES } from '@/data/demoData'
 import {
   BedDouble,
   Calendar,
@@ -33,6 +35,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const {
     currentCompany,
     currentUnit,
+    activeSegments,
     appointments,
     currentProfile,
     hasSegment,
@@ -42,9 +45,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     stays,
   } = useAppState()
 
-  // Filtra agendamentos da empresa e unidade ativas
+  // Serviços habilitados pelo segmento ativo (matriz de segmentos)
+  const allowedServices = React.useMemo(
+    () => getServicesForSegments(activeSegments, currentCompany.services),
+    [activeSegments, currentCompany.services],
+  )
+
+  // Filtra agendamentos da empresa e unidade ativas, dentro do escopo de serviços do segmento
   const companyAppointments = appointments.filter(
-    (a) => a.companyId === currentCompany.id && a.unitId === currentUnit.id,
+    (a) =>
+      a.companyId === currentCompany.id &&
+      a.unitId === currentUnit.id &&
+      allowedServices.includes(a.service),
   )
 
   // Indicadores clínicos (módulo clínica veterinária)
@@ -54,7 +66,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
 
   const clinicalServices = ['consulta', 'retorno', 'cirurgia']
   const clinicalToday = companyAppointments.filter(
-    (a) => clinicalServices.includes(a.service) && a.date === todayStr && a.status !== 'cancelled',
+    (a) =>
+      allowedServices.includes(a.service) &&
+      clinicalServices.includes(a.service) &&
+      a.date === todayStr &&
+      a.status !== 'cancelled',
   )
   const hospitalized = stays.filter((s) => s.status === 'internado')
   const companyPetIds = pets.map((p) => p.id)
@@ -231,91 +247,93 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Indicadores Principais do Dia (Cards Clicáveis) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card
-          className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
-          onClick={() => onNavigate('agenda')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && onNavigate('agenda')}
-        >
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Agendamentos Hoje
-            </CardTitle>
-            <Calendar className="w-4 h-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{companyAppointments.length}</div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <Clock className="w-3 h-3 text-emerald-500" />
-              {confirmedApts.length} confirmados aguardando
-            </p>
-          </CardContent>
-        </Card>
+      {/* Indicadores Principais do Dia (Cards Clicáveis) — ocultos quando o segmento não tem serviços */}
+      {allowedServices.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card
+            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            onClick={() => onNavigate('agenda')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onNavigate('agenda')}
+          >
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Agendamentos Hoje
+              </CardTitle>
+              <Calendar className="w-4 h-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{companyAppointments.length}</div>
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                <Clock className="w-3 h-3 text-emerald-500" />
+                {confirmedApts.length} confirmados aguardando
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card
-          className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
-          onClick={() => onNavigate('atendimento')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && onNavigate('atendimento')}
-        >
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Fila de Atendimentos
-            </CardTitle>
-            <Clock className="w-4 h-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-500">{inProgressApts.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Pets atualmente em execução</p>
-          </CardContent>
-        </Card>
+          <Card
+            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            onClick={() => onNavigate('atendimento')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onNavigate('atendimento')}
+          >
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Fila de Atendimentos
+              </CardTitle>
+              <Clock className="w-4 h-4 text-amber-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-amber-500">{inProgressApts.length}</div>
+              <p className="text-xs text-muted-foreground mt-1">Pets atualmente em execução</p>
+            </CardContent>
+          </Card>
 
-        <Card
-          className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
-          onClick={() => onNavigate('atendimento')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && onNavigate('atendimento')}
-        >
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Concluídos no Dia
-            </CardTitle>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-500">{completedApts.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Finalizados com sucesso</p>
-          </CardContent>
-        </Card>
+          <Card
+            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            onClick={() => onNavigate('atendimento')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onNavigate('atendimento')}
+          >
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Concluídos no Dia
+              </CardTitle>
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-emerald-500">{completedApts.length}</div>
+              <p className="text-xs text-muted-foreground mt-1">Finalizados com sucesso</p>
+            </CardContent>
+          </Card>
 
-        <Card
-          className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
-          onClick={() => onNavigate('comercial')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && onNavigate('comercial')}
-        >
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Receita Estimada
-            </CardTitle>
-            <TrendingUp className="w-4 h-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-                totalEstimatedRevenue,
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Previsão de serviços de hoje</p>
-          </CardContent>
-        </Card>
-      </div>
+          <Card
+            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            onClick={() => onNavigate('comercial')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onNavigate('comercial')}
+          >
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Receita Estimada
+              </CardTitle>
+              <TrendingUp className="w-4 h-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+                  totalEstimatedRevenue,
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Previsão de serviços de hoje</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Indicadores Clínicos (só com o segmento Clínica Veterinária ativo) */}
       {clinicalActive && (
@@ -554,7 +572,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <div className="flex justify-between items-center text-xs">
                 <span className="text-muted-foreground">Serviços habilitados:</span>
                 <span className="font-medium text-primary">
-                  {currentCompany.services.join(', ')}
+                  {allowedServices.length > 0
+                    ? allowedServices
+                        .map((id) => DEMO_SERVICES.find((s) => s.id === id)?.label ?? id)
+                        .join(', ')
+                    : 'Nenhum serviço habilitado para o segmento ativo'}
                 </span>
               </div>
             </CardContent>

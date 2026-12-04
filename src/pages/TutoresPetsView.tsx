@@ -20,7 +20,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Users,
   PawPrint,
@@ -36,6 +35,12 @@ import {
   ArrowRight,
   Search,
 } from 'lucide-react'
+import { getPetSectionsForSegments } from '@/lib/segmentServices'
+import {
+  PetSegmentSections,
+  DEFAULT_PET_SEGMENT_STATE,
+  PetSegmentSectionsState,
+} from '@/components/pet/PetSegmentSections'
 
 interface TutoresPetsViewProps {
   onNavigateToPetRecord: (petId: string) => void
@@ -46,8 +51,19 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
   onNavigateToPetRecord,
   onNavigateToAgenda,
 }) => {
-  const { tutors, pets, appointments, currentCompany, registerTutorAndPet, focusPetInRecord } =
-    useAppState()
+  const {
+    tutors,
+    pets,
+    appointments,
+    currentCompany,
+    activeSegments,
+    registerTutorAndPet,
+    focusPetInRecord,
+    canEditClinical,
+  } = useAppState()
+
+  // Seções condicionais do cadastro derivadas dos segmentos ativos da empresa
+  const petSections = getPetSectionsForSegments(activeSegments)
 
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTutorId, setSelectedTutorId] = useState<string>(tutors[0]?.id || '')
@@ -69,6 +85,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
   const [formBcs, setFormBcs] = useState(5)
   const [formCoat, setFormCoat] = useState('')
   const [formAllergies, setFormAllergies] = useState('')
+  const [formSegment, setFormSegment] = useState<PetSegmentSectionsState>(DEFAULT_PET_SEGMENT_STATE)
 
   const filteredTutors = tutors.filter(
     (t) =>
@@ -102,6 +119,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
     setFormBcs(5)
     setFormCoat('')
     setFormAllergies('')
+    setFormSegment(DEFAULT_PET_SEGMENT_STATE)
     setIsRegisterOpen(true)
   }
 
@@ -124,6 +142,28 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
       bcs: formBcs,
       coatDescription: formCoat || 'Pelagem padrão da raça',
       allergies: formAllergies,
+      // Seções condicionais: só enviamos o que pertence aos segmentos ativos
+      isSterilized: petSections.includes('clinico') ? formSegment.isSterilized : undefined,
+      usualFoodBrand: petSections.includes('recompra')
+        ? formSegment.foodBrand || undefined
+        : undefined,
+      usualFoodWeightKg:
+        petSections.includes('recompra') && formSegment.foodWeightKg
+          ? Number(formSegment.foodWeightKg)
+          : undefined,
+      feedingNotes: petSections.includes('recompra')
+        ? formSegment.feedingNotes || undefined
+        : undefined,
+      lastPurchaseDate: petSections.includes('recompra')
+        ? formSegment.lastPurchase || undefined
+        : undefined,
+      // Estética e comportamento reaproveitam campos livres existentes no prontuário
+      ...(petSections.includes('estetica') && formSegment.groomingNotes
+        ? { coatDescription: formCoat || formSegment.groomingNotes }
+        : {}),
+      ...(petSections.includes('comportamento') && formSegment.behaviorNotes
+        ? { allergies: formAllergies || formSegment.behaviorNotes }
+        : {}),
     })
 
     setSelectedTutorId(tutor.id)
@@ -141,7 +181,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Dados cadastrais, contatos, consentimento de vínculo federado, pets relacionados e
-            histórico de serviços.
+            histórico de serviços. Seções do cadastro reagem ao segmento ativo:{' '}
+            {activeSegments.join(', ')}.
           </p>
         </div>
 
@@ -171,6 +212,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-8 text-xs h-8"
+                aria-label="Buscar tutor por nome, telefone ou pet"
               />
             </div>
           </CardHeader>
@@ -343,9 +385,25 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                               Peso: <strong className="text-foreground">{pet.weightKg} kg</strong>{' '}
                               (BCS {pet.bcs}/9)
                             </p>
-                            <p className="text-[11px] text-amber-400 font-medium">
-                              Alergias: {pet.allergies || 'Nenhuma'}
-                            </p>
+                            {petSections.includes('clinico') && (
+                              <p className="text-[11px] text-amber-400 font-medium">
+                                Alergias: {pet.allergies || 'Nenhuma'}
+                              </p>
+                            )}
+                            {/* Resumo condicional por segmento da empresa ativa */}
+                            {petSections.includes('recompra') && pet.usualFoodBrand && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Recompra:{' '}
+                                <strong className="text-foreground">
+                                  {pet.usualFoodBrand} {pet.usualFoodWeightKg ?? 0} kg
+                                </strong>
+                              </p>
+                            )}
+                            {petSections.includes('clinico') && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Castrado: {pet.isSterilized ? 'Sim' : 'Não'}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -449,6 +507,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                     value={formTutorName}
                     onChange={(e) => setFormTutorName(e.target.value)}
                     placeholder="Ex.: Carolina Mendes"
+                    autoComplete="name"
                     required
                   />
                 </div>
@@ -456,9 +515,12 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                   <Label htmlFor="form-tutor-phone">Telefone (WhatsApp) *</Label>
                   <Input
                     id="form-tutor-phone"
+                    type="tel"
+                    inputMode="tel"
                     value={formTutorPhone}
                     onChange={(e) => setFormTutorPhone(e.target.value)}
                     placeholder="(11) 98888-7777"
+                    autoComplete="tel"
                     required
                   />
                 </div>
@@ -473,15 +535,18 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                     value={formTutorEmail}
                     onChange={(e) => setFormTutorEmail(e.target.value)}
                     placeholder="carolina@exemplo.com.br"
+                    autoComplete="email"
                   />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="form-tutor-doc">CPF</Label>
                   <Input
                     id="form-tutor-doc"
+                    inputMode="numeric"
                     value={formTutorDoc}
                     onChange={(e) => setFormTutorDoc(e.target.value)}
                     placeholder="123.456.789-00"
+                    autoComplete="off"
                   />
                 </div>
               </div>
@@ -493,6 +558,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                   value={formTutorAddress}
                   onChange={(e) => setFormTutorAddress(e.target.value)}
                   placeholder="Rua, Número, Bairro, Cidade/UF"
+                  autoComplete="street-address"
                 />
               </div>
             </div>
@@ -601,6 +667,14 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                 />
               </div>
             </div>
+
+            {/* Seções Condicionais por Segmento Ativo */}
+            <PetSegmentSections
+              kinds={petSections}
+              state={formSegment}
+              onChange={(patch) => setFormSegment((prev) => ({ ...prev, ...patch }))}
+              canEditClinical={canEditClinical}
+            />
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setIsRegisterOpen(false)}>

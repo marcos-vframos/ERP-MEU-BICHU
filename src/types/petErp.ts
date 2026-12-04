@@ -107,6 +107,13 @@ export interface PetRecord {
   behaviorNotes?: string
   authorizedCompanies: string[]
   avatar: string
+  /** Dados de recompra (segmento varejo/pet shop) */
+  usualFoodBrand?: string
+  usualFoodWeightKg?: number
+  feedingNotes?: string
+  lastPurchaseDate?: string
+  /** Dados de saúde informados no cadastro (edição de vacinas exige CRMV) */
+  isSterilized?: boolean
 }
 
 export interface ClinicalVaccine {

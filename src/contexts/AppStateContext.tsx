@@ -273,6 +273,13 @@ interface AppStateContextType {
     bcs: number
     coatDescription: string
     allergies?: string
+    /** Seção clínica (segmento clínica veterinária) */
+    isSterilized?: boolean
+    /** Seção de recompra (segmento varejo/pet shop) */
+    usualFoodBrand?: string
+    usualFoodWeightKg?: number
+    feedingNotes?: string
+    lastPurchaseDate?: string
   }) => { tutor: TutorContact; pet: PetRecord }
 
   // Prontuário
@@ -696,6 +703,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     bcs: number
     coatDescription: string
     allergies?: string
+    isSterilized?: boolean
+    usualFoodBrand?: string
+    usualFoodWeightKg?: number
+    feedingNotes?: string
+    lastPurchaseDate?: string
   }) => {
     const newTutorId = `tut_${Date.now()}`
     const newPetId = `pet_${Date.now()}`
@@ -726,6 +738,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       allergies: data.allergies || 'Nenhuma alergia relatada',
       behaviorNotes: 'Avaliação inicial em andamento',
       authorizedCompanies: [currentCompany.id],
+      isSterilized: data.isSterilized ?? false,
+      usualFoodBrand: data.usualFoodBrand,
+      usualFoodWeightKg: data.usualFoodWeightKg,
+      feedingNotes: data.feedingNotes,
+      lastPurchaseDate: data.lastPurchaseDate,
       avatar:
         data.species === 'felino'
           ? 'https://img.usecurling.com/p/200/200?q=cat'

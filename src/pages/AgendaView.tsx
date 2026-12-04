@@ -22,6 +22,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { DEMO_SERVICES } from '@/data/demoData'
 import { ServiceType, AppointmentRecord } from '@/types/petErp'
+import { getServicesForSegments } from '@/lib/segmentServices'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 
 // Horários de grade: das 08:00 às 21:00 (14 horários iniciais padrão)
@@ -52,6 +53,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const {
     currentCompany,
     currentUnit,
+    activeSegments,
     appointments,
     tutors,
     pets,
@@ -100,11 +102,18 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const [durationMinutes, setDurationMinutes] = useState(60)
   const [notes, setNotes] = useState('')
 
+  // Serviços habilitados pelo segmento ativo da empresa (matriz de segmentos)
+  const allowedServices = React.useMemo(
+    () => getServicesForSegments(activeSegments, currentCompany.services),
+    [activeSegments, currentCompany.services],
+  )
+
   // Filtra agendamentos da empresa e unidade ativas (com filtros de profissional e situação)
   const unitAppointments = appointments.filter(
     (a) =>
       a.companyId === currentCompany.id &&
       a.unitId === currentUnit.id &&
+      allowedServices.includes(a.service) &&
       (filterStaff === 'all' || a.staffId === filterStaff) &&
       (filterStatus === 'all' || a.status === filterStatus),
   )
@@ -122,8 +131,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     const firstPet = pets.find((p) => p.tutorId === firstTutor)?.id || pets[0]?.id || ''
     setSelectedPetId(firstPet)
 
-    // Escolhe primeiro serviço habilitado para a empresa
-    const defaultSvc = currentCompany.services[0] || 'banho'
+    // Escolhe primeiro serviço habilitado para a empresa (respeitando o segmento ativo)
+    const defaultSvc = allowedServices[0] || currentCompany.services[0] || 'banho'
     setSelectedService(defaultSvc)
     const svcDef = DEMO_SERVICES.find((s) => s.id === defaultSvc)
     setDurationMinutes(svcDef ? svcDef.defaultDurationMin : 60)
@@ -516,13 +525,11 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                     <SelectValue placeholder="Serviço" />
                   </SelectTrigger>
                   <SelectContent>
-                    {DEMO_SERVICES.filter((s) => currentCompany.services.includes(s.id)).map(
-                      (s) => (
-                        <SelectItem key={s.id} value={s.id}>
-                          {s.label}
-                        </SelectItem>
-                      ),
-                    )}
+                    {DEMO_SERVICES.filter((s) => allowedServices.includes(s.id)).map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
