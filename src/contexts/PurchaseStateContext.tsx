@@ -10,9 +10,8 @@ import type {
   ReorderSuggestion,
   Supplier,
 } from '@/types/purchase'
-import { purchaseOrderTotal } from '@/types/purchase'
 import { DEMO_CLINIC_CONSUMPTION, DEMO_SUPPLIERS, DEMO_PURCHASE_ORDERS } from '@/data/purchaseData'
-import { classifyAbc } from '@/types/purchase'
+import { classifyAbc, purchaseOrderTotal } from '@/types/purchase'
 import type { StockItem } from '@/types/petErp'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)

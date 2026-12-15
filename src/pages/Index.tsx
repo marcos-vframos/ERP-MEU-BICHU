@@ -51,6 +51,7 @@ import {
   ShoppingCart,
   Smartphone,
   Stethoscope,
+  Truck,
   Users,
   UsersRound,
   NotebookPen,
@@ -138,8 +139,11 @@ const IndexPage: React.FC = () => {
   const navItems = useMemo(() => {
     // Financeiro logado: menu exclusivo da área de valores
     if (specialAccount === FINANCE_ACCOUNT.profileId) return financeiroNavItems
-    // Gerente: área própria (gestão de acessos) + operação
-    if (currentProfile.role === 'manager') return managerNavItems
+    // Gerente: área própria (gestão de acessos) + operação + Compras (com segmento)
+    if (currentProfile.role === 'manager') {
+      const compras = hasSegment('clinica') || hasSegment('petshop') ? [comprasNavItem] : []
+      return [...managerNavItems, ...compras]
+    }
     // Balcão: menu enxuto, exatamente os itens pedidos
     if (currentProfile.role === 'reception') return balcaoNavItems
     // Profissional de saúde: área enxuta própria (v0.0.17)
@@ -162,12 +166,11 @@ const IndexPage: React.FC = () => {
     const petshop = hasSegment('petshop')
       ? [...petShopNavItems, ...(isMultiStoreRetail ? petShopMultiStoreNavItems : [])]
       : []
-    // Compras: visível para gerente/proprietário quando a empresa atende clínica ou varejo
+    // Compras: visível para o proprietário quando a empresa atende clínica ou varejo
+    // (o gerente já caiu no retorno dedicado acima — comparar de novo era TS2367)
     const compras =
-      currentProfile.role === 'owner' || currentProfile.role === 'manager'
-        ? hasSegment('clinica') || hasSegment('petshop')
-          ? [comprasNavItem]
-          : []
+      currentProfile.role === 'owner' && (hasSegment('clinica') || hasSegment('petshop'))
+        ? [comprasNavItem]
         : []
     // Insere os módulos de segmento depois de "Atendimento" (ordem: clínica, pet shop, resto do núcleo)
     return [...items.slice(0, 3), ...clinical, ...petshop, ...compras, ...items.slice(3)]
