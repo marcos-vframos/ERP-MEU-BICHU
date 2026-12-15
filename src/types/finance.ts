@@ -66,6 +66,33 @@ export const FINANCE_STATUS_LABELS: Record<FinanceDisplayStatus, string> = {
   vencido: 'Vencido',
 }
 
+/** Comissão de profissional sobre receita gerada (alta clínica / venda) */
+export interface CommissionEntry {
+  id: string
+  companyId: string
+  professionalId: string
+  professionalName: string
+  /** Atendimento que gerou a comissão (quando origem = alta/atendimento) */
+  appointmentId?: string
+  /** Venda do PDV que gerou a comissão (quando houver regra de loja) */
+  saleId?: string
+  /** Valor-base sobre o qual o percentual incide */
+  baseAmount: number
+  percent: number
+  amount: number
+  status: FinanceEntryStatus
+  paidAt?: string // YYYY-MM-DD
+  createdAt: string // YYYY-MM-DD
+}
+
+export const COMMISSION_STATUS_LABELS: Record<FinanceEntryStatus, string> = {
+  aberto: 'A pagar',
+  pago: 'Paga',
+}
+
+/** Data que entra no caixa: baixa (quando pago) ou vencimento (quando aberto) */
+export const financeCashDate = (entry: FinanceEntry): string => entry.paidAt ?? entry.dueDate
+
 /* ------------------------------------------------------------------ */
 /* Fase 2 — Modelo de documentos clínicos por empresa                  */
 /* ------------------------------------------------------------------ */

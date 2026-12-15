@@ -105,7 +105,7 @@ const brl = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
 
 export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentCompany, currentProfile, activeSegments } = useAppState()
+  const { currentCompany, currentProfile, activeSegments, registerSaleRevenue } = useAppState()
 
   const [allStores] = useState<RetailStore[]>(RETAIL_STORES)
   const [allProducts] = useState<RetailProduct[]>(RETAIL_PRODUCTS)
@@ -294,6 +294,16 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     )
 
     setAllSales((prev) => [newSale, ...prev])
+
+    // Lançamento automático no Financeiro: receita vinculada à venda (Contas a Receber)
+    registerSaleRevenue({
+      id: newSale.id,
+      companyId: newSale.companyId,
+      total: newSale.total,
+      operatorName: newSale.operatorName,
+      tutorName: newSale.tutorName,
+      date: newSale.date,
+    })
 
     const promoCount = items.filter((i) => i.promotionId).length
     toast.success(

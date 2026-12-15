@@ -1,11 +1,7 @@
-import type { FinanceEntry } from '@/types/finance'
-import type { BusinessCompany } from '@/types/petErp'
+import type { CommissionEntry, FinanceEntry } from '@/types/finance'
 
 /** Empresa clínica demo (referência dos lançamentos) */
 const CLINIC_COMPANY_ID = 'comp_clinica'
-
-/** ID da unidade principal usada nos lançamentos demo */
-const CLINIC_UNIT_PREFIX = 'unit'
 
 /* ------------------------------------------------------------------ */
 /* Lançamentos demo: contas a pagar e a receber da empresa clínica     */
@@ -30,80 +26,43 @@ const rawEntries: Array<
   {
     id: 'fin_apt_101',
     kind: 'receita',
-    party: 'Marina Duarte',
-    category: 'Consulta',
-    description: 'Consulta clínica — Thor',
-    amount: 180,
+    party: 'Patrícia Alvarenga Silva',
+    category: 'Consulta Clínica',
+    description: 'Atendimento — Consulta Clínica (Pipoca)',
+    amount: 220,
     origin: 'atendimento',
     originId: 'apt_101',
     dueOffset: -6,
     paid: true,
-    professionalId: 'prof_ana',
-    professionalName: 'Dra. Ana Beatriz',
+    professionalId: 'prof_vet',
+    professionalName: 'Dr. Lucas Sampaio',
   },
   {
-    id: 'fin_apt_102',
+    id: 'fin_apt_105',
     kind: 'receita',
-    party: 'Rodrigo Alencar',
-    category: 'Vacina',
-    description: 'Aplicação de vacina V10 — Mel',
-    amount: 120,
+    party: 'Fernando Rocha Peixoto',
+    category: 'Tosa',
+    description: 'Atendimento — Tosa (Simba)',
+    amount: 150,
     origin: 'atendimento',
-    originId: 'apt_102',
-    dueOffset: -3,
+    originId: 'apt_105',
+    dueOffset: -2,
     paid: true,
-    professionalId: 'prof_ana',
-    professionalName: 'Dra. Ana Beatriz',
+    professionalId: 'prof_groomer',
+    professionalName: 'Fabiana Vasconcelos',
   },
-  {
-    id: 'fin_apt_103',
-    kind: 'receita',
-    party: 'Camila Ferraz',
-    category: 'Exames',
-    description: 'Hemograma completo — Pipoca',
-    amount: 210,
-    origin: 'atendimento',
-    originId: 'apt_103',
-    dueOffset: 2,
-    professionalId: 'prof_carlos',
-    professionalName: 'Dr. Carlos Nobre',
-  },
-  {
-    id: 'fin_apt_104',
-    kind: 'receita',
-    party: 'Marina Duarte',
-    category: 'Cirurgia',
-    description: 'Procedimento cirúrgico — Thor',
-    amount: 1250,
-    origin: 'atendimento',
-    originId: 'apt_104',
-    dueOffset: -12,
-    professionalId: 'prof_ana',
-    professionalName: 'Dra. Ana Beatriz',
-  },
-  // ---- Receita gerada por venda do PDV (amarração venda ↔ caixa) ----
+  // ---- Receitas geradas por vendas do PDV (amarração venda ↔ caixa) ----
   {
     id: 'fin_sale_1',
     kind: 'receita',
     party: 'PDV — Loja Sede',
     category: 'Venda de produtos',
-    description: 'Venda balcão: ração Premium Dog 15kg + coleira',
+    description: 'Venda no PDV (cupom demo 1)',
     amount: 289.9,
     origin: 'venda_pdv',
     originId: 'rsale_demo_1',
     dueOffset: -1,
     paid: true,
-  },
-  {
-    id: 'fin_sale_2',
-    kind: 'receita',
-    party: 'PDV — Loja Sede',
-    category: 'Venda de produtos',
-    description: 'Venda balcão: areia sanitária + brinquedo',
-    amount: 74.5,
-    origin: 'venda_pdv',
-    originId: 'rsale_demo_2',
-    dueOffset: 0,
   },
   // ---- Despesas: fornecedores e custos fixos ----
   {
@@ -172,11 +131,38 @@ export const DEMO_FINANCE_ENTRIES: FinanceEntry[] = rawEntries.map((e) => ({
   createdAt: iso(-15),
 }))
 
-/** Prefixo dos ids de unidade da empresa clínica (para filtrar lançamentos) */
-export const FINANCE_UNIT_PREFIX = CLINIC_UNIT_PREFIX
+/** Comissões demo dos atendimentos concluídos da clínica */
+export const DEMO_COMMISSIONS: CommissionEntry[] = [
+  {
+    id: 'com_apt_101',
+    companyId: CLINIC_COMPANY_ID,
+    professionalId: 'prof_vet',
+    professionalName: 'Dr. Lucas Sampaio',
+    appointmentId: 'apt_101',
+    baseAmount: 220,
+    percent: 10,
+    amount: 22,
+    status: 'pago',
+    paidAt: iso(-4),
+    createdAt: iso(-6),
+  },
+  {
+    id: 'com_apt_105',
+    companyId: CLINIC_COMPANY_ID,
+    professionalId: 'prof_groomer',
+    professionalName: 'Fabiana Vasconcelos',
+    appointmentId: 'apt_105',
+    baseAmount: 150,
+    percent: 8,
+    amount: 12,
+    status: 'aberto',
+    createdAt: iso(-2),
+  },
+]
 
 /** Percentual de comissão padrão por profissional (mapa editável) */
 export const DEMO_COMMISSION_PERCENTS: Record<string, number> = {
-  prof_ana: 10,
-  prof_carlos: 8,
+  prof_vet: 10,
+  prof_groomer: 8,
+  prof_bather: 5,
 }

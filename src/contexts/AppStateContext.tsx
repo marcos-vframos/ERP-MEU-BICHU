@@ -80,6 +80,18 @@ import {
 } from '@/data/demoData'
 import { toast } from 'sonner'
 import { ALL_ACCESS_ACCOUNTS, buildGeneratedAccess, type AccessAccount } from '@/lib/accessControl'
+import {
+  type CommissionEntry,
+  type CommissionPercentMap,
+  type FinanceEntry,
+  type PaymentMethod,
+  DEFAULT_COMMISSION_PERCENT,
+} from '@/types/finance'
+import {
+  DEMO_FINANCE_ENTRIES,
+  DEMO_COMMISSIONS,
+  DEMO_COMMISSION_PERCENTS,
+} from '@/data/financeData'
 
 interface AppStateContextType {
   // Autenticação e Perfis
@@ -336,6 +348,42 @@ interface AppStateContextType {
     nextDueDate: string
     batch: string
   }) => boolean
+
+  // Financeiro (Fase 2): contas, baixa manual e comissões
+  financeEntries: FinanceEntry[]
+  commissions: CommissionEntry[]
+  commissionPercents: CommissionPercentMap
+  addFinanceEntry: (data: {
+    companyId: string
+    kind: FinanceEntry['kind']
+    party: string
+    category: string
+    description: string
+    amount: number
+    dueDate: string
+    status?: FinanceEntry['status']
+    paymentMethod?: PaymentMethod
+    origin?: FinanceEntry['origin']
+    originId?: string
+    professionalId?: string
+    professionalName?: string
+  }) => FinanceEntry
+  settleFinanceEntry: (
+    entryId: string,
+    data?: { paidAt?: string; paymentMethod?: PaymentMethod },
+  ) => boolean
+  reopenFinanceEntry: (entryId: string) => boolean
+  payCommission: (commissionId: string) => boolean
+  setCommissionPercent: (professionalId: string, percent: number) => void
+  /** Lança a receita de uma venda do PDV (chamado pelo RetailStateContext) */
+  registerSaleRevenue: (sale: {
+    id: string
+    companyId: string
+    total: number
+    operatorName: string
+    tutorName?: string
+    date: string
+  }) => FinanceEntry
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined)
@@ -384,6 +432,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Conector de destino escolhido no painel Meu Bichu (fila classificada por escopo)
   const [meuBichuTargetConnector, setMeuBichuTargetConnector] =
     useState<MeuBichuConnectorType>('erp_app')
+
+  // Financeiro (Fase 2): contas a pagar/receber, comissões e percentuais
+  const [financeEntries, setFinanceEntries] = useState<FinanceEntry[]>(DEMO_FINANCE_ENTRIES)
+  const [commissions, setCommissions] = useState<CommissionEntry[]>(DEMO_COMMISSIONS)
+  const [commissionPercents, setCommissionPercents] =
+    useState<CommissionPercentMap>(DEMO_COMMISSION_PERCENTS)
 
   const petById = (petId: string) => pets.find((p) => p.id === petId)
 
@@ -894,6 +948,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     toast.success(`Situação atualizada: ${logMessage}`)
     if (action === 'complete') {
+      registerAppointmentRevenue(apt)
       dispatchMeuBichuEvent('consulta_concluida', apt.petId, {
         companyName: currentCompany.name,
         petName: apt.petName,
@@ -1145,6 +1200,158 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toast.success(`Consulta de ${apt.petName} em andamento.`)
   }
 
+  /* ---------------------------------------------------------------- */
+  /* Financeiro: lançamentos automáticos, baixa manual e comissões      */
+  /* ---------------------------------------------------------------- */
+
+  const todayISO = () => new Date().toISOString().slice(0, 10)
+
+  const addFinanceEntry: AppStateContextType['addFinanceEntry'] = (data) => {
+    const entry: FinanceEntry = {
+      id: `fin_${Date.now()}`,
+      companyId: data.companyId,
+      kind: data.kind,
+      party: data.party,
+      category: data.category,
+      description: data.description,
+      amount: data.amount,
+      dueDate: data.dueDate,
+      status: data.status ?? 'aberto',
+      paidAt: data.status === 'pago' ? todayISO() : undefined,
+      paymentMethod: data.paymentMethod,
+      origin: data.origin ?? 'manual',
+      originId: data.originId,
+      professionalId: data.professionalId,
+      professionalName: data.professionalName,
+      createdAt: todayISO(),
+    }
+    setFinanceEntries((prev) => [entry, ...prev])
+    return entry
+  }
+
+  /** Receita vinculada a uma venda do PDV (chamado no checkout) */
+  const registerSaleRevenue: AppStateContextType['registerSaleRevenue'] = (sale) => {
+    const dueDate = sale.date.slice(0, 10)
+    const entry: FinanceEntry = {
+      id: `fin_sale_${sale.id}`,
+      companyId: sale.companyId,
+      kind: 'receita',
+      party: sale.tutorName ? `PDV — ${sale.tutorName}` : `PDV — ${sale.operatorName}`,
+      category: 'Venda de produtos',
+      description: `Venda no PDV (cupom ${sale.id.slice(-5)})`,
+      amount: sale.total,
+      dueDate,
+      status: 'aberto',
+      origin: 'venda_pdv',
+      originId: sale.id,
+      createdAt: dueDate,
+    }
+    setFinanceEntries((prev) => [entry, ...prev])
+    return entry
+  }
+
+  /** Receita + comissão geradas pela conclusão de um atendimento (alta) */
+  const registerAppointmentRevenue = (apt: AppointmentRecord) => {
+    if (apt.price <= 0) return
+    if (financeEntries.some((e) => e.origin === 'atendimento' && e.originId === apt.id)) return
+    const createdAt = todayISO()
+    const entry: FinanceEntry = {
+      id: `fin_apt_${apt.id}`,
+      companyId: apt.companyId,
+      kind: 'receita',
+      party: apt.tutorName,
+      category: apt.serviceLabel,
+      description: `Atendimento — ${apt.serviceLabel} (${apt.petName})`,
+      amount: apt.price,
+      dueDate: apt.date || createdAt,
+      status: 'aberto',
+      origin: 'atendimento',
+      originId: apt.id,
+      professionalId: apt.staffId,
+      professionalName: apt.staffName,
+      createdAt,
+    }
+    setFinanceEntries((prev) => [entry, ...prev])
+    const percent = commissionPercents[apt.staffId] ?? DEFAULT_COMMISSION_PERCENT
+    setCommissions((prev) =>
+      prev.some((c) => c.appointmentId === apt.id)
+        ? prev
+        : [
+            {
+              id: `com_${apt.id}`,
+              companyId: apt.companyId,
+              professionalId: apt.staffId,
+              professionalName: apt.staffName,
+              appointmentId: apt.id,
+              baseAmount: apt.price,
+              percent,
+              amount: Math.round(apt.price * percent) / 100,
+              status: 'aberto',
+              createdAt,
+            } satisfies CommissionEntry,
+            ...prev,
+          ],
+    )
+    toast.info(
+      `Financeiro: receita de ${apt.serviceLabel} lançada em Contas a Receber (R$ ${apt.price.toFixed(2)}).`,
+    )
+  }
+
+  const settleFinanceEntry: AppStateContextType['settleFinanceEntry'] = (entryId, data) => {
+    const entry = financeEntries.find((e) => e.id === entryId)
+    if (!entry) {
+      toast.error('Lançamento não encontrado.')
+      return false
+    }
+    if (entry.status === 'pago') {
+      toast.info('Este lançamento já está pago.')
+      return false
+    }
+    const paidAt = data?.paidAt || todayISO()
+    setFinanceEntries((prev) =>
+      prev.map((e) =>
+        e.id === entryId
+          ? {
+              ...e,
+              status: 'pago',
+              paidAt,
+              paymentMethod: data?.paymentMethod ?? 'pix',
+            }
+          : e,
+      ),
+    )
+    toast.success(`Baixa registrada: ${entry.description} — pago em ${paidAt}.`)
+    return true
+  }
+
+  const reopenFinanceEntry: AppStateContextType['reopenFinanceEntry'] = (entryId) => {
+    setFinanceEntries((prev) =>
+      prev.map((e) =>
+        e.id === entryId
+          ? { ...e, status: 'aberto', paidAt: undefined, paymentMethod: undefined }
+          : e,
+      ),
+    )
+    toast.success('Baixa estornada — lançamento reaberto.')
+    return true
+  }
+
+  const payCommission = (commissionId: string) => {
+    setCommissions((prev) =>
+      prev.map((c) =>
+        c.id === commissionId && c.status !== 'pago'
+          ? { ...c, status: 'pago', paidAt: todayISO() }
+          : c,
+      ),
+    )
+    toast.success('Comissão marcada como paga.')
+    return true
+  }
+
+  const setCommissionPercent = (professionalId: string, percent: number) => {
+    setCommissionPercents((prev) => ({ ...prev, [professionalId]: percent }))
+  }
+
   const concludeClinicalCare = (
     appointmentId: string,
     stage: 'alta' | 'reinternacao',
@@ -1189,6 +1396,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     )
     toast.success(stage === 'alta' ? 'Alta registrada com sucesso.' : 'Reinternação autorizada.')
     if (stage === 'alta') {
+      registerAppointmentRevenue(apt)
       dispatchMeuBichuEvent('consulta_concluida', apt.petId, {
         companyName: currentCompany.name,
         petName: apt.petName,
@@ -1625,6 +1833,15 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         registerTutorAndPet,
         addClinicalNote,
         addVaccine,
+        financeEntries,
+        commissions,
+        commissionPercents,
+        addFinanceEntry,
+        settleFinanceEntry,
+        reopenFinanceEntry,
+        payCommission,
+        setCommissionPercent,
+        registerSaleRevenue,
         accessGrants,
         grantAccess,
         revokeAccess,
