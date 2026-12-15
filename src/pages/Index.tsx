@@ -27,6 +27,7 @@ import { PetShopTransfersView } from '@/pages/PetShopTransfersView'
 import { PetShopOrdersView } from '@/pages/PetShopOrdersView'
 import { PetShopPromotionsView } from '@/pages/PetShopPromotionsView'
 import { PetShopDashboardView } from '@/pages/PetShopDashboardView'
+import { ComprasView } from '@/pages/ComprasView'
 import {
   ACCESS_HOME_VIEW,
   FINANCE_ACCOUNT,
@@ -105,6 +106,9 @@ const IndexPage: React.FC = () => {
     { id: 'petshop-transferencias', label: 'Transferências', icon: ArrowLeftRight },
   ]
 
+  // Compras (Fase 3): gerente/proprietário da clínica e do varejo — Balcão não vê
+  const comprasNavItem = { id: 'compras', label: 'Compras', icon: Truck }
+
   // --- Acesso Financeiro (login dedicado): UMA view no menu ---
   const financeiroNavItems = [
     { id: 'financeiro', label: 'Financeiro', icon: Wallet },
@@ -158,8 +162,15 @@ const IndexPage: React.FC = () => {
     const petshop = hasSegment('petshop')
       ? [...petShopNavItems, ...(isMultiStoreRetail ? petShopMultiStoreNavItems : [])]
       : []
+    // Compras: visível para gerente/proprietário quando a empresa atende clínica ou varejo
+    const compras =
+      currentProfile.role === 'owner' || currentProfile.role === 'manager'
+        ? hasSegment('clinica') || hasSegment('petshop')
+          ? [comprasNavItem]
+          : []
+        : []
     // Insere os módulos de segmento depois de "Atendimento" (ordem: clínica, pet shop, resto do núcleo)
-    return [...items.slice(0, 3), ...clinical, ...petshop, ...items.slice(3)]
+    return [...items.slice(0, 3), ...clinical, ...petshop, ...compras, ...items.slice(3)]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     specialAccount,
@@ -242,6 +253,8 @@ const IndexPage: React.FC = () => {
         return <PetShopOrdersView />
       case 'petshop-promocoes':
         return <PetShopPromotionsView />
+      case 'compras':
+        return <ComprasView />
       default:
         return <DashboardView onNavigate={setView} />
     }

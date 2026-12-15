@@ -84,6 +84,9 @@ interface RetailStateContextType {
   }) => RetailApiResult
   markOrderArrived: (orderId: string) => RetailApiResult
 
+  // Entrada de estoque por recebimento de pedido de compra (Fase 3)
+  addRetailStock: (productId: string, storeId: string, quantity: number) => boolean
+
   // Promoções
   createPromotion: (data: {
     label: string
@@ -513,6 +516,32 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return { success: true, message: 'Promoção criada.' }
   }
 
+  // Entrada de estoque (recebimento de pedido de compra) numa loja
+  const addRetailStock = (productId: string, storeId: string, quantity: number): boolean => {
+    if (quantity <= 0) return false
+    setAllStock((prev) => {
+      const existing = prev.find((e) => e.productId === productId && e.storeId === storeId)
+      if (existing) {
+        return prev.map((e) =>
+          e.productId === productId && e.storeId === storeId
+            ? { ...e, quantity: e.quantity + quantity }
+            : e,
+        )
+      }
+      return [
+        ...prev,
+        {
+          id: `rstock_${productId}_${storeId}_${Date.now()}`,
+          productId,
+          storeId,
+          quantity,
+          minQuantity: 6,
+        },
+      ]
+    })
+    return true
+  }
+
   const togglePromotionActive = (promotionId: string): RetailApiResult => {
     const promo = allPromotions.find((p) => p.id === promotionId)
     if (!promo) {
@@ -548,6 +577,7 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
         receiveTransfer,
         createOrder,
         markOrderArrived,
+        addRetailStock,
         createPromotion,
         togglePromotionActive,
       }}

@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { AppStateProvider } from '@/contexts/AppStateContext'
 import { RetailStateProvider } from '@/contexts/RetailStateContext'
+import { PurchaseStateProvider } from '@/contexts/PurchaseStateContext'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 
@@ -13,16 +14,18 @@ const App = () => (
   <ThemeProvider>
     <AppStateProvider>
       <RetailStateProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner richColors position="top-right" />
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        </TooltipProvider>
+        <PurchaseStateProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner richColors position="top-right" />
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          </TooltipProvider>
+        </PurchaseStateProvider>
       </RetailStateProvider>
     </AppStateProvider>
   </ThemeProvider>
