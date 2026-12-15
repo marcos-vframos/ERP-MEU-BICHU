@@ -26,6 +26,9 @@ const slotToMinutes = (slot: string) => {
   return (h || 0) * 60 + (m || 0)
 }
 
+/** Situações que NÃO ocupam quadro na grade (não bloqueiam marcação) */
+const NON_BLOCKING_STATUS = ['cancelled', 'no_show']
+
 interface AgendaWeekGridProps {
   weekDays: string[]
   selectedDate: string
@@ -37,12 +40,26 @@ interface AgendaWeekGridProps {
   getDotColor: (service: string) => string
 }
 
+type GridCell = { kind: 'start'; span: number; apts: AppointmentRecord[] } | { kind: 'covered' }
+
+interface PlacedBlock {
+  apts: AppointmentRecord[]
+  startIdx: number
+  endIdx: number // exclusivo
+}
+
 /**
- * Grade semanal em <table> com rowSpan real: um atendimento de N horas ocupa
- * visualmente todos os slots da sua duração (o bloco nasce no slot inicial e
- * as células cobertas deixam de existir, inviabilizando novo agendamento).
- * Atendimentos paralelos convivem: cada bloco fica na coluna do seu dia e o
- * filtro por profissional separa as colunas quando necessário.
+ * Grade semanal em <table>. Regra de ocupação (Fase 1):
+ * um bloco de N horas consome os QUADROS DE HORÁRIO ABAIXO na MESMA coluna
+ * de dia — nunca os dias ao lado. O bloco nasce no slot inicial com rowSpan
+ * da sua duração; os slots cobertos deixam de existir (sem célula), então
+ * não há onde marcar naquele horário.
+ *
+ * Geometria sempre válida (sem deslocamento lateral):
+ * - início encaixado no quadro de 1h anterior mais próximo;
+ * - rowSpan limitado ao último quadro da grade;
+ * - blocos que começariam DENTRO de um bloco já posicionado são absorvidos
+ *   (mesmo slot) ou ocultados — a coluna nunca perde células.
  */
 export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
   weekDays,
@@ -54,37 +71,69 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
   getServiceColor,
   getDotColor,
 }) => {
-  // Mapa dia+slot -> blocos que INICIAM naquele slot (renderizados com rowSpan)
-  const startMap = React.useMemo(() => {
-    const map = new Map<string, AppointmentRecord[]>()
-    weekAppointments.forEach((apt) => {
-      const key = `${apt.date}|${apt.timeSlot}`
-      const list = map.get(key) ?? []
-      list.push(apt)
-      map.set(key, list)
-    })
-    return map
-  }, [weekAppointments])
+  // Mapa dia|slot -> célula da grade (início de bloco com rowSpan, ou coberta)
+  const cellMap = React.useMemo(() => {
+    const map = new Map<string, GridCell>()
 
-  // Mapa dia+slot -> blocos que apenas CUBREM o slot (continuação, sem célula)
-  const coveredMap = React.useMemo(() => {
-    const map = new Map<string, AppointmentRecord[]>()
-    weekAppointments.forEach((apt) => {
-      const start = slotToMinutes(apt.timeSlot)
-      const end = start + apt.durationMinutes
-      TIME_SLOTS.forEach((slot) => {
-        const s = slotToMinutes(slot)
-        // slot coberto: começa depois do início e termina antes do fim do bloco
-        if (s > start && s < end) {
-          const key = `${apt.date}|${slot}`
-          const list = map.get(key) ?? []
-          list.push(apt)
-          map.set(key, list)
+    weekDays.forEach((day) => {
+      const active = weekAppointments.filter(
+        (apt) => apt.date === day && !NON_BLOCKING_STATUS.includes(apt.status),
+      )
+
+      // Converte cada atendimento para intervalo de índices de slot
+      const blocks = active.map((apt) => {
+        const startMin = slotToMinutes(apt.timeSlot)
+        // Encaixa o início no quadro de 1h igual ou anterior (grade de 08:00 às 21:00)
+        let startIdx = 0
+        for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
+          if (slotToMinutes(TIME_SLOTS[i]) <= startMin) {
+            startIdx = i
+            break
+          }
+        }
+        const rawSpan = Math.max(1, Math.ceil(apt.durationMinutes / 60))
+        // Limite ao último quadro da grade (nunca estoura a tabela)
+        const endIdx = Math.min(startIdx + rawSpan, TIME_SLOTS.length)
+        return { apt, startIdx, endIdx }
+      })
+
+      // Mais longos primeiro em empate de horário (dono do rowSpan)
+      blocks.sort((a, b) => a.startIdx - b.startIdx || b.endIdx - a.endIdx)
+
+      const placed: PlacedBlock[] = []
+
+      blocks.forEach((block) => {
+        // Colisão com bloco já posicionado no MESMO slot inicial: empilha na célula
+        const sameStart = placed.find(
+          (p) => p.startIdx === block.startIdx && block.startIdx < p.endIdx,
+        )
+        if (sameStart) {
+          sameStart.apts.push(block.apt)
+          sameStart.endIdx = Math.max(sameStart.endIdx, block.endIdx)
+          return
+        }
+        // Começo DENTRO de um bloco já posicionado (horário já consumido):
+        // sem célula própria — o slot permanece ocupado pelo bloco maior.
+        const inside = placed.some((p) => block.startIdx > p.startIdx && block.startIdx < p.endIdx)
+        if (inside) return
+
+        placed.push({ apts: [block.apt], startIdx: block.startIdx, endIdx: block.endIdx })
+      })
+
+      placed.forEach((group) => {
+        map.set(`${day}|${TIME_SLOTS[group.startIdx]}`, {
+          kind: 'start',
+          span: group.endIdx - group.startIdx,
+          apts: group.apts,
+        })
+        for (let i = group.startIdx + 1; i < group.endIdx; i++) {
+          map.set(`${day}|${TIME_SLOTS[i]}`, { kind: 'covered' })
         }
       })
     })
+
     return map
-  }, [weekAppointments])
+  }, [weekDays, weekAppointments])
 
   return (
     <div className="w-full overflow-x-auto">
@@ -148,65 +197,65 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
               </th>
               {weekDays.map((day) => {
                 const key = `${day}|${slot}`
-                // Slot coberto por um bloco em andamento: sem célula (rowSpan)
-                if ((coveredMap.get(key) ?? []).length > 0) return null
+                const cell = cellMap.get(key)
 
-                const starting = startMap.get(key) ?? []
-                // Cada bloco que inicia aqui ganha uma célula; a duração vira rowSpan
-                // (múltiplos atendimentos no mesmo slot: só o primeiro estende, o
-                // restante fica empilhado na mesma célula — colunas por profissional
-                // ficam no filtro/ordenação)
-                const maxSpan = starting.reduce(
-                  (acc, apt) => Math.max(acc, Math.ceil(apt.durationMinutes / 60)),
-                  1,
-                )
+                // Quadro consumido pela duração de um bloco em andamento: sem célula
+                if (cell?.kind === 'covered') return null
+
+                if (cell?.kind === 'start') {
+                  return (
+                    <td
+                      key={key}
+                      rowSpan={cell.span}
+                      className={`relative border-l border-border/40 p-1 align-top ${
+                        day === selectedDate ? 'bg-primary/[0.04]' : ''
+                      }`}
+                    >
+                      <div className="flex flex-col gap-1 h-full">
+                        {cell.apts.map((apt) => (
+                          <button
+                            key={apt.id}
+                            type="button"
+                            className="w-full h-full text-left p-1.5 rounded-md border text-[11px] leading-tight transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-start"
+                            onClick={() => onSelectAppointment(apt.id)}
+                            aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, duração ${apt.durationMinutes} minutos, ocupa ${cell.span} quadro(s) de horário`}
+                            title={`Clique para abrir painel de atendimento deste pet • ocupa ${cell.span} quadro(s) de horário`}
+                          >
+                            <span className="flex items-center gap-1 font-bold text-foreground">
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${getDotColor(apt.service)}`}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{apt.petName}</span>
+                            </span>
+                            <span className="block truncate opacity-80">{apt.serviceLabel}</span>
+                            <span className="flex items-center gap-1 opacity-75">
+                              <span className="truncate">{apt.staffName}</span>
+                              <span className="shrink-0">• {apt.durationMinutes} min</span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  )
+                }
+
                 return (
                   <td
                     key={key}
-                    rowSpan={starting.length > 0 ? maxSpan : undefined}
                     className={`relative border-l border-border/40 p-1 align-top ${
                       day === selectedDate ? 'bg-primary/[0.04]' : ''
                     }`}
                   >
-                    {starting.length > 0 ? (
-                      <div className="flex flex-col gap-1 h-full">
-                        {starting.map((apt) => {
-                          return (
-                            <button
-                              key={apt.id}
-                              type="button"
-                              className="w-full h-full text-left p-1.5 rounded-md border text-[11px] leading-tight transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-start"
-                              onClick={() => onSelectAppointment(apt.id)}
-                              aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, duração ${apt.durationMinutes} minutos`}
-                              title="Clique para abrir painel de atendimento deste pet"
-                            >
-                              <span className="flex items-center gap-1 font-bold text-foreground">
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${getDotColor(apt.service)}`}
-                                  aria-hidden="true"
-                                />
-                                <span className="truncate">{apt.petName}</span>
-                              </span>
-                              <span className="block truncate opacity-80">{apt.serviceLabel}</span>
-                              <span className="flex items-center gap-1 opacity-75">
-                                <span className="truncate">{apt.staffName}</span>
-                                <span className="shrink-0">• {apt.durationMinutes} min</span>
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="group h-full min-h-[48px] w-full rounded-md border border-dashed border-transparent hover:border-primary/40 hover:bg-primary/5 transition-colors flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                        onClick={() => onOpenBooking(slot, day)}
-                        aria-label={`Agendamento livre em ${day.split('-').reverse().join('/')} às ${slot}`}
-                        title="Agendar neste horário"
-                      >
-                        <Plus className="w-3.5 h-3.5 text-muted-foreground/0 group-hover:text-primary transition-colors" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="group h-full min-h-[48px] w-full rounded-md border border-dashed border-transparent hover:border-primary/40 hover:bg-primary/5 transition-colors flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                      onClick={() => onOpenBooking(slot, day)}
+                      aria-label={`Agendamento livre em ${day.split('-').reverse().join('/')} às ${slot}`}
+                      title="Agendar neste horário"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-muted-foreground/0 group-hover:text-primary transition-colors" />
+                    </button>
                   </td>
                 )
               })}
