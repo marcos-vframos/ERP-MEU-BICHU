@@ -480,6 +480,14 @@ export const DEMO_TUTORS: TutorContact[] = [
   },
 ]
 
+// Fase 4 (CRM): data relativa ao mês corrente para as campanhas terem alvos
+// (aniversário do pet no mês, recompra de ração vencida)
+const crmToday = new Date()
+const isoDay = (d: Date) => d.toISOString().slice(0, 10)
+const dayThisMonth = (day: number) =>
+  isoDay(new Date(crmToday.getFullYear(), crmToday.getMonth(), day))
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
 export const DEMO_PETS: PetRecord[] = [
   {
     id: 'pet_1',
@@ -497,6 +505,11 @@ export const DEMO_PETS: PetRecord[] = [
     behaviorNotes: 'Muito dócil, adora água e secador com soprador brando',
     authorizedCompanies: ['comp_clinica', 'comp_petshop', 'comp_grooming', 'comp_daycare'],
     avatar: 'https://img.usecurling.com/p/200/200?q=golden+retriever',
+    // CRM: aniversário no mês corrente + recompra de ração vencida
+    birthDate: dayThisMonth(12),
+    usualFoodBrand: 'Royal Canin Maxi Adulto',
+    usualFoodWeightKg: 15,
+    lastPurchaseDate: daysAgo(48),
   },
   {
     id: 'pet_2',
@@ -514,6 +527,10 @@ export const DEMO_PETS: PetRecord[] = [
     behaviorNotes: 'Braquicefálico: monitorar respiração e temperatura no banho',
     authorizedCompanies: ['comp_clinica', 'comp_grooming', 'comp_boarding'],
     avatar: 'https://img.usecurling.com/p/200/200?q=french+bulldog',
+    // CRM: recompra de ração recente (não entra na campanha) e vacina prestes a vencer
+    usualFoodBrand: 'Pedigree Adulto Raças Pequenas',
+    usualFoodWeightKg: 3,
+    lastPurchaseDate: daysAgo(10),
   },
   {
     id: 'pet_3',
@@ -531,6 +548,10 @@ export const DEMO_PETS: PetRecord[] = [
     behaviorNotes: 'Ativa, vocal com outros cães grandes, muito carinhosa',
     authorizedCompanies: ['comp_petshop', 'comp_grooming', 'comp_daycare', 'comp_walking'],
     avatar: 'https://img.usecurling.com/p/200/200?q=pomeranian+dog',
+    // CRM: recompra vencida + aniversário no mês corrente
+    usualFoodBrand: 'Golden Fórmula Mini Adulto',
+    usualFoodWeightKg: 2,
+    lastPurchaseDate: daysAgo(52),
   },
   {
     id: 'pet_4',
@@ -551,13 +572,17 @@ export const DEMO_PETS: PetRecord[] = [
   },
 ]
 
+// Fase 4 (CRM): as vacinas ganham nextDueDate relativo a "hoje" para a campanha
+// "vacina vencendo" ter alvos reais — uma vencida, uma vencendo no prazo e uma em dia
+const dueInDays = (n: number) => isoDay(new Date(crmToday.getTime() + n * 86400000))
+
 export const DEMO_VACCINES: ClinicalVaccine[] = [
   {
     id: 'vac_1',
     petId: 'pet_1',
     name: 'Vacina V10 Múltipla (Vanguard HTLP 5/CV-L)',
-    appliedAt: '2024-04-10',
-    nextDueDate: '2025-04-10',
+    appliedAt: daysAgo(400),
+    nextDueDate: dueInDays(-12), // vencida
     batch: 'BR-88210-A',
     veterinarian: 'Dra. Helena Cavalcanti',
     crmv: 'CRMV-SP 18.420',
@@ -566,8 +591,8 @@ export const DEMO_VACCINES: ClinicalVaccine[] = [
     id: 'vac_2',
     petId: 'pet_1',
     name: 'Antirrábica Canina (Defensor)',
-    appliedAt: '2024-04-10',
-    nextDueDate: '2025-04-10',
+    appliedAt: daysAgo(400),
+    nextDueDate: dueInDays(30), // vencendo no prazo da campanha
     batch: 'AR-33901-Z',
     veterinarian: 'Dra. Helena Cavalcanti',
     crmv: 'CRMV-SP 18.420',
@@ -576,8 +601,8 @@ export const DEMO_VACCINES: ClinicalVaccine[] = [
     id: 'vac_3',
     petId: 'pet_2',
     name: 'Vacina V8 Múltipla',
-    appliedAt: '2024-09-15',
-    nextDueDate: '2025-09-15',
+    appliedAt: daysAgo(300),
+    nextDueDate: dueInDays(65), // em dia — fora da janela
     batch: 'V8-99214',
     veterinarian: 'Dr. Lucas Sampaio',
     crmv: 'CRMV-SP 32.890',
@@ -586,8 +611,8 @@ export const DEMO_VACCINES: ClinicalVaccine[] = [
     id: 'vac_4',
     petId: 'pet_3',
     name: 'Vacina V10 + Gripe Canina (Pneumodog)',
-    appliedAt: '2024-02-18',
-    nextDueDate: '2025-02-18',
+    appliedAt: daysAgo(320),
+    nextDueDate: dueInDays(-40), // vencida
     batch: 'PN-44012-B',
     veterinarian: 'Dr. Lucas Sampaio',
     crmv: 'CRMV-SP 32.890',
@@ -630,6 +655,7 @@ export const DEMO_EXAMS: ClinicalExam[] = [
     petId: 'pet_1',
     title: 'Dosagem de TSH e T4 Total (Perfil Tireoidiano)',
     date: '2025-05-10',
+>>>>>>>
     laboratory: 'Laboratório VetPat Jardins',
     resultsSummary: 'Coleta realizada; aguardando processamento do laboratório parceiro.',
     status: 'pendente',
