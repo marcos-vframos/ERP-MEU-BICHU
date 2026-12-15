@@ -18,6 +18,12 @@
     margin: 14mm;
   }
 
+  /* O modelo da empresa define a margem da folha via variável CSS
+     (@page não lê var() dentro do próprio bloco) */
+  @page {
+    margin: var(--doc-page-margin, 14mm);
+  }
+
   .print-document {
     color: #000 !important;
     background: #fff !important;

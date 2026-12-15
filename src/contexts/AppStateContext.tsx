@@ -21,6 +21,8 @@ import {
   TriageRecord,
   ClinicalDischarge,
   ClinicalCareStage,
+  CompanyDocumentTemplate,
+  DocumentFields,
   HospitalizationBed,
   HospitalizationStay,
   HospitalizationEvolution,
@@ -37,6 +39,7 @@ import {
   MeuBichuEventKind,
   TreatmentRecord,
   PrescriptionKind,
+  DocumentSignature,
   ExamLineAnalysis,
   MeuBichuEventContext,
 } from '@/types/petErp'
@@ -172,8 +175,14 @@ interface AppStateContextType {
     kind: ClinicalDocument['kind']
     title: string
     content: string
+    fields?: DocumentFields
   }) => boolean
+  signClinicalDocument: (documentId: string) => boolean
   shareClinicalDocument: (documentId: string, withProfileId: string) => boolean
+  /** Modelo de documento da empresa corrente (logo, cabeçalho, rodapé, margens) */
+  documentTemplate: CompanyDocumentTemplate
+  updateDocumentTemplate: (template: Partial<CompanyDocumentTemplate>) => void
+  resetDocumentTemplate: () => void
   recordAppointmentProcedures: (data: {
     appointmentId: string
     procedures: string[]
@@ -601,6 +610,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     kind: ClinicalDocument['kind']
     title: string
     content: string
+    fields?: DocumentFields
   }) => {
     if (!data.title.trim()) {
       toast.error('Informe um título para o documento.')
@@ -612,10 +622,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       appointmentId: data.appointmentId,
       authorName: currentProfile.name,
       authorRole: currentProfile.roleLabel,
+      authorLicense: currentProfile.licenseNumber,
       date: new Date().toISOString().slice(0, 10),
       kind: data.kind,
       title: data.title,
       content: data.content,
+      fields: data.fields,
       sharedWith: [],
     }
     setClinicalDocuments((prev) => [doc, ...prev])
@@ -635,6 +647,41 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toast.success(`Documento "${data.title}" anexado ao repositório do pet.`)
     return true
   }
+
+  // Assinatura digital: grava profissional + credencial + carimbo de data/hora.
+  // Documento assinado vira imutável (sem edição de conteúdo).
+  const signClinicalDocument = (documentId: string) => {
+    if (!canEditClinical) {
+      toast.error('Assinatura exige CRMV ativo.')
+      return false
+    }
+    const doc = clinicalDocuments.find((d) => d.id === documentId)
+    if (!doc) {
+      toast.error('Documento não encontrado.')
+      return false
+    }
+    if (doc.signature) {
+      toast.error('Documento já assinado — não pode ser assinado novamente.')
+      return false
+    }
+    const license = clinicalLicense ?? currentProfile.licenseNumber ?? 'CRMV não informado'
+    const signature: DocumentSignature = {
+      professionalName: currentProfile.name,
+      credential: license,
+      signedAt: new Date().toISOString(),
+    }
+    setClinicalDocuments((prev) => prev.map((d) => (d.id === documentId ? { ...d, signature } : d)))
+    toast.success(`Documento assinado digitalmente por ${currentProfile.name} (${license}).`)
+    return true
+  }
+
+  // Credencial clínica: sem CRMV ativo, o profissional só tem leitura
+  const canEditClinical = Boolean(
+    currentProfile.licenseNumber ||
+    currentProfile.profession === 'vet' ||
+    currentProfile.role === 'owner',
+  )
+  const clinicalLicense = currentProfile.licenseNumber ?? null
 
   // Compartilha um documento com um profissional de saúde (app do veterinário)
   const shareClinicalDocument = (documentId: string, withProfileId: string) => {
@@ -716,13 +763,56 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toast.success('Matriz de segmentos atualizada para esta empresa (sessão de demonstração).')
   }
 
-  // Credencial clínica: sem CRMV ativo, o profissional só tem leitura
-  const canEditClinical = Boolean(
-    currentProfile.licenseNumber ||
-    currentProfile.profession === 'vet' ||
-    currentProfile.role === 'owner',
-  )
-  const clinicalLicense = currentProfile.licenseNumber ?? null
+  // Modelo de documento por empresa (logo, cabeçalho, rodapé, margens).
+  // Persistido em localStorage por empresa (sessão demo).
+  const DOCUMENT_TEMPLATE_KEY = 'erp_document_templates_v1'
+  const [documentTemplates, setDocumentTemplates] = useState<
+    Record<string, CompanyDocumentTemplate>
+  >(() => {
+    try {
+      const stored = localStorage.getItem(DOCUMENT_TEMPLATE_KEY)
+      return stored ? (JSON.parse(stored) as Record<string, CompanyDocumentTemplate>) : {}
+    } catch {
+      return {}
+    }
+  })
+  const defaultDocumentTemplate: CompanyDocumentTemplate = {
+    headerText: currentCompany.name,
+    footerText: `${currentCompany.name} • Documento clínico veterinário`,
+    marginMm: 14,
+  }
+  const documentTemplate = documentTemplates[currentCompany.id] ?? defaultDocumentTemplate
+  const updateDocumentTemplate = (template: Partial<CompanyDocumentTemplate>) => {
+    setDocumentTemplates((prev) => {
+      const next = {
+        ...prev,
+        [currentCompany.id]: {
+          ...(prev[currentCompany.id] ?? defaultDocumentTemplate),
+          ...template,
+        },
+      }
+      try {
+        localStorage.setItem(DOCUMENT_TEMPLATE_KEY, JSON.stringify(next))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+    toast.success('Modelo de documento da empresa atualizado.')
+  }
+  const resetDocumentTemplate = () => {
+    setDocumentTemplates((prev) => {
+      const next = { ...prev }
+      delete next[currentCompany.id]
+      try {
+        localStorage.setItem(DOCUMENT_TEMPLATE_KEY, JSON.stringify(next))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+    toast.success('Modelo de documento restaurado ao padrão.')
+  }
 
   const handleSetCompany = (companyId: string) => {
     const comp = DEMO_COMPANIES.find((c) => c.id === companyId)
@@ -1807,6 +1897,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         treatments,
         clinicalDocuments,
         addClinicalDocument,
+        signClinicalDocument,
+        documentTemplate,
+        updateDocumentTemplate,
+        resetDocumentTemplate,
         shareClinicalDocument,
         recordAppointmentProcedures,
         analyzeExamResults,

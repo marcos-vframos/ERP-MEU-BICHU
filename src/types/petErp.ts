@@ -501,7 +501,55 @@ export interface MeuBichuEventContext {
 /**
  * Documento clínico anexado por um profissional (raio-x, laudo, encaminhamento).
  * Registro de metadados + texto — sem upload de arquivo binário na demo.
+ * Cada `kind` tem seus próprios campos de preenchimento (DocumentFields).
  */
+export type ClinicalDocumentKind =
+  | 'raio-x'
+  | 'laudo'
+  | 'encaminhamento'
+  | 'receita'
+  | 'exame'
+  | 'outro'
+
+/** Campos específicos por tipo de documento (formulário e impressão) */
+export interface DocumentFields {
+  // raio-x
+  bodyRegion?: string
+  projection?: string
+  findings?: string
+  conclusion?: string
+  // laudo
+  labExamRef?: string
+  methodology?: string
+  results?: string
+  interpretation?: string
+  // encaminhamento
+  targetProfessional?: string
+  reason?: string
+  caseSummary?: string
+  urgency?: 'eletiva' | 'urgente' | 'emergencia'
+  // receita (itens)
+  medicationItems?: PrescriptionItem[]
+  // exame (parâmetros "nome: valor" para o motor de análise)
+  examParameters?: string
+}
+
+/** Item prescrito dentro de um documento do tipo receita */
+export interface PrescriptionItem {
+  medication: string
+  dosage: string
+  frequency: string
+  duration: string
+  instructions: string
+}
+
+/** Assinatura digital do documento (carimbo de data/hora no momento) */
+export interface DocumentSignature {
+  professionalName: string
+  credential: string
+  signedAt: string // ISO date-time
+}
+
 export interface ClinicalDocument {
   id: string
   petId: string
@@ -509,13 +557,28 @@ export interface ClinicalDocument {
   /** Quem criou/anexou o documento */
   authorName: string
   authorRole: string
+  authorLicense?: string
   date: string // YYYY-MM-DD
-  kind: 'raio-x' | 'laudo' | 'encaminhamento' | 'receita' | 'atestado' | 'outro'
+  kind: ClinicalDocumentKind
   title: string
   /** Conteúdo textual do documento (observações, conclusão do laudo etc.) */
   content: string
+  /** Campos específicos do tipo (formulário por tipo) */
+  fields?: DocumentFields
+  /** Assinatura digital — quando presente, o documento não é mais editável */
+  signature?: DocumentSignature
   /** Profissionais de saúde com quem o documento foi compartilhado */
   sharedWith: string[]
+}
+
+/** Modelo de documento da empresa: cabeçalho, rodapé, margens e logo */
+export interface CompanyDocumentTemplate {
+  /** URL do logo (caminho local em public/ ou src/assets) */
+  logoUrl?: string
+  headerText: string
+  footerText: string
+  /** Margens da folha em mm */
+  marginMm: number
 }
 
 /** Tratamento receitado (sessões, periodicidade) — cai na área Tratamentos */

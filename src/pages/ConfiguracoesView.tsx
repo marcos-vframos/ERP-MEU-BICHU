@@ -31,10 +31,19 @@ import {
   README_FILENAME,
   SOURCE_SNAPSHOT_FILENAME,
 } from '@/lib/sourceSnapshot'
+import DocumentTemplateEditor from '@/components/settings/DocumentTemplateEditor'
 
 export const ConfiguracoesView: React.FC = () => {
-  const { currentCompany, currentUnit, currentProfile, activeSegments, toggleSegment } =
-    useAppState()
+  const {
+    currentCompany,
+    currentUnit,
+    currentProfile,
+    activeSegments,
+    toggleSegment,
+    documentTemplate,
+    updateDocumentTemplate,
+    resetDocumentTemplate,
+  } = useAppState()
   const { theme, setTheme } = useAppTheme()
   const [downloadState, setDownloadState] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
   const [downloadedName, setDownloadedName] = useState<string | null>(null)
@@ -400,6 +409,14 @@ export const ConfiguracoesView: React.FC = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Editor do modelo de documento da empresa (logo, cabeçalho, rodapé, margens) */}
+        <DocumentTemplateEditor
+          template={documentTemplate}
+          companyName={currentCompany.name}
+          onUpdate={updateDocumentTemplate}
+          onReset={resetDocumentTemplate}
+        />
 
         {/* Download do código-fonte e documentação */}
         <Card className="border shadow-sm lg:col-span-2">
