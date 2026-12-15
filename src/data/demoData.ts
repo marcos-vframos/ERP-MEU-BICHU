@@ -496,7 +496,6 @@ export const DEMO_PETS: PetRecord[] = [
     species: 'canino',
     breed: 'Golden Retriever',
     gender: 'femea',
-    birthDate: '2021-04-12',
     weightKg: 28.4,
     bcs: 5,
     microchip: '981098102938475',
@@ -655,7 +654,6 @@ export const DEMO_EXAMS: ClinicalExam[] = [
     petId: 'pet_1',
     title: 'Dosagem de TSH e T4 Total (Perfil Tireoidiano)',
     date: '2025-05-10',
->>>>>>>
     laboratory: 'Laboratório VetPat Jardins',
     resultsSummary: 'Coleta realizada; aguardando processamento do laboratório parceiro.',
     status: 'pendente',

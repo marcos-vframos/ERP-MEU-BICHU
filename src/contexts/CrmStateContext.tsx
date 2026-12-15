@@ -49,7 +49,7 @@ const buildTargets = (
       authorizedCompanies: string[]
     }[]
     tutors: { id: string; name: string; phone: string }[]
-    vaccines: { petId: string; name: string; nextDueDate: string }[]
+    vaccines: { id: string; petId: string; name: string; nextDueDate: string }[]
     appointments: {
       companyId: string
       tutorId: string

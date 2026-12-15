@@ -7,6 +7,8 @@ import { ThemeProvider } from '@/contexts/ThemeContext'
 import { AppStateProvider } from '@/contexts/AppStateContext'
 import { RetailStateProvider } from '@/contexts/RetailStateContext'
 import { PurchaseStateProvider } from '@/contexts/PurchaseStateContext'
+import { ContractStateProvider } from '@/contexts/ContractStateContext'
+import { CrmStateProvider } from '@/contexts/CrmStateContext'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 
@@ -15,16 +17,20 @@ const App = () => (
     <AppStateProvider>
       <RetailStateProvider>
         <PurchaseStateProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner richColors position="top-right" />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
+          <ContractStateProvider>
+            <CrmStateProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner richColors position="top-right" />
+                <BrowserRouter>
+                  <Routes>
+                    <Route path="/" element={<Index />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </BrowserRouter>
+              </TooltipProvider>
+            </CrmStateProvider>
+          </ContractStateProvider>
         </PurchaseStateProvider>
       </RetailStateProvider>
     </AppStateProvider>

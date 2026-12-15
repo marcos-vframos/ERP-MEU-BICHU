@@ -238,7 +238,7 @@ export const ContractStateProvider: React.FC<{ children: React.ReactNode }> = ({
       contractId,
       companyId: contract.companyId,
       petId: contract.petId,
-      petName: data?.petName ?? '',
+      petName: '',
       checkInDate,
       amount,
       notes: data?.notes,

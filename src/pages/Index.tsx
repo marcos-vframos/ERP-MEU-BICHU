@@ -28,6 +28,8 @@ import { PetShopOrdersView } from '@/pages/PetShopOrdersView'
 import { PetShopPromotionsView } from '@/pages/PetShopPromotionsView'
 import { PetShopDashboardView } from '@/pages/PetShopDashboardView'
 import { ComprasView } from '@/pages/ComprasView'
+import { ContratosView } from '@/pages/ContratosView'
+import { CrmView } from '@/pages/CrmView'
 import {
   ACCESS_HOME_VIEW,
   FINANCE_ACCOUNT,
@@ -58,6 +60,8 @@ import {
   ArrowLeftRight,
   Wallet,
   UserCog,
+  ScrollText,
+  Megaphone,
 } from 'lucide-react'
 
 const IndexPage: React.FC = () => {
@@ -110,6 +114,10 @@ const IndexPage: React.FC = () => {
   // Compras (Fase 3): gerente/proprietário da clínica e do varejo — Balcão não vê
   const comprasNavItem = { id: 'compras', label: 'Compras', icon: Truck }
 
+  // Contratos + CRM (Fase 4): gerente/proprietário com segmento clínica ou petshop
+  const contratosNavItem = { id: 'contratos', label: 'Contratos', icon: ScrollText }
+  const crmNavItem = { id: 'crm', label: 'CRM', icon: Megaphone }
+
   // --- Acesso Financeiro (login dedicado): UMA view no menu ---
   const financeiroNavItems = [
     { id: 'financeiro', label: 'Financeiro', icon: Wallet },
@@ -142,7 +150,9 @@ const IndexPage: React.FC = () => {
     // Gerente: área própria (gestão de acessos) + operação + Compras (com segmento)
     if (currentProfile.role === 'manager') {
       const compras = hasSegment('clinica') || hasSegment('petshop') ? [comprasNavItem] : []
-      return [...managerNavItems, ...compras]
+      const fase4 =
+        hasSegment('clinica') || hasSegment('petshop') ? [contratosNavItem, crmNavItem] : []
+      return [...managerNavItems, ...compras, ...fase4]
     }
     // Balcão: menu enxuto, exatamente os itens pedidos
     if (currentProfile.role === 'reception') return balcaoNavItems
@@ -172,8 +182,12 @@ const IndexPage: React.FC = () => {
       currentProfile.role === 'owner' && (hasSegment('clinica') || hasSegment('petshop'))
         ? [comprasNavItem]
         : []
+    const fase4 =
+      currentProfile.role === 'owner' && (hasSegment('clinica') || hasSegment('petshop'))
+        ? [contratosNavItem, crmNavItem]
+        : []
     // Insere os módulos de segmento depois de "Atendimento" (ordem: clínica, pet shop, resto do núcleo)
-    return [...items.slice(0, 3), ...clinical, ...petshop, ...compras, ...items.slice(3)]
+    return [...items.slice(0, 3), ...clinical, ...petshop, ...compras, ...fase4, ...items.slice(3)]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     specialAccount,
@@ -258,6 +272,10 @@ const IndexPage: React.FC = () => {
         return <PetShopPromotionsView />
       case 'compras':
         return <ComprasView />
+      case 'contratos':
+        return <ContratosView />
+      case 'crm':
+        return <CrmView />
       default:
         return <DashboardView onNavigate={setView} />
     }
