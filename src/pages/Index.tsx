@@ -30,6 +30,8 @@ import { PetShopDashboardView } from '@/pages/PetShopDashboardView'
 import { ComprasView } from '@/pages/ComprasView'
 import { ContratosView } from '@/pages/ContratosView'
 import { CrmView } from '@/pages/CrmView'
+import BiView from '@/pages/BiView'
+import RhView from '@/pages/RhView'
 import {
   ACCESS_HOME_VIEW,
   FINANCE_ACCOUNT,
@@ -62,6 +64,8 @@ import {
   UserCog,
   ScrollText,
   Megaphone,
+  BarChart3,
+  UserRoundCog,
 } from 'lucide-react'
 
 const IndexPage: React.FC = () => {
@@ -118,6 +122,11 @@ const IndexPage: React.FC = () => {
   const contratosNavItem = { id: 'contratos', label: 'Contratos', icon: ScrollText }
   const crmNavItem = { id: 'crm', label: 'CRM', icon: Megaphone }
 
+  // BI + RH (Fase 5): áreas de NÚCLEO, exclusivas de proprietário/gerente
+  const biNavItem = { id: 'bi', label: 'BI', icon: BarChart3 }
+  const rhNavItem = { id: 'rh', label: 'RH', icon: UserRoundCog }
+  const fase5OwnerItems = [biNavItem, rhNavItem]
+
   // --- Acesso Financeiro (login dedicado): UMA view no menu ---
   const financeiroNavItems = [
     { id: 'financeiro', label: 'Financeiro', icon: Wallet },
@@ -152,7 +161,7 @@ const IndexPage: React.FC = () => {
       const compras = hasSegment('clinica') || hasSegment('petshop') ? [comprasNavItem] : []
       const fase4 =
         hasSegment('clinica') || hasSegment('petshop') ? [contratosNavItem, crmNavItem] : []
-      return [...managerNavItems, ...compras, ...fase4]
+      return [...managerNavItems, ...compras, ...fase4, ...fase5OwnerItems]
     }
     // Balcão: menu enxuto, exatamente os itens pedidos
     if (currentProfile.role === 'reception') return balcaoNavItems
@@ -186,8 +195,17 @@ const IndexPage: React.FC = () => {
       currentProfile.role === 'owner' && (hasSegment('clinica') || hasSegment('petshop'))
         ? [contratosNavItem, crmNavItem]
         : []
+    const fase5 = currentProfile.role === 'owner' ? fase5OwnerItems : []
     // Insere os módulos de segmento depois de "Atendimento" (ordem: clínica, pet shop, resto do núcleo)
-    return [...items.slice(0, 3), ...clinical, ...petshop, ...compras, ...fase4, ...items.slice(3)]
+    return [
+      ...items.slice(0, 3),
+      ...clinical,
+      ...petshop,
+      ...compras,
+      ...fase4,
+      ...fase5,
+      ...items.slice(3),
+    ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     specialAccount,
@@ -276,6 +294,10 @@ const IndexPage: React.FC = () => {
         return <ContratosView />
       case 'crm':
         return <CrmView />
+      case 'bi':
+        return <BiView />
+      case 'rh':
+        return <RhView />
       default:
         return <DashboardView onNavigate={setView} />
     }
