@@ -12,12 +12,18 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { MEU_BICHU_AREAS } from '@/lib/clinicalRules'
-import type { MeuBichuArea } from '@/types/petErp'
-import { Info, Link2, Send, Smartphone } from 'lucide-react'
+import { MEU_BICHU_CONNECTOR_LABELS, MEU_BICHU_SCOPES_BY_CONNECTOR } from '@/types/petErp'
+import type { MeuBichuArea, MeuBichuConnectorType } from '@/types/petErp'
+import { Info, Link2, Send, Smartphone, Stethoscope } from 'lucide-react'
 
 const AREA_LABEL: Record<MeuBichuArea, string> = Object.fromEntries(
   MEU_BICHU_AREAS.map((a) => [a.id, a.label]),
 ) as Record<MeuBichuArea, string>
+
+const SCOPE_LABEL: Record<MeuBichuConnectorType, string> = {
+  erp_app: 'Escopo: histórico de visitas e procedimentos',
+  health_professional: 'Escopo: exames, documentos, encaminhamentos e prontuário estendido',
+}
 
 export const MeuBichuView: React.FC = () => {
   const {
@@ -31,20 +37,23 @@ export const MeuBichuView: React.FC = () => {
   } = useAppState()
   const [areaFilter, setAreaFilter] = useState<'todas' | MeuBichuArea>('todas')
   const [statusFilter, setStatusFilter] = useState<'todos' | 'pending' | 'delivered'>('todos')
+  const [connectorFilter, setConnectorFilter] = useState<MeuBichuConnectorType>('erp_app')
 
   const companyEvents = useMemo(
     () => meuBichuEvents.filter((e) => e.companyId === currentCompany.id),
     [meuBichuEvents, currentCompany.id],
   )
 
+  // Eventos visíveis ao conector selecionado: o escopo define o conteúdo de cada um
   const events = useMemo(
     () =>
       companyEvents.filter(
         (e) =>
+          e.targetConnectors.includes(connectorFilter) &&
           (areaFilter === 'todas' || e.area === areaFilter) &&
           (statusFilter === 'todos' || e.status === statusFilter),
       ),
-    [companyEvents, areaFilter, statusFilter],
+    [companyEvents, connectorFilter, areaFilter, statusFilter],
   )
 
   const pendingCount = companyEvents.filter((e) => e.status === 'pending').length

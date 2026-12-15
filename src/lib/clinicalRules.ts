@@ -10,9 +10,12 @@ import {
   ClinicalExam,
   ExamLineAnalysis,
   MeuBichuArea,
+  MeuBichuConnectorType,
   MeuBichuEvent,
   MeuBichuEventContext,
   MeuBichuEventKind,
+  MeuBichuScope,
+  MEU_BICHU_SCOPES_BY_CONNECTOR,
   ReferenceRange,
 } from '@/types/petErp'
 
@@ -230,7 +233,30 @@ export const MEU_BICHU_KIND_LABELS: Record<MeuBichuEventKind, string> = {
   peso_registrado: 'Peso registrado',
   exame_lancado: 'Exame lançado',
   lembrete_retorno: 'Lembrete de retorno',
+  procedimento_registrado: 'Procedimento registrado',
+  documento_compartilhado: 'Documento compartilhado',
+  encaminhamento_emitido: 'Encaminhamento emitido',
 }
+
+/** Escopo classificador de cada tipo de evento (define os conectores de destino) */
+export const MEU_BICHU_KIND_SCOPES: Record<MeuBichuEventKind, MeuBichuScope> = {
+  vacina_aplicada: 'procedimentos',
+  prescricao_medicamento: 'prontuario',
+  prescricao_tratamento: 'prontuario',
+  consulta_concluida: 'visitas',
+  peso_registrado: 'prontuario',
+  exame_lancado: 'exames',
+  lembrete_retorno: 'visitas',
+  procedimento_registrado: 'procedimentos',
+  documento_compartilhado: 'documentos',
+  encaminhamento_emitido: 'encaminhamentos',
+}
+
+/** Conectores que recebem um evento do escopo informado */
+export const connectorsForScope = (scope: MeuBichuScope): MeuBichuConnectorType[] =>
+  (Object.keys(MEU_BICHU_SCOPES_BY_CONNECTOR) as MeuBichuConnectorType[]).filter((c) =>
+    MEU_BICHU_SCOPES_BY_CONNECTOR[c].includes(scope),
+  )
 
 const kindArea = (kind: MeuBichuEventKind): MeuBichuArea => {
   switch (kind) {
@@ -242,10 +268,13 @@ const kindArea = (kind: MeuBichuEventKind): MeuBichuArea => {
       return 'tratamentos'
     case 'consulta_concluida':
     case 'lembrete_retorno':
+    case 'procedimento_registrado':
       return 'consultas'
     case 'peso_registrado':
       return 'peso'
     case 'exame_lancado':
+    case 'documento_compartilhado':
+    case 'encaminhamento_emitido':
       return 'exames'
   }
 }
@@ -281,6 +310,8 @@ export interface MakeMeuBichuEventInput {
   tutorId: string
   kind: MeuBichuEventKind
   summary: string
+  scope?: MeuBichuScope
+  targetConnectors?: MeuBichuConnectorType[]
 }
 
 /** Monta o evento de despacho (camada simulada — sem envio real) */
@@ -296,6 +327,9 @@ export const makeMeuBichuEvent = (input: MakeMeuBichuEventInput): MeuBichuEvent 
     kind: input.kind,
     kindLabel: MEU_BICHU_KIND_LABELS[input.kind],
     area: kindArea(input.kind),
+    scope: input.scope ?? MEU_BICHU_KIND_SCOPES[input.kind],
+    targetConnectors:
+      input.targetConnectors ?? connectorsForScope(MEU_BICHU_KIND_SCOPES[input.kind]),
     summary: input.summary,
     status: 'pending',
   }
@@ -337,5 +371,15 @@ export const buildMeuBichuSummary = (
       return `${pet}: retorno agendado para ${ctx.newDate ?? ''} ${ctx.newTime ?? ''}${
         ctx.reason ? ` (${ctx.reason})` : ''
       }.`
+    case 'procedimento_registrado':
+      return `${pet}: procedimentos registrados por ${ctx.professionalName ?? 'equipe'} — ${
+        ctx.procedures?.length ? ctx.procedures.join(', ') : (ctx.proceduresText ?? 'sem detalhes')
+      }.`
+    case 'documento_compartilhado':
+      return `${pet}: documento "${ctx.documentTitle ?? ''}" compartilhado com profissional de saúde.`
+    case 'encaminhamento_emitido':
+      return `${pet}: encaminhamento "${ctx.documentTitle ?? ''}" emitido por ${
+        ctx.professionalName ?? 'equipe'
+      } — ${ctx.documentSummary ?? 'sem detalhes'}.`
   }
 }

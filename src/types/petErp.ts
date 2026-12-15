@@ -156,6 +156,8 @@ export interface ClinicalNote {
   date: string
   title: string
   body: string
+  /** Procedimentos realizados registrados junto à nota (painel do profissional) */
+  procedures?: string[]
   category: 'anamnese' | 'exame_fisico' | 'prescricao' | 'evolucao' | 'rotina'
 }
 
@@ -405,6 +407,41 @@ export interface MeuBichuLink {
   linkedAt: string
 }
 
+/** Conector de despacho do Meu Bichu: o app do tutor ou o app de um profissional de saúde */
+export type MeuBichuConnectorType = 'erp_app' | 'health_professional'
+
+/** Rótulos dos conectores (usados na fila e no painel de vínculos) */
+export const MEU_BICHU_CONNECTOR_LABELS: Record<MeuBichuConnectorType, string> = {
+  erp_app: 'App do tutor (ERP)',
+  health_professional: 'Profissional de saúde',
+}
+
+/**
+ * Escopo de conteúdo que um conector recebe. O app do tutor (ERP) só recebe
+ * visitas/procedimentos; o profissional de saúde recebe exames, documentos,
+ * encaminhamentos e prontuário estendido.
+ */
+export type MeuBichuScope =
+  | 'visitas'
+  | 'procedimentos'
+  | 'exames'
+  | 'documentos'
+  | 'encaminhamentos'
+  | 'prontuario'
+
+/** Áreas de destino por escopo (o evento declara a área e o escopo classificador) */
+export const MEU_BICHU_SCOPES_BY_CONNECTOR: Record<MeuBichuConnectorType, MeuBichuScope[]> = {
+  erp_app: ['visitas', 'procedimentos'],
+  health_professional: [
+    'visitas',
+    'procedimentos',
+    'exames',
+    'documentos',
+    'encaminhamentos',
+    'prontuario',
+  ],
+}
+
 /** Evento despachado para uma área de destino do app do tutor */
 export interface MeuBichuEvent {
   id: string
@@ -415,6 +452,10 @@ export interface MeuBichuEvent {
   kind: MeuBichuEventKind
   kindLabel: string
   area: MeuBichuArea
+  /** Escopo classificador do evento (filtra o que cada conector recebe) */
+  scope: MeuBichuScope
+  /** Conector(es) de destino: a fila mostra o conteúdo conforme o conector */
+  targetConnectors: MeuBichuConnectorType[]
   summary: string
   status: 'pending' | 'delivered'
 }
@@ -445,6 +486,32 @@ export interface MeuBichuEventContext {
   examTitle?: string
   outOfRangeCount?: number
   outOfRangeLines?: string
+  procedures?: string[]
+  proceduresText?: string
+  professionalName?: string
+  documentTitle?: string
+  documentKind?: string
+  documentSummary?: string
+}
+
+/**
+ * Documento clínico anexado por um profissional (raio-x, laudo, encaminhamento).
+ * Registro de metadados + texto — sem upload de arquivo binário na demo.
+ */
+export interface ClinicalDocument {
+  id: string
+  petId: string
+  appointmentId?: string
+  /** Quem criou/anexou o documento */
+  authorName: string
+  authorRole: string
+  date: string // YYYY-MM-DD
+  kind: 'raio-x' | 'laudo' | 'encaminhamento' | 'receita' | 'atestado' | 'outro'
+  title: string
+  /** Conteúdo textual do documento (observações, conclusão do laudo etc.) */
+  content: string
+  /** Profissionais de saúde com quem o documento foi compartilhado */
+  sharedWith: string[]
 }
 
 /** Tratamento receitado (sessões, periodicidade) — cai na área Tratamentos */

@@ -8,6 +8,7 @@ import {
   TutorContact,
   PetRecord,
   ClinicalVaccine,
+  ClinicalDocument,
   ClinicalExam,
   ClinicalNote,
   CatalogProduct,
@@ -27,6 +28,7 @@ import {
   StockItem,
   StockItemKind,
   TeamMemberStatusMap,
+  MeuBichuConnectorType,
   MeuBichuLink,
   MeuBichuLinkStatus,
   MeuBichuArea,
@@ -43,14 +45,19 @@ import {
   formatExamAnalysis,
   buildMeuBichuSummary,
   makeMeuBichuEvent,
+  MEU_BICHU_SCOPES_BY_CONNECTOR,
+  MEU_BICHU_CONNECTOR_LABELS,
+  MEU_BICHU_KIND_SCOPES,
   computeNextSessionDate,
 } from '@/lib/clinicalRules'
+import type { MeuBichuScope } from '@/types/petErp'
 import {
   DEMO_STOCK_ITEMS,
   DEMO_TEAM_STATUS,
   DEMO_MEU_BICHU_LINKS,
   DEMO_MEU_BICHU_EVENTS,
   DEMO_TREATMENTS,
+  DEMO_CLINICAL_DOCUMENTS,
 } from '@/data/clinicExtras'
 import {
   DEMO_COMPANIES,
@@ -132,6 +139,9 @@ interface AppStateContextType {
   ) => void
   markMeuBichuDelivered: (eventId: string) => void
   setMeuBichuLinkStatus: (linkId: string, status: MeuBichuLinkStatus) => void
+  /** Conector de destino escolhido para o próximo despacho (fila por escopo) */
+  meuBichuTargetConnector: MeuBichuConnectorType
+  setMeuBichuTargetConnector: (connector: MeuBichuConnectorType) => void
 
   // Tratamentos receitados (prontuário → área Tratamentos)
   treatments: TreatmentRecord[]
@@ -139,6 +149,22 @@ interface AppStateContextType {
   // Credencial clínica do profissional logado
   canEditClinical: boolean
   clinicalLicense: string | null
+
+  // Painel do profissional: documentos clínicos e registro por atendimento
+  clinicalDocuments: ClinicalDocument[]
+  addClinicalDocument: (data: {
+    petId: string
+    appointmentId?: string
+    kind: ClinicalDocument['kind']
+    title: string
+    content: string
+  }) => boolean
+  shareClinicalDocument: (documentId: string, withProfileId: string) => boolean
+  recordAppointmentProcedures: (data: {
+    appointmentId: string
+    procedures: string[]
+    evolution: string
+  }) => boolean
 
   // Pet focado no prontuário clínico (navegação de outras telas)
   focusedPetId: string | null
@@ -339,8 +365,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [meuBichuLinks, setMeuBichuLinks] = useState<MeuBichuLink[]>(DEMO_MEU_BICHU_LINKS)
   const [meuBichuEvents, setMeuBichuEvents] = useState<MeuBichuEvent[]>(DEMO_MEU_BICHU_EVENTS)
   const [treatments, setTreatments] = useState<TreatmentRecord[]>(DEMO_TREATMENTS)
+  // Documentos clínicos do painel do profissional (raio-x, laudo, encaminhamento…)
+  const [clinicalDocuments, setClinicalDocuments] =
+    useState<ClinicalDocument[]>(DEMO_CLINICAL_DOCUMENTS)
+  // Conector de destino escolhido no painel Meu Bichu (fila classificada por escopo)
+  const [meuBichuTargetConnector, setMeuBichuTargetConnector] =
+    useState<MeuBichuConnectorType>('erp_app')
 
   const petById = (petId: string) => pets.find((p) => p.id === petId)
+
+  // Escopo classificador do evento (define quais conectores o recebem)
+  const kindScope = (kind: MeuBichuEventKind): MeuBichuScope => MEU_BICHU_KIND_SCOPES[kind]
+  // Conectores de destino conforme o escopo do evento
+  const connectorsForScope = (scope: MeuBichuScope): MeuBichuConnectorType[] =>
+    (Object.keys(MEU_BICHU_SCOPES_BY_CONNECTOR) as MeuBichuConnectorType[]).filter((c) =>
+      MEU_BICHU_SCOPES_BY_CONNECTOR[c].includes(scope),
+    )
 
   // Baixa de saldo do estoque (manual ou por aplicação/prescrição)
   const consumeStock = (stockItemId: string, quantity: number) => {
@@ -416,8 +456,135 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // (o evento carrega apenas ids + resumo legível)
       kind,
       summary: buildMeuBichuSummary(kind, pet.name, tutor?.name ?? '', context),
+      scope: kindScope(kind),
+      targetConnectors: connectorsForScope(kindScope(kind)),
     })
     setMeuBichuEvents((prev) => [event, ...prev])
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Painel do profissional: procedimentos e documentos por atendimento */
+  /* ---------------------------------------------------------------- */
+
+  // Registra procedimentos realizados no atendimento + evolução textual
+  const recordAppointmentProcedures = (data: {
+    appointmentId: string
+    procedures: string[]
+    evolution: string
+  }) => {
+    const apt = appointments.find((a) => a.id === data.appointmentId)
+    if (!apt) {
+      toast.error('Atendimento não encontrado para registrar procedimentos.')
+      return false
+    }
+
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === data.appointmentId
+          ? {
+              ...a,
+              historyLog: [
+                ...(a.historyLog || []),
+                `${new Date().toISOString().slice(0, 16).replace('T', ' ')} - Procedimentos registrados por ${currentProfile.name}: ${data.procedures.join(', ')}`,
+              ],
+            }
+          : a,
+      ),
+    )
+
+    // A nota cai no prontuário por pet (com vínculo ao atendimento)
+    setClinicalNotes((prev) => [
+      {
+        id: `note_${Date.now()}`,
+        petId: apt.petId,
+        appointmentId: apt.id,
+        authorName: currentProfile.name,
+        authorRole: currentProfile.roleLabel,
+        authorLicense: currentProfile.licenseNumber,
+        date: new Date().toISOString().slice(0, 10),
+        title: `Procedimentos do atendimento — ${apt.serviceLabel}`,
+        body: data.evolution || 'Sem evolução textual.',
+        procedures: data.procedures,
+        category: data.procedures.some((p) => p.toLowerCase().includes('consulta'))
+          ? 'evolucao'
+          : 'rotina',
+      } satisfies ClinicalNote,
+      ...prev,
+    ])
+
+    // Escopo "procedimentos" no canal Meu Bichu (visível também ao profissional de saúde)
+    if (data.procedures.length > 0) {
+      dispatchMeuBichuEvent('procedimento_registrado', apt.petId, {
+        companyName: currentCompany.name,
+        petName: apt.petName,
+        procedures: data.procedures,
+        professionalName: currentProfile.name,
+        evolution: data.evolution,
+      })
+    }
+
+    toast.success('Procedimentos registrados no painel do profissional e no prontuário.')
+    return true
+  }
+
+  // Cria/anexa documento clínico (raio-x, laudo, encaminhamento…) por pet
+  const addClinicalDocument = (data: {
+    petId: string
+    appointmentId?: string
+    kind: ClinicalDocument['kind']
+    title: string
+    content: string
+  }) => {
+    if (!data.title.trim()) {
+      toast.error('Informe um título para o documento.')
+      return false
+    }
+    const doc: ClinicalDocument = {
+      id: `doc_${Date.now()}`,
+      petId: data.petId,
+      appointmentId: data.appointmentId,
+      authorName: currentProfile.name,
+      authorRole: currentProfile.roleLabel,
+      date: new Date().toISOString().slice(0, 10),
+      kind: data.kind,
+      title: data.title,
+      content: data.content,
+      sharedWith: [],
+    }
+    setClinicalDocuments((prev) => [doc, ...prev])
+
+    // Encaminhamentos viram evento com escopo próprio no canal Meu Bichu
+    if (data.kind === 'encaminhamento') {
+      dispatchMeuBichuEvent('encaminhamento_emitido', data.petId, {
+        companyName: currentCompany.name,
+        petName: pets.find((p) => p.id === data.petId)?.name,
+        documentTitle: data.title,
+        documentKind: 'encaminhamento',
+        documentSummary: data.content,
+        professionalName: currentProfile.name,
+      })
+    }
+
+    toast.success(`Documento "${data.title}" anexado ao repositório do pet.`)
+    return true
+  }
+
+  // Compartilha um documento com um profissional de saúde (app do veterinário)
+  const shareClinicalDocument = (documentId: string, withProfileId: string) => {
+    const target = DEMO_PROFILES.find((p) => p.id === withProfileId)
+    if (!target) {
+      toast.error('Profissional de destino não encontrado.')
+      return false
+    }
+    setClinicalDocuments((prev) =>
+      prev.map((d) =>
+        d.id === documentId && !d.sharedWith.includes(target.name)
+          ? { ...d, sharedWith: [...d.sharedWith, target.name] }
+          : d,
+      ),
+    )
+    toast.success(`Documento compartilhado com ${target.name}.`)
+    return true
   }
 
   const markMeuBichuDelivered = (eventId: string) => {
@@ -549,16 +716,24 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return cached
     }
 
-    // 2. Checagem de conflito (dupla reserva no mesmo profissional/horário e unidade)
-    const hasConflict = appointments.some(
-      (a) =>
-        a.companyId === currentCompany.id &&
-        a.unitId === data.unitId &&
-        a.date === data.date &&
-        a.timeSlot === data.timeSlot &&
-        a.staffId === data.staffId &&
-        !['cancelled', 'no_show'].includes(a.status),
-    )
+    // 2. Checagem de conflito (sobreposição de duração com outro atendimento do mesmo profissional)
+    const slotToMinutes = (slot: string) => {
+      const [h, m] = slot.split(':').map(Number)
+      return (h || 0) * 60 + (m || 0)
+    }
+    const startMin = slotToMinutes(data.timeSlot)
+    const endMin = startMin + data.durationMinutes
+    const hasConflict = appointments.some((a) => {
+      if (a.companyId !== currentCompany.id) return false
+      if (a.unitId !== data.unitId) return false
+      if (a.date !== data.date) return false
+      if (a.staffId !== data.staffId) return false
+      if (['cancelled', 'no_show'].includes(a.status)) return false
+      const aStart = slotToMinutes(a.timeSlot)
+      const aEnd = aStart + a.durationMinutes
+      // sobreposição real de intervalos [aStart, aEnd) x [startMin, endMin)
+      return aStart < endMin && startMin < aEnd
+    })
 
     if (hasConflict) {
       const failRes = {
@@ -1369,7 +1544,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         dispatchMeuBichuEvent,
         markMeuBichuDelivered,
         setMeuBichuLinkStatus,
+        meuBichuTargetConnector,
+        setMeuBichuTargetConnector,
         treatments,
+        clinicalDocuments,
+        addClinicalDocument,
+        shareClinicalDocument,
+        recordAppointmentProcedures,
         analyzeExamResults,
         canEditClinical,
         clinicalLicense,

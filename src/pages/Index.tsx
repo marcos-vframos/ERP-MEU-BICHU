@@ -16,6 +16,7 @@ import { ConfiguracoesView } from '@/pages/ConfiguracoesView'
 import { EstoqueView } from '@/pages/EstoqueView'
 import { EquipeView } from '@/pages/EquipeView'
 import { MeuBichuView } from '@/pages/MeuBichuView'
+import { ProfessionalPanelView } from '@/pages/ProfessionalPanelView'
 import { PetShopPdvView } from '@/pages/PetShopPdvView'
 import { PetShopCatalogView } from '@/pages/PetShopCatalogView'
 import { PetShopTransfersView } from '@/pages/PetShopTransfersView'
@@ -39,6 +40,7 @@ import {
   Stethoscope,
   Users,
   UsersRound,
+  NotebookPen,
   ArrowLeftRight,
   ClipboardList as ClipboardListIcon,
 } from 'lucide-react'
@@ -63,6 +65,7 @@ const IndexPage: React.FC = () => {
   // --- Módulos do segmento Clínica Veterinária (aparecem só com o segmento ativo) ---
   const clinicalNavItems = [
     { id: 'atendimento-clinico', label: 'Atendimento Clínico', icon: HeartPulse },
+    { id: 'painel-profissional', label: 'Painel do Profissional', icon: NotebookPen },
     { id: 'prontuario-clinico', label: 'Prontuário Clínico', icon: Stethoscope },
     { id: 'internacao', label: 'Internação', icon: BedDouble },
     { id: 'estoque', label: 'Estoque', icon: Boxes },
@@ -119,6 +122,8 @@ const IndexPage: React.FC = () => {
         return <AtendimentoView />
       case 'atendimento-clinico':
         return <AtendimentoClinicoView />
+      case 'painel-profissional':
+        return <ProfessionalPanelView />
       case 'prontuario-clinico':
         return <ProntuarioClinicoView />
       case 'internacao':

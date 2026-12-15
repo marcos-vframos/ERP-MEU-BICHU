@@ -1,4 +1,10 @@
-import { StockItem, MeuBichuLink, MeuBichuEvent, TreatmentRecord } from '@/types/petErp'
+import {
+  StockItem,
+  MeuBichuLink,
+  MeuBichuEvent,
+  TreatmentRecord,
+  ClinicalDocument,
+} from '@/types/petErp'
 
 /* ------------------------------------------------------------------ */
 /* Estoque do hospital (módulo clínica)                                */
@@ -227,6 +233,51 @@ export const DEMO_MEU_BICHU_EVENTS: MeuBichuEvent[] = [
 /* ------------------------------------------------------------------ */
 /* Tratamentos receitados (prontuário → área Tratamentos)              */
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* Documentos clínicos (painel do profissional — repositório por pet)  */
+/* ------------------------------------------------------------------ */
+
+export const DEMO_CLINICAL_DOCUMENTS: ClinicalDocument[] = [
+  {
+    id: 'doc_1',
+    petId: 'pet_2',
+    appointmentId: 'apt_102',
+    authorName: 'Dr. Lucas Sampaio',
+    authorRole: 'Médico Veterinário Clínico',
+    date: '2025-05-10',
+    kind: 'raio-x',
+    title: 'Radiografia torácica — Thor',
+    content:
+      'Projeção latero-lateral do tórax: campos pulmonares transparentes, silhouette cardíaca dentro dos limites de normalidade. Sem evidência de corpos estranhos.',
+    sharedWith: [],
+  },
+  {
+    id: 'doc_2',
+    petId: 'pet_1',
+    appointmentId: 'apt_101',
+    authorName: 'Dra. Helena Cavalcanti',
+    authorRole: 'Proprietária Geral',
+    date: '2025-05-10',
+    kind: 'laudo',
+    title: 'Laudo citológico — Pipoca',
+    content:
+      'Citologia de massa cutânea em região lombar: proliferação benigna de células adiposas (lipoma). Reavaliação em 6 meses.',
+    sharedWith: ['Dr. Lucas Sampaio'],
+  },
+  {
+    id: 'doc_3',
+    petId: 'pet_2',
+    authorName: 'Dr. Lucas Sampaio',
+    authorRole: 'Médico Veterinário Clínico',
+    date: '2025-05-10',
+    kind: 'encaminhamento',
+    title: 'Encaminhamento a dermatologista — Thor',
+    content:
+      'Encaminhamento à Dra. Camila Ferraz (dermatologista veterinária, CRMV-SP 27.114) para avaliação de dermatite recurrente no pavilhão auricular.',
+    sharedWith: [],
+  },
+]
 
 export const DEMO_TREATMENTS: TreatmentRecord[] = [
   {
