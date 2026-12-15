@@ -63,6 +63,7 @@ export const ProfessionalPanelView: React.FC = () => {
   // ---- formulário de procedimentos ----
   const [procAppointmentId, setProcAppointmentId] = useState<string>('')
   const [procText, setProcText] = useState('')
+  const [procEvolution, setProcEvolution] = useState('')
 
   const selectedPet = pets.find((p) => p.id === selectedPetId)
   const tutorOfPet = tutors.find((t) => t.id === selectedPet?.tutorId)
@@ -105,10 +106,12 @@ export const ProfessionalPanelView: React.FC = () => {
     const ok = recordAppointmentProcedures({
       appointmentId: procAppointmentId,
       procedures,
+      evolution: procEvolution.trim(),
     })
     if (ok) {
       setProcDialogOpen(false)
       setProcText('')
+      setProcEvolution('')
     }
   }
 
@@ -279,9 +282,9 @@ export const ProfessionalPanelView: React.FC = () => {
                         {a.staffName} • {a.durationMinutes} min
                         {a.notes ? ` • ${a.notes}` : ''}
                       </p>
-                      {a.procedures.length > 0 && (
+                      {(a.historyLog ?? []).length > 0 && (
                         <p className="text-[11px] text-foreground">
-                          <strong>Procedimentos:</strong> {a.procedures.join(', ')}
+                          <strong>Histórico:</strong> {(a.historyLog ?? []).join(' | ')}
                         </p>
                       )}
                     </div>
@@ -294,7 +297,7 @@ export const ProfessionalPanelView: React.FC = () => {
                     <div key={n.id} className="rounded-md border p-2 space-y-1">
                       <p className="text-xs font-semibold">{n.title}</p>
                       <p className="text-[11px] text-muted-foreground whitespace-pre-wrap">
-                        {n.content}
+                        {n.body}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
                         {n.date} • {n.authorName}
@@ -307,7 +310,7 @@ export const ProfessionalPanelView: React.FC = () => {
                 <RecordSection title={`Vacinas (${petVaccines.length})`}>
                   {petVaccines.map((v) => (
                     <p key={v.id} className="text-[11px]">
-                      {v.date} • {v.vaccineName} (reforço: {v.nextDueDate})
+                      {v.appliedAt} • {v.name} (reforço: {v.nextDueDate})
                     </p>
                   ))}
                 </RecordSection>
@@ -316,7 +319,7 @@ export const ProfessionalPanelView: React.FC = () => {
                 <RecordSection title={`Exames (${petExams.length})`}>
                   {petExams.map((ex) => (
                     <p key={ex.id} className="text-[11px]">
-                      {ex.date} • {ex.examName} — {ex.results}
+                      {ex.date} • {ex.title} — {ex.resultsSummary}
                     </p>
                   ))}
                 </RecordSection>
@@ -374,6 +377,18 @@ export const ProfessionalPanelView: React.FC = () => {
                 placeholder={'Ex.:\nLimpeza dentária\nAplicação de vacina V10'}
                 className="text-xs min-h-[90px]"
                 required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="proc-evolution" className="text-xs font-semibold">
+                Evolução clínica
+              </Label>
+              <Textarea
+                id="proc-evolution"
+                value={procEvolution}
+                onChange={(e) => setProcEvolution(e.target.value)}
+                placeholder="Ex.: Paciente aceitou bem o procedimento; alta no mesmo dia."
+                className="text-xs min-h-[60px]"
               />
             </div>
             <DialogFooter>

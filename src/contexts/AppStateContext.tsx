@@ -29,6 +29,7 @@ import {
   StockItemKind,
   TeamMemberStatusMap,
   MeuBichuConnectorType,
+  MEU_BICHU_SCOPES_BY_CONNECTOR,
   MeuBichuLink,
   MeuBichuLinkStatus,
   MeuBichuArea,
@@ -45,8 +46,6 @@ import {
   formatExamAnalysis,
   buildMeuBichuSummary,
   makeMeuBichuEvent,
-  MEU_BICHU_SCOPES_BY_CONNECTOR,
-  MEU_BICHU_CONNECTOR_LABELS,
   MEU_BICHU_KIND_SCOPES,
   computeNextSessionDate,
 } from '@/lib/clinicalRules'

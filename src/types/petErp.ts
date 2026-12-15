@@ -395,6 +395,9 @@ export type MeuBichuEventKind =
   | 'peso_registrado'
   | 'exame_lancado'
   | 'lembrete_retorno'
+  | 'procedimento_registrado'
+  | 'documento_compartilhado'
+  | 'encaminhamento_emitido'
 
 export type MeuBichuLinkStatus = 'vinculado' | 'pendente'
 
@@ -488,6 +491,7 @@ export interface MeuBichuEventContext {
   outOfRangeLines?: string
   procedures?: string[]
   proceduresText?: string
+  evolution?: string
   professionalName?: string
   documentTitle?: string
   documentKind?: string

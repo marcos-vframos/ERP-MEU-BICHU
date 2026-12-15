@@ -374,7 +374,7 @@ export const buildMeuBichuSummary = (
     case 'procedimento_registrado':
       return `${pet}: procedimentos registrados por ${ctx.professionalName ?? 'equipe'} — ${
         ctx.procedures?.length ? ctx.procedures.join(', ') : (ctx.proceduresText ?? 'sem detalhes')
-      }.`
+      }${ctx.evolution ? `. Evolução: ${ctx.evolution}` : ''}.`
     case 'documento_compartilhado':
       return `${pet}: documento "${ctx.documentTitle ?? ''}" compartilhado com profissional de saúde.`
     case 'encaminhamento_emitido':

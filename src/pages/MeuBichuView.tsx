@@ -25,6 +25,22 @@ const SCOPE_LABEL: Record<MeuBichuConnectorType, string> = {
   health_professional: 'Escopo: exames, documentos, encaminhamentos e prontuário estendido',
 }
 
+const SCOPE_BADGE_LABEL: Record<string, string> = {
+  visitas: 'Visitas',
+  procedimentos: 'Procedimentos',
+  exames: 'Exames',
+  documentos: 'Documentos',
+  encaminhamentos: 'Encaminhamentos',
+  prontuario: 'Prontuário',
+}
+
+const CONNECTOR_ICON: Record<MeuBichuConnectorType, React.ReactNode> = {
+  erp_app: <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />,
+  health_professional: <Stethoscope className="w-3.5 h-3.5" aria-hidden="true" />,
+}
+
+const CONNECTORS: MeuBichuConnectorType[] = ['erp_app', 'health_professional']
+
 export const MeuBichuView: React.FC = () => {
   const {
     meuBichuEvents,
@@ -56,7 +72,11 @@ export const MeuBichuView: React.FC = () => {
     [companyEvents, connectorFilter, areaFilter, statusFilter],
   )
 
-  const pendingCount = companyEvents.filter((e) => e.status === 'pending').length
+  // Pendentes do conector ativo (o que aquele app ainda não viu)
+  const pendingCount = companyEvents.filter(
+    (e) => e.status === 'pending' && e.targetConnectors.includes(connectorFilter),
+  ).length
+
   const petName = (petId: string) => pets.find((p) => p.id === petId)?.name ?? 'Pet removido'
   const tutorName = (tutorId: string) => tutors.find((t) => t.id === tutorId)?.name ?? '—'
 
@@ -78,7 +98,7 @@ export const MeuBichuView: React.FC = () => {
             Integração Meu Bichu
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Fila de eventos despachados ao app do tutor — {currentCompany.name}.
+            Fila de eventos despachados aos apps conectados — {currentCompany.name}.
           </p>
         </div>
         <Badge
@@ -146,6 +166,24 @@ export const MeuBichuView: React.FC = () => {
       </Card>
 
       <div className="flex flex-col sm:flex-row gap-3">
+        <Select
+          value={connectorFilter}
+          onValueChange={(v) => setConnectorFilter(v as MeuBichuConnectorType)}
+        >
+          <SelectTrigger className="text-xs h-9 sm:w-72" aria-label="Selecionar conector">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CONNECTORS.map((c) => (
+              <SelectItem key={c} value={c} className="text-xs">
+                <span className="flex items-center gap-2">
+                  {CONNECTOR_ICON[c]}
+                  {MEU_BICHU_CONNECTOR_LABELS[c]}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={areaFilter} onValueChange={(v) => setAreaFilter(v as typeof areaFilter)}>
           <SelectTrigger className="text-xs h-9 sm:w-56" aria-label="Filtrar por área do app">
             <SelectValue />
@@ -174,11 +212,31 @@ export const MeuBichuView: React.FC = () => {
         </Select>
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge variant="outline" className="text-[10px] gap-1.5 border-primary/50 text-primary">
+          {CONNECTOR_ICON[connectorFilter]}
+          {MEU_BICHU_CONNECTOR_LABELS[connectorFilter]}
+        </Badge>
+        <Badge variant="outline" className="text-[10px] border-border text-muted-foreground">
+          {SCOPE_LABEL[connectorFilter]}
+        </Badge>
+        <span className="text-[10px] text-muted-foreground">
+          Recebe:{' '}
+          {MEU_BICHU_SCOPES_BY_CONNECTOR[connectorFilter]
+            .map((s) => SCOPE_BADGE_LABEL[s])
+            .join(' · ')}
+        </span>
+      </div>
+
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="text-sm font-semibold">
             Eventos despachados ({events.length})
           </CardTitle>
+          <CardDescription className="text-xs">
+            Fila de {MEU_BICHU_CONNECTOR_LABELS[connectorFilter]} — os escopos fora da lista deste
+            conector não aparecem.
+          </CardDescription>
         </CardHeader>
         <CardContent className="p-0 divide-y divide-border/40 text-xs">
           {events.length === 0 && (
@@ -196,12 +254,31 @@ export const MeuBichuView: React.FC = () => {
                   <Badge variant="outline" className="text-[10px] border-primary/50 text-primary">
                     {AREA_LABEL[e.area]}
                   </Badge>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] border-violet-500/50 text-violet-400"
+                  >
+                    {SCOPE_BADGE_LABEL[e.scope] ?? e.scope}
+                  </Badge>
                   <span className="font-medium text-foreground">{e.kindLabel}</span>
                   <span className="text-[10px] text-muted-foreground">{e.date}</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
                   {e.summary} — tutor: {tutorName(e.tutorId)}
                 </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] text-muted-foreground">Enviado a:</span>
+                  {e.targetConnectors.map((c) => (
+                    <Badge
+                      key={c}
+                      variant="outline"
+                      className="text-[10px] gap-1 border-border text-muted-foreground"
+                    >
+                      {CONNECTOR_ICON[c]}
+                      {MEU_BICHU_CONNECTOR_LABELS[c]}
+                    </Badge>
+                  ))}
+                </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Badge
@@ -234,7 +311,8 @@ export const MeuBichuView: React.FC = () => {
 
       <p className="text-[10px] text-muted-foreground">
         Eventos gerados automaticamente por vacinas, prescrições (medicamento e tratamento),
-        consultas, peso, exames e lembretes — chegam na área correspondente do app Meu Bichu.
+        consultas, peso, exames, procedimentos e documentos — chegam na área correspondente do app
+        Meu Bichu, conforme o escopo de cada conector.
       </p>
     </div>
   )
