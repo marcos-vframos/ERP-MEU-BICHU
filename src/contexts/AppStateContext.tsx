@@ -79,12 +79,15 @@ import {
   DEMO_EVOLUTIONS,
 } from '@/data/demoData'
 import { toast } from 'sonner'
+import { ALL_ACCESS_ACCOUNTS, buildGeneratedAccess, type AccessAccount } from '@/lib/accessControl'
 
 interface AppStateContextType {
   // Autenticação e Perfis
   currentProfile: DemoProfile
   setProfile: (profileId: string) => void
   demoProfiles: DemoProfile[]
+  /** Perfis fixos + acessos gerados pelo gerente (para o seletor de login) */
+  allProfiles: DemoProfile[]
 
   // Empresa e Unidade ativas
   currentCompany: BusinessCompany
@@ -261,6 +264,17 @@ interface AppStateContextType {
     hydration: boolean
     medicationsGiven: boolean
   }) => boolean
+
+  // Gestão de acessos (Fase 1): estado de liberação/revogação em memória
+  accessGrants: Record<string, boolean>
+  grantAccess: (profileId: string) => void
+  revokeAccess: (profileId: string) => void
+  /** Gera novo acesso (perfil provisório + credencial) — usado pela área do Gerente */
+  generateAccess: (role: string, name: string) => { username: string; password: string } | null
+  /** Contas de acesso geradas em memória (disponíveis para login) */
+  generatedAccounts: AccessAccount[]
+  /** Valida credencial contra acessos fixos + gerados */
+  loginWithCredentials: (username: string, password: string) => AccessAccount | null
 
   // Ações da Agenda e Atendimentos
   createAppointment: (data: {
@@ -677,8 +691,45 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }
 
+  // Gestão de acessos (Fase 1): liberação/revogação/geração em memória
+  const [accessGrants, setAccessGrants] = useState<Record<string, boolean>>({
+    prof_reception: true,
+    prof_vet: true,
+    prof_bather: true,
+    prof_groomer: true,
+    fin_marcos: true,
+  })
+  const [generatedProfiles, setGeneratedProfiles] = useState<DemoProfile[]>([])
+  const [generatedAccounts, setGeneratedAccounts] = useState<AccessAccount[]>([])
+
+  const grantAccess = (profileId: string) => {
+    setAccessGrants((prev) => ({ ...prev, [profileId]: true }))
+  }
+
+  const revokeAccess = (profileId: string) => {
+    setAccessGrants((prev) => ({ ...prev, [profileId]: false }))
+  }
+
+  const generateAccess = (role: string, name: string) => {
+    if (!name.trim()) return null
+    const access = buildGeneratedAccess(role, name.trim(), currentCompany.id, currentUnit.id)
+    setGeneratedProfiles((prev) => [...prev, access.profile])
+    setGeneratedAccounts((prev) => [...prev, access.account])
+    setAccessGrants((prev) => ({ ...prev, [access.profile.id]: true }))
+    return { username: access.account.username, password: access.account.password }
+  }
+
+  const loginWithCredentials = (username: string, password: string): AccessAccount | null => {
+    const all = [...ALL_ACCESS_ACCOUNTS, ...generatedAccounts]
+    const u = username.trim().toLowerCase()
+    const found = all.find((a) => a.username.toLowerCase() === u && a.password === password)
+    // Acesso revogado pelo gerente/admin não entra
+    if (!found || accessGrants[found.profileId] === false) return null
+    return found
+  }
+
   const handleSetProfile = (profileId: string) => {
-    const prof = DEMO_PROFILES.find((p) => p.id === profileId)
+    const prof = [...DEMO_PROFILES, ...generatedProfiles].find((p) => p.id === profileId)
     if (prof) {
       setCurrentProfile(prof)
       // Ajusta empresa correspondente ao perfil se compatível
@@ -1574,6 +1625,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         registerTutorAndPet,
         addClinicalNote,
         addVaccine,
+        accessGrants,
+        grantAccess,
+        revokeAccess,
+        generateAccess,
+        generatedAccounts,
+        loginWithCredentials,
+        allProfiles: [...DEMO_PROFILES, ...generatedProfiles],
       }}
     >
       {children}

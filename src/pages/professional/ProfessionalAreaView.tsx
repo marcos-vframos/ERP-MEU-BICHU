@@ -53,19 +53,19 @@ export const ProfessionalAreaView: React.FC = () => {
   )
 
   const myPrescriptions = useMemo(
-    () =>
-      prescriptions.filter((p) => p.authorName === currentProfile.name).slice(0, 8),
+    () => prescriptions.filter((p) => p.authorName === currentProfile.name).slice(0, 8),
     [prescriptions, currentProfile.name],
   )
 
   // Outros profissionais de saúde cadastrados no estabelecimento
   const colleagues = useMemo(
-    () => [
-      { id: 'prof_owner', name: 'Dra. Helena Cavalcanti', license: 'CRMV-SP 18.420' },
-      ...clinicalDocuments
-        .filter((d) => d.authorName !== currentProfile.name)
-        .map((d) => ({ id: d.authorName, name: d.authorName, license: d.authorRole })),
-    ].filter((c, i, arr) => arr.findIndex((x) => x.id === c.id) === i),
+    () =>
+      [
+        { id: 'prof_owner', name: 'Dra. Helena Cavalcanti', license: 'CRMV-SP 18.420' },
+        ...clinicalDocuments
+          .filter((d) => d.authorName !== currentProfile.name)
+          .map((d) => ({ id: d.authorName, name: d.authorName, license: d.authorRole })),
+      ].filter((c, i, arr) => arr.findIndex((x) => x.id === c.id) === i),
     [clinicalDocuments, currentProfile.name],
   )
 
@@ -138,7 +138,8 @@ export const ProfessionalAreaView: React.FC = () => {
 
   const patients = pets.filter((p) =>
     appointments.some(
-      (a) => a.petId === p.id && a.companyId === currentCompany.id && a.staffId === currentProfile.id,
+      (a) =>
+        a.petId === p.id && a.companyId === currentCompany.id && a.staffId === currentProfile.id,
     ),
   )
 
@@ -387,8 +388,8 @@ export const ProfessionalAreaView: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0 divide-y divide-border/40 text-xs">
-              {clinicalDocuments.filter((d) => d.sharedWith.includes(currentProfile.name)).length ===
-                0 && (
+              {clinicalDocuments.filter((d) => d.sharedWith.includes(currentProfile.name))
+                .length === 0 && (
                 <p className="p-6 text-center text-muted-foreground">
                   Nenhum documento compartilhado com você ainda.
                 </p>
@@ -413,7 +414,8 @@ export const ProfessionalAreaView: React.FC = () => {
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-primary" /> Marcações do balcão ({myAppointments.length})
+            <Smartphone className="w-4 h-4 text-primary" /> Marcações do balcão (
+            {myAppointments.length})
           </CardTitle>
           <CardDescription className="text-xs">
             Consultas e procedimentos solicitados pela recepção para você.

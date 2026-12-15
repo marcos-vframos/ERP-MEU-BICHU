@@ -22,7 +22,14 @@ import { MANAGEABLE_PROFILE_IDS, ACCESS_ACCOUNTS } from '@/lib/accessControl'
  * o owner também enxerga esta tela.
  */
 export const GestaoAcessosView: React.FC = () => {
-  const { currentProfile, currentCompany, accessGrants, grantAccess, revokeAccess } = useAppState()
+  const {
+    currentProfile,
+    currentCompany,
+    accessGrants,
+    grantAccess,
+    revokeAccess,
+    generateAccess,
+  } = useAppState()
 
   const isOwner = currentProfile.role === 'owner'
   const isManager = currentProfile.role === 'manager'
@@ -53,10 +60,11 @@ export const GestaoAcessosView: React.FC = () => {
       toast.error('Informe o nome do colaborador para o novo acesso.')
       return
     }
-    const created = grantAccess(newRole, newName.trim())
+    const created = generateAccess(newRole, newName.trim())
     if (created) {
       toast.success(
         `Novo acesso gerado: usuário "${created.username}" (senha provisória "${created.password}").`,
+        { duration: 8000 },
       )
       setNewName('')
     } else {
@@ -106,9 +114,7 @@ export const GestaoAcessosView: React.FC = () => {
             return (
               <div key={a.profileId} className="flex items-center justify-between gap-3 p-3.5">
                 <div>
-                  <div className="font-medium text-foreground">
-                    {a.label ?? a.username}
-                  </div>
+                  <div className="font-medium text-foreground">{a.label ?? a.username}</div>
                   <div className="text-[10px] text-muted-foreground">usuário: {a.username}</div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -140,7 +146,7 @@ export const GestaoAcessosView: React.FC = () => {
                       variant="outline"
                       className="h-7 text-[10px] gap-1"
                       onClick={() => {
-                        grantAccess(a.profileId === 'fin_marcos' ? 'financeiro' : a.profileId)
+                        grantAccess(a.profileId)
                         toast.success(`Acesso de ${a.username} liberado.`)
                       }}
                     >
@@ -183,7 +189,6 @@ export const GestaoAcessosView: React.FC = () => {
                 <SelectContent>
                   <SelectItem value="reception">Balcão</SelectItem>
                   <SelectItem value="vet">Profissional de saúde</SelectItem>
-                  <SelectItem value="manager">Gerente</SelectItem>
                   <SelectItem value="financeiro">Financeiro</SelectItem>
                 </SelectContent>
               </Select>

@@ -13,9 +13,7 @@ export const FinanceiroView: React.FC = () => {
 
   const rows = useMemo(
     () =>
-      appointments.filter(
-        (a) => a.companyId === currentCompany.id && a.unitId === currentUnit.id,
-      ),
+      appointments.filter((a) => a.companyId === currentCompany.id && a.unitId === currentUnit.id),
     [appointments, currentCompany.id, currentUnit.id],
   )
 
@@ -29,8 +27,7 @@ export const FinanceiroView: React.FC = () => {
     .filter((a) => a.status === 'cancelled' || a.status === 'no_show')
     .reduce((sum, a) => sum + (a.price || 0), 0)
 
-  const currency = (v: number) =>
-    v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  const currency = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
   return (
     <div className="space-y-6">
@@ -44,7 +41,10 @@ export const FinanceiroView: React.FC = () => {
             Valores da empresa: {currentCompany.name} — {currentUnit.name}.
           </p>
         </div>
-        <Badge variant="outline" className="text-[11px] w-fit border-emerald-500/50 text-emerald-400">
+        <Badge
+          variant="outline"
+          className="text-[11px] w-fit border-emerald-500/50 text-emerald-400"
+        >
           Acesso exclusivo do Financeiro
         </Badge>
       </div>
@@ -91,7 +91,9 @@ export const FinanceiroView: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0 divide-y divide-border/40 text-xs">
           {rows.length === 0 && (
-            <p className="p-6 text-center text-muted-foreground">Nenhum atendimento nesta unidade.</p>
+            <p className="p-6 text-center text-muted-foreground">
+              Nenhum atendimento nesta unidade.
+            </p>
           )}
           {rows.map((a) => (
             <div key={a.id} className="flex items-center justify-between gap-3 p-3.5">
@@ -105,7 +107,9 @@ export const FinanceiroView: React.FC = () => {
               </div>
               <div className="text-right">
                 <div className="font-semibold text-foreground">{currency(a.price || 0)}</div>
-                <div className="text-[10px] text-muted-foreground capitalize">{a.status.replace('_', ' ')}</div>
+                <div className="text-[10px] text-muted-foreground capitalize">
+                  {a.status.replace('_', ' ')}
+                </div>
               </div>
             </div>
           ))}
