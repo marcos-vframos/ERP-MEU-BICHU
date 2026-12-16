@@ -654,6 +654,9 @@ export interface RetailStockEntry {
 
 export type RetailSaleStatus = 'concluida' | 'cancelada'
 
+/** Forma de pagamento do PDV (PIX é cobrança simulada — gateway planejado) */
+export type RetailSalePaymentMethod = 'dinheiro' | 'cartao' | 'pix'
+
 /** Item de cupom de venda (produto unitário ou ração sob medida por kg) */
 export interface RetailSaleItem {
   productId: string
@@ -682,6 +685,7 @@ export interface RetailSale {
   grossTotal: number
   discountTotal: number
   total: number
+  paymentMethod?: RetailSalePaymentMethod
   status: RetailSaleStatus
 }
 

@@ -10,6 +10,7 @@ import { PurchaseStateProvider } from '@/contexts/PurchaseStateContext'
 import { ContractStateProvider } from '@/contexts/ContractStateContext'
 import { CrmStateProvider } from '@/contexts/CrmStateContext'
 import { RhStateProvider } from '@/contexts/RhStateContext'
+import { OnlineBookingStateProvider } from '@/contexts/OnlineBookingStateContext'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 
@@ -21,16 +22,18 @@ const App = () => (
           <ContractStateProvider>
             <CrmStateProvider>
               <RhStateProvider>
-                <TooltipProvider>
-                  <Toaster />
-                  <Sonner richColors position="top-right" />
-                  <BrowserRouter>
-                    <Routes>
-                      <Route path="/" element={<Index />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                  </BrowserRouter>
-                </TooltipProvider>
+                <OnlineBookingStateProvider>
+                  <TooltipProvider>
+                    <Toaster />
+                    <Sonner richColors position="top-right" />
+                    <BrowserRouter>
+                      <Routes>
+                        <Route path="/" element={<Index />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </BrowserRouter>
+                  </TooltipProvider>
+                </OnlineBookingStateProvider>
               </RhStateProvider>
             </CrmStateProvider>
           </ContractStateProvider>

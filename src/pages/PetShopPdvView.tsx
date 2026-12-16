@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { useRetailState, RetailCartItem } from '@/contexts/RetailStateContext'
+import type { RetailSalePaymentMethod } from '@/types/petErp'
+import { buildPixCopyPasteCode, type PixChargeRecord } from '@/types/pix'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -26,6 +28,10 @@ import {
   Store,
   ScanLine,
   Tag,
+  QrCode,
+  Copy,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -51,6 +57,14 @@ const PdvSection: React.FC = () => {
   const [petName, setPetName] = useState('')
   /** Peso (kg) digitado por produto vendido sob medida, antes de adicionar ao cupom */
   const [weightInputs, setWeightInputs] = useState<Record<string, string>>({})
+  /** Forma de pagamento escolhida no fechamento (PIX = cobrança simulada) */
+  const [paymentMethod, setPaymentMethod] = useState<RetailSalePaymentMethod>('dinheiro')
+  /** Cobrança PIX da última venda fechada com PIX (aguardando confirmação) */
+  const [pixCharge, setPixCharge] = useState<PixChargeRecord | null>(null)
+  /** Copia-e-cola já copiado (feedback do botão) */
+  const [pixCopied, setPixCopied] = useState(false)
+  /** Confirmação PIX em andamento (evita duplo clique) */
+  const [pixConfirming, setPixConfirming] = useState(false)
 
   const filteredProducts = retailProducts.filter(
     (p) =>
@@ -131,11 +145,40 @@ const PdvSection: React.FC = () => {
       items: cart,
       tutorName: tutorName.trim() || undefined,
       petName: petName.trim() || undefined,
+      paymentMethod,
     })
     if (res.success) {
       setCart([])
       setTutorName('')
       setPetName('')
+      setPixCopied(false)
+      if (res.pixCharge) {
+        setPixCharge(res.pixCharge)
+      } else {
+        setPixCharge(null)
+      }
+    }
+  }
+
+  const handleCopyPixCode = async () => {
+    if (!pixCharge) return
+    try {
+      await navigator.clipboard.writeText(pixCharge.copyPasteCode)
+      setPixCopied(true)
+      toast.success('Código copia-e-cola copiado para a área de transferência.')
+      window.setTimeout(() => setPixCopied(false), 2500)
+    } catch {
+      toast.error('Não foi possível copiar automaticamente — copie manualmente.')
+    }
+  }
+
+  const handleConfirmPix = () => {
+    if (!pixCharge || pixConfirming) return
+    setPixConfirming(true)
+    const res = confirmPixCharge(pixCharge.saleId)
+    setPixConfirming(false)
+    if (res.success) {
+      setPixCharge((prev) => (prev ? { ...prev, status: 'confirmado' } : prev))
     }
   }
 
@@ -362,6 +405,45 @@ const PdvSection: React.FC = () => {
             </div>
 
             <div className="pt-3 border-t border-border/60 space-y-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Forma de pagamento</Label>
+                <div
+                  className="grid grid-cols-3 gap-1.5"
+                  role="group"
+                  aria-label="Forma de pagamento da venda"
+                >
+                  {(
+                    [
+                      { id: 'dinheiro', label: 'Dinheiro' },
+                      { id: 'cartao', label: 'Cartão' },
+                      { id: 'pix', label: 'PIX' },
+                    ] as Array<{ id: RetailSalePaymentMethod; label: string }>
+                  ).map((m) => (
+                    <Button
+                      key={m.id}
+                      type="button"
+                      size="sm"
+                      variant={paymentMethod === m.id ? 'default' : 'outline'}
+                      className="h-8 text-xs gap-1"
+                      aria-pressed={paymentMethod === m.id}
+                      onClick={() => setPaymentMethod(m.id)}
+                    >
+                      {m.id === 'pix' && <QrCode className="w-3.5 h-3.5" />}
+                      {m.label}
+                    </Button>
+                  ))}
+                </div>
+                {paymentMethod === 'pix' && (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] gap-1 border-amber-500/50 text-amber-400 w-full justify-center"
+                  >
+                    <Clock className="w-3 h-3" /> Cobrança real planejada até haver gateway
+                    integrado
+                  </Badge>
+                )}
+              </div>
+
               {discountTotal > 0 && (
                 <div className="flex justify-between text-xs text-amber-400">
                   <span className="flex items-center gap-1">
@@ -385,6 +467,54 @@ const PdvSection: React.FC = () => {
                 Sem transação fiscal/pagamento real — baixa de estoque e registro da venda são
                 demonstrativos, em memória.
               </p>
+
+              {/* Cobrança PIX simulada: copia-e-cola + confirmação no caixa */}
+              {pixCharge && (
+                <div className="rounded-md border border-primary/40 bg-primary/5 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold flex items-center gap-1.5">
+                      <QrCode className="w-4 h-4 text-primary" /> PIX — {brl(pixCharge.amount)}
+                    </span>
+                    {pixCharge.status === 'confirmado' ? (
+                      <Badge className="text-[10px] gap-1 bg-emerald-600 text-white">
+                        <CheckCircle2 className="w-3 h-3" /> Confirmado
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px] gap-1">
+                        <Clock className="w-3 h-3" /> Aguardando pagamento
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-[10px] font-mono break-all rounded bg-muted/40 border p-2 text-muted-foreground">
+                    {pixCharge.copyPasteCode}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-[11px] gap-1 flex-1"
+                      onClick={handleCopyPixCode}
+                    >
+                      <Copy className="w-3 h-3" />
+                      {pixCopied ? 'Copiado!' : 'Copiar código'}
+                    </Button>
+                    {pixCharge.status === 'aguardando' && (
+                      <Button
+                        size="sm"
+                        className="h-7 text-[11px] gap-1 flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                        disabled={pixConfirming}
+                        onClick={handleConfirmPix}
+                      >
+                        <CheckCircle2 className="w-3 h-3" /> Confirmar pagamento
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    Cobrança simulada — o código é gerado localmente (demo). A confirmação baixa a
+                    receita da venda no Financeiro (conciliação PIX), sem duplicar lançamento.
+                  </p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

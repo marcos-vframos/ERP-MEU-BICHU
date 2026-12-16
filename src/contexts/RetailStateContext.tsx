@@ -12,7 +12,9 @@ import {
   RetailPromotion,
   RetailApiResult,
   RetailPromotionScope,
+  RetailSalePaymentMethod,
 } from '@/types/petErp'
+import { buildPixCopyPasteCode, type PixChargeRecord } from '@/types/pix'
 import {
   RETAIL_STORES,
   RETAIL_PRODUCTS,
@@ -43,6 +45,11 @@ interface RetailStateContextType {
   retailTransfers: RetailTransfer[]
   retailOrders: RetailOrder[]
   retailPromotions: RetailPromotion[]
+  /** Cobranças PIX do PDV (simuladas): da empresa ativa, mais recentes primeiro */
+  retailPixCharges: PixChargeRecord[]
+  registerPixCharge: (charge: PixChargeRecord) => void
+  /** Confirma a cobrança PIX: marca confirmado e baixa a receita no Financeiro (idempotente) */
+  confirmPixCharge: (saleId: string) => RetailApiResult
 
   /** Verdadeiro na variante Shopping Pet (multi-loja) */
   isMultiStore: boolean
@@ -61,7 +68,9 @@ interface RetailStateContextType {
     items: RetailCartItem[]
     tutorName?: string
     petName?: string
-  }) => RetailApiResult
+    /** PIX = cobrança simulada (gateway planejado) — cria registro aguardando→confirmado */
+    paymentMethod?: RetailSalePaymentMethod
+  }) => RetailApiResult & { saleId?: string; pixCharge?: PixChargeRecord }
 
   // Transferências entre lojas (só multi-loja)
   createTransfer: (data: {
@@ -118,6 +127,7 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [allTransfers, setAllTransfers] = useState<RetailTransfer[]>(RETAIL_TRANSFERS)
   const [allOrders, setAllOrders] = useState<RetailOrder[]>(RETAIL_ORDERS)
   const [allPromotions, setAllPromotions] = useState<RetailPromotion[]>(RETAIL_PROMOTIONS)
+  const [allPixCharges, setAllPixCharges] = useState<PixChargeRecord[]>([])
   const [activeStoreIdByCompany, setActiveStoreIdByCompany] = useState<Record<string, string>>({})
 
   const companyId = currentCompany.id
@@ -154,6 +164,10 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const retailPromotions = useMemo(
     () => allPromotions.filter((p) => p.companyId === companyId),
     [allPromotions, companyId],
+  )
+  const retailPixCharges = useMemo(
+    () => allPixCharges.filter((c) => c.companyId === companyId),
+    [allPixCharges, companyId],
   )
 
   // Loja ativa; se a empresa não tem loja cadastrada, cria uma loja implícita
@@ -200,7 +214,8 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     items: RetailCartItem[]
     tutorName?: string
     petName?: string
-  }): RetailApiResult => {
+    paymentMethod?: RetailSalePaymentMethod
+  }): RetailApiResult & { saleId?: string; pixCharge?: PixChargeRecord } => {
     if (data.items.length === 0) {
       const res = {
         success: false,
@@ -281,6 +296,7 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
       grossTotal,
       discountTotal: Math.round((grossTotal - total) * 100) / 100,
       total,
+      paymentMethod: data.paymentMethod ?? 'dinheiro',
       status: 'concluida',
     }
 
@@ -320,11 +336,41 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
       companyId: newSale.companyId,
     })
 
+    // PIX (cobrança SIMULADA — gateway planejado): registro aguardando→confirmado.
+    // Conciliação no Financeiro usa a MESMA receita da venda (originId = saleId),
+    // então confirmar o PIX não duplica lançamento — só baixa (pago).
+    let pixCharge: PixChargeRecord | undefined
+    if (data.paymentMethod === 'pix') {
+      pixCharge = {
+        id: `pix_${newSale.id}`,
+        saleId: newSale.id,
+        companyId: newSale.companyId,
+        storeId: newSale.storeId,
+        amount: newSale.total,
+        copyPasteCode: buildPixCopyPasteCode(newSale.id, newSale.total),
+        status: 'aguardando',
+        requestedAt: newSale.date,
+      }
+      registerPixCharge(pixCharge)
+    }
+
     const promoCount = items.filter((i) => i.promotionId).length
+    const methodLabel =
+      data.paymentMethod === 'pix' ? ' — PIX: apresente o código copia-e-cola ao tutor' : ''
     toast.success(
-      `Venda fechada: ${brl(total)}${promoCount > 0 ? ` (com ${promoCount} item(ns) em promoção)` : ''} — estoque da loja ${store.name} atualizado.`,
+      `Venda fechada: ${brl(total)}${promoCount > 0 ? ` (com ${promoCount} item(ns) em promoção)` : ''} — estoque da loja ${store.name} atualizado.${methodLabel}`,
     )
-    return { success: true, message: 'Venda registrada com baixa de estoque.' }
+    return {
+      success: true,
+      message: 'Venda registrada com baixa de estoque.',
+      saleId: newSale.id,
+      pixCharge,
+    }
+  }
+
+  // PIX do PDV: cobranças desta sessão (simuladas — baixa no Financeiro via PixStateProvider)
+  const registerPixCharge = (charge: PixChargeRecord) => {
+    setAllPixCharges((prev) => [charge, ...prev])
   }
 
   const createTransfer = (data: {
@@ -554,6 +600,41 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return true
   }
 
+  // Confirmação do PIX no caixa: aguardando → confirmado + baixa da receita da venda
+  const confirmPixCharge = (saleId: string): RetailApiResult => {
+    const charge = allPixCharges.find((c) => c.saleId === saleId)
+    if (!charge) {
+      const res = { success: false, message: 'Cobrança PIX não encontrada para esta venda.' }
+      toast.error(res.message)
+      return res
+    }
+    if (charge.status === 'confirmado') {
+      const res = { success: true, message: 'PIX já estava confirmado (idempotente).' }
+      return res
+    }
+    setAllPixCharges((prev) =>
+      prev.map((c) =>
+        c.saleId === saleId
+          ? {
+              ...c,
+              status: 'confirmado',
+              confirmedAt: nowStamp(),
+              confirmedBy: currentProfile.name,
+              financeEntryId: `fin_sale_${saleId}`,
+            }
+          : c,
+      ),
+    )
+    // Conciliação: baixa a receita da venda (a entrada existe — registerSaleRevenue
+    // já a criou no fechamento; aqui só muda o status para pago, idempotente)
+    settleFinanceEntry(`fin_sale_${saleId}`, {
+      paidAt: today(),
+      paymentMethod: 'pix',
+    })
+    toast.success(`PIX confirmado: ${brl(charge.amount)} baixado no Financeiro.`)
+    return { success: true, message: 'PIX confirmado e receita conciliada.' }
+  }
+
   const togglePromotionActive = (promotionId: string): RetailApiResult => {
     const promo = allPromotions.find((p) => p.id === promotionId)
     if (!promo) {
@@ -578,6 +659,9 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
         retailTransfers,
         retailOrders,
         retailPromotions,
+        retailPixCharges,
+        registerPixCharge,
+        confirmPixCharge,
         isMultiStore,
         currentStore,
         setCurrentStore,

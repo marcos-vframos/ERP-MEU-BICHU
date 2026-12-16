@@ -56,6 +56,12 @@ export const NAV_CATALOG: NavItemDef[] = [
   { id: 'dashboard', label: 'Área de Trabalho', icon: LayoutDashboard },
   { id: 'agenda', label: 'Agenda', icon: Calendar },
   { id: 'atendimento', label: 'Marcação de Consulta', icon: ClipboardList },
+  {
+    id: 'agendamento-online',
+    label: 'Agendamento Online',
+    icon: Smartphone,
+    modules: ['agendamento-online'],
+  },
   { id: 'balcao-retornos', label: 'Confirmação de Retorno', icon: NotebookPen },
   { id: 'balcao-historico', label: 'Histórico de Visitas', icon: ClipboardList },
   { id: 'atendimento-clinico', label: 'Atendimento Clínico', icon: HeartPulse },

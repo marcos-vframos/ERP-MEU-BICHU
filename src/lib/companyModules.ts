@@ -76,6 +76,13 @@ export const COMPANY_MODULES: CompanyModuleDef[] = [
       'Fila de lembretes derivada do prontuário (janela de 45 dias) com despacho simulado.',
     defaultFor: ['clinica'],
   },
+  {
+    id: 'agendamento-online',
+    label: 'Agendamento Online',
+    description:
+      'Fila de solicitações de agendamento feitas pelo tutor (dados demo) com aceitar/recusar no Balcão.',
+    defaultFor: ['clinica', 'banho_tosa', 'petshop', 'creche', 'hotel'],
+  },
 ]
 
 /** Ids dos módulos, para tipos e validação */
