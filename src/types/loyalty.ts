@@ -50,6 +50,16 @@ export const tiersFromConfig = (config: LoyaltyConfig): LoyaltyTierDef[] => [
   { ...DEFAULT_LOYALTY_TIERS[2], minPoints: config.goldCut },
 ]
 
+/** Conta de fidelidade de um tutor numa empresa (estado em memória, sem banco) */
+export interface LoyaltyAccount {
+  id: string
+  companyId: string
+  tutorId: string
+  /** Saldo atual de pontos (resgates debitam) */
+  points: number
+  createdAt: string // YYYY-MM-DD
+}
+
 export type LoyaltyPointsSource = 'venda_pdv' | 'servico_concluido'
 
 /** Lançamento de pontos (crédito) para o tutor */
@@ -74,6 +84,8 @@ export interface LoyaltyBenefit {
   description: string
   costPoints: number
   active: boolean
+  /** Segmentos em que o benefício aparece (opcional: todos) */
+  segments?: BusinessSegment[]
 }
 
 /** Resgate realizado (histórico do tutor) */

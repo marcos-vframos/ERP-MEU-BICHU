@@ -15,7 +15,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Gift, Trophy, Star, Sparkles, Award } from 'lucide-react'
-import { LOYALTY_TIERS, factorLabel, fmtBrl, nextTierFor } from '@/lib/loyaltyRules'
+import { LOYALTY_TIERS, factorLabel, fmtBrl } from '@/lib/loyaltyRules'
 import type { LoyaltyTierId } from '@/types/loyalty'
 
 interface LoyaltyViewProps {

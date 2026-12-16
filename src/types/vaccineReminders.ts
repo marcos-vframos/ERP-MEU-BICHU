@@ -8,6 +8,18 @@
  */
 import type { ClinicalVaccine, PetRecord, TutorContact } from '@/types/petErp'
 
+/** Registro de envio de um lembrete (estado em memória, por empresa) */
+export interface VaccineReminderRecord {
+  id: string
+  companyId: string
+  petId: string
+  vaccineId: string
+  status: 'sent'
+  channel: VaccineReminderChannel
+  sentAt: string // YYYY-MM-DD HH:mm
+  sentBy: string
+}
+
 /** Situação da vacina na janela de lembrete */
 export type VaccineDueStatus = 'vencida' | 'vencendo' | 'agendada'
 
