@@ -16,7 +16,7 @@ interface LoginModalProps {
 }
 
 export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoginSuccess }) => {
-  const { allProfiles, setProfile, currentProfile, loginWithCredentials } = useAppState()
+  const { allProfiles, setProfile, currentProfile, loginUnified, loginAsIndividual } = useAppState()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -32,13 +32,22 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLogin
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const account = loginWithCredentials(username, password)
-    if (!account) {
+    const result = loginUnified(username, password)
+    if (!result) {
       toast.error(
         'Credenciais inválidas. Confira usuário e senha, ou use um perfil de demonstração.',
       )
       return
     }
+    if (result.type === 'individual') {
+      // Credencial individual: o usuário entra como a PESSOA, com o menu
+      // somando as áreas de todos os perfis acumulados da credencial
+      onLoginSuccess(`sessao_${result.credential.id}`)
+      loginAsIndividual(result.credential)
+      onClose()
+      return
+    }
+    const account = result.account
     // O acesso do Financeiro usa conta DEDICADA (não lista no seletor rápido)
     if (
       account.profileId === FINANCE_ACCOUNT.profileId &&
