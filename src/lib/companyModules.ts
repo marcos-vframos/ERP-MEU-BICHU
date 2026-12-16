@@ -63,6 +63,19 @@ export const COMPANY_MODULES: CompanyModuleDef[] = [
     description: 'Pedidos de compra, sugestão de recompra, fornecedores e curva ABC.',
     defaultFor: ['clinica', 'petshop'],
   },
+  {
+    id: 'fidelidade',
+    label: 'Fidelidade de Clientes',
+    description: 'Pontos por venda/serviço, níveis Bronze/Prata/Ouro e resgate de benefícios.',
+    defaultFor: ['clinica', 'petshop'],
+  },
+  {
+    id: 'lembretes-vacinacao',
+    label: 'Lembretes de Vacinação',
+    description:
+      'Fila de lembretes derivada do prontuário (janela de 45 dias) com despacho simulado.',
+    defaultFor: ['clinica'],
+  },
 ]
 
 /** Ids dos módulos, para tipos e validação */

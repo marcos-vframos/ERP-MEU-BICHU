@@ -3,7 +3,7 @@
  *
  * Regra de pontuação: cada venda concluída no PDV e cada serviço concluído
  * (atendimento com status 'completed') gera pontos para o tutor do cliente:
- *   pontos = floor(valor gasto em R$ × pointsPerBrl)   (padrão 0.1 → 1 ponto por R$ 10)
+ *   pontos = floor(valor gasto em R$ ÷ pointsPerBrl)   (padrão: 1 ponto por R$ 10)
  * Níveis: Bronze (0+), Prata (corte configurável) e Ouro (corte configurável),
  * avaliados pelos pontos ACUMULADOS (resgates debitam o saldo, não o nível).
  */
@@ -11,6 +11,14 @@
 import type { BusinessSegment } from '@/types/petErp'
 
 export type LoyaltyTierId = 'bronze' | 'prata' | 'ouro'
+
+/** Nível vigente de um cliente (metadados usados pela UI e pelo ranking) */
+export interface LoyaltyTier {
+  id: LoyaltyTierId
+  label: string
+  icon: string
+  order: number
+}
 
 export interface LoyaltyTierDef {
   id: LoyaltyTierId
@@ -29,7 +37,7 @@ export const DEFAULT_LOYALTY_TIERS: LoyaltyTierDef[] = [
 
 /** Regra de pontuação editável pelo gerente/proprietário (por empresa, em memória) */
 export interface LoyaltyConfig {
-  /** Pontos por R$ 1,00 gasto — 0.1 = 1 ponto a cada R$ 10 */
+  /** R$ gastos por ponto emitido — 10 = 1 ponto a cada R$ 10 */
   pointsPerBrl: number
   /** Corte de pontos acumulados do nível Prata */
   silverCut: number
@@ -38,7 +46,7 @@ export interface LoyaltyConfig {
 }
 
 export const DEFAULT_LOYALTY_CONFIG: LoyaltyConfig = {
-  pointsPerBrl: 0.1,
+  pointsPerBrl: 10,
   silverCut: 200,
   goldCut: 600,
 }
@@ -93,13 +101,15 @@ export interface LoyaltyRedemption {
   id: string
   companyId: string
   tutorId: string
-  tutorName: string
+  /** Opcional: a UI resolve o nome a partir do tutorId */
+  tutorName?: string
   benefitId: string
   benefitLabel: string
   costPoints: number
   date: string // YYYY-MM-DD HH:mm
-  /** Chave de idempotência: resgatar o mesmo benefício duas vezes devolve o registro original */
-  idempotencyKey: string
+  status: 'concluido'
+  /** Opcional: a idempotência do resgate é por tutor+benefício+dia */
+  idempotencyKey?: string
 }
 
 export interface LoyaltyRedemptionResult {

@@ -11,9 +11,11 @@
  */
 import {
   ArrowLeftRight,
+  BellRing,
   BarChart3,
   BedDouble,
   Boxes,
+  Gift,
   Calendar,
   ClipboardList,
   HeartPulse,
@@ -74,6 +76,13 @@ export const NAV_CATALOG: NavItemDef[] = [
   { id: 'compras', label: 'Compras', icon: Truck, roles: ['owner', 'manager'] },
   { id: 'contratos', label: 'Contratos', icon: ScrollText, roles: ['owner', 'manager'] },
   { id: 'crm', label: 'CRM', icon: Megaphone, roles: ['owner', 'manager'] },
+  { id: 'fidelidade', label: 'Fidelidade', icon: Gift, modules: ['fidelidade'] },
+  {
+    id: 'lembretes-vacinacao',
+    label: 'Lembretes de Vacinação',
+    icon: BellRing,
+    modules: ['lembretes-vacinacao'],
+  },
   { id: 'bi', label: 'BI', icon: BarChart3, roles: ['owner', 'manager'] },
   { id: 'rh', label: 'RH', icon: UserRoundCog, roles: ['owner', 'manager'] },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet },

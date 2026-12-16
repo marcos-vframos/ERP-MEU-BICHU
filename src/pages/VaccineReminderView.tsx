@@ -4,12 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Syringe, Send, CheckCircle2, Info } from 'lucide-react'
-import type { VaccineReminderRecord } from '@/types/vaccineReminders'
+import type { VaccineReminderChannel } from '@/types/vaccineReminders'
 
-const CHANNEL_LABELS: Record<VaccineReminderRecord['channel'], string> = {
+const CHANNEL_LABELS: Record<VaccineReminderChannel, string> = {
   whatsapp: 'WhatsApp',
   sms: 'SMS',
-  telefone: 'Telefone',
+  email: 'E-mail',
 }
 
 /** Aba "Lembretes de vacina" do CRM — fila por pet, envio simulado */

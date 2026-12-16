@@ -8,6 +8,15 @@
  */
 import type { ClinicalVaccine, PetRecord, TutorContact } from '@/types/petErp'
 
+/** Canal de envio SIMULADO (WhatsApp é o planejado; envio real depende de integração) */
+export type VaccineReminderChannel = 'whatsapp' | 'sms' | 'email'
+
+export const VACCINE_REMINDER_CHANNEL_LABELS: Record<VaccineReminderChannel, string> = {
+  whatsapp: 'WhatsApp (simulado)',
+  sms: 'SMS (simulado)',
+  email: 'E-mail (simulado)',
+}
+
 /** Registro de envio de um lembrete (estado em memória, por empresa) */
 export interface VaccineReminderRecord {
   id: string
@@ -35,15 +44,6 @@ export interface VaccineReminder {
   sentAt?: string
   sentChannel?: VaccineReminderChannel
   sentBy?: string
-}
-
-/** Canal de envio SIMULADO (WhatsApp é o planejado; envio real depende de integração) */
-export type VaccineReminderChannel = 'whatsapp' | 'sms' | 'email'
-
-export const VACCINE_REMINDER_CHANNEL_LABELS: Record<VaccineReminderChannel, string> = {
-  whatsapp: 'WhatsApp (simulado)',
-  sms: 'SMS (simulado)',
-  email: 'E-mail (simulado)',
 }
 
 /** Pet + tutor envolvidos no lembrete (dados derivados do prontuário) */
