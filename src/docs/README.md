@@ -31,10 +31,29 @@ cada sessão — nada persiste entre recargas (exceto a preferência de tema, em
 | **Integração Meu Bichu** | Fila de eventos despachados ao app do tutor, vínculos de tutores e botão "Simular entrega" |
 | **Comercial** | PDV demonstrativo, catálogo de produtos e serviços |
 | **Pet Shop (varejo)** | PDV com ração sob medida (kg × preço/kg), catálogo, estoque com transferências entre lojas, encomendas, promoções e painel consolidado — estado em `src/contexts/RetailStateContext.tsx` |
-| **Configurações** | Temas Editorial Ice / Carbon Grid, dados cadastrais, matriz de segmentos por empresa, módulos e integrações planejadas, e download do código-fonte |
+| **Financeiro** | Lançamentos com conciliação (baixa/estorno movem o caixa), receitas automáticas do PDV e da alta clínica, comissões por profissional (`src/types/finance.ts`) |
+| **Compras** | Sugestão de recompra → pedido (rascunho → enviado → recebido, com entrada real em estoque) → fornecedores → curva ABC (`src/contexts/PurchaseStateContext.tsx`) |
+| **Contratos** | Planos/assinaturas com assinatura digital, cobrança mensal idempotente e check-ins de hotel/creche gerando receita (`src/contexts/ContractStateContext.tsx`) |
+| **CRM** | Campanhas calculadas dos dados (vacina vencendo, recompra, inativo, aniversário) + satisfação (`src/contexts/CrmStateContext.tsx`) |
+| **BI** | Números calculados dos dados demo: ocupação por duração real, ticket médio por unidade/empresa, mix de serviços (`src/lib/biCalculations.ts`) |
+| **RH** | Ponto, escalas e banco de horas (`src/contexts/RhStateContext.tsx`) |
+| **Gestão de Acessos** | Área do gerente: gera credenciais individuais (perfis acumuláveis), revoga acessos; em filiais, o administrador da empresa libera o gerente (`src/pages/GestaoAcessosView.tsx`) |
+| **Configurações** | Temas Editorial Ice / Carbon Grid, dados cadastrais, matriz de segmentos por empresa, módulos por empresa (liga/desliga) e download do código-fonte |
 
-Perfis de acesso (demonstração): administrador, veterinário (com CRMV), recepcionista e
-groomer — atos privativos médicos só liberados para perfis com credencial.
+Perfis de acesso (demonstração): administrador, veterinário (com CRMV), recepcionista,
+groomer e gerente — atos privativos médicos só liberados para perfis com credencial. O
+gerente também gera **credenciais individuais** para pessoas da equipe com **perfis
+acumuláveis** (`ACCUMULABLE_PROFILES` em `src/lib/accessControl.ts`): o menu da sessão
+individual é a **união** das áreas dos perfis (`credentialMenuViews`), e
+`sessionAllowedUnitIds` pode restringir as empresas/unidades visíveis no seletor
+(`src/components/CompanySwitcher.tsx`). O **Financeiro tem login dedicado** com senha própria.
+Regras de módulos por empresa em `src/lib/companyModules.ts`; o menu é filtrado pelos módulos
+ativos (`gatedNavItems` no `src/pages/Index.tsx`) e rota de módulo desligado cai na
+Área de Trabalho.
+
+> Quer usar um LLM (ChatGPT etc.) para propor ou escrever modificações neste código?
+> Copie o prompt autocontido em [`PROMPT_ESTRUTURA.md`](PROMPT_ESTRUTURA.md) junto com o
+> seu pedido — e veja também [`PROMPT_MODIFICACOES.md`](PROMPT_MODIFICACOES.md).
 
 ## Matriz de segmentos por empresa
 
@@ -97,8 +116,10 @@ A escolha fica em `src/contexts/ThemeContext.tsx` e persiste em `localStorage`.
 `src/data/demoData.ts` e `src/data/clinicExtras.ts` carregam empresas, unidades, perfis,
 tutores, pets, agenda, estoque, equipe, prontuários e eventos Meu Bichu **em memória**;
 `src/data/retailData.ts` carrega lojas, produtos, movimentações, encomendas, promoções e
-vendas do varejo pet (incl. o cenário multi-loja `comp_shopping` com 3 lojas). Ao
-recarregar a página, tudo volta ao estado inicial de demonstração.
+vendas do varejo pet (incl. o cenário multi-loja `comp_shopping` com 3 lojas);
+`src/data/financeData.ts`, `purchaseData.ts`, `contractData.ts`, `hrData.ts` e
+`credentialData.ts` carregam financeiro, compras, contratos, RH e credenciais individuais.
+Ao recarregar a página, tudo volta ao estado inicial de demonstração.
 
 ## Rodando o projeto
 
