@@ -1,10 +1,11 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -13,13 +14,19 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { UserCog, ShieldCheck, ShieldOff, KeyRound, Building2 } from 'lucide-react'
-import { MANAGEABLE_PROFILE_IDS, ACCESS_ACCOUNTS } from '@/lib/accessControl'
+import { UserCog, ShieldCheck, ShieldOff, KeyRound, Building2, Info } from 'lucide-react'
+import {
+  MANAGEABLE_PROFILE_IDS,
+  ACCESS_ACCOUNTS,
+  ACCUMULABLE_PROFILES,
+  credentialMenuViews,
+  credentialProfilesLabel,
+} from '@/lib/accessControl'
 
 /**
- * Área do GERENTE (Fase 1): libera e revoga acessos, gera novos acessos.
- * Em filiais, quem libera o acesso do gerente é o administrador (owner) —
- * o owner também enxerga esta tela.
+ * Área do GERENTE: libera e revoga acessos e cria CREDENCIAIS INDIVIDUAIS
+ * vinculadas a uma pessoa da equipe, com UM OU MAIS perfis acumulados.
+ * Em filiais, quem libera o acesso do gerente é o administrador (owner).
  */
 export const GestaoAcessosView: React.FC = () => {
   const {
@@ -29,14 +36,38 @@ export const GestaoAcessosView: React.FC = () => {
     grantAccess,
     revokeAccess,
     generateAccess,
+    demoProfiles,
+    individualCredentials,
+    createIndividualCredential,
+    setIndividualCredentialActive,
   } = useAppState()
 
   const isOwner = currentProfile.role === 'owner'
   const isManager = currentProfile.role === 'manager'
   const canManage = isOwner || isManager
 
-  const [newRole, setNewRole] = useState('reception')
+  // Formulário de credencial individual (vínculo pessoa → perfis)
+  const [personId, setPersonId] = useState<string>('none')
   const [newName, setNewName] = useState('')
+  const [selectedProfiles, setSelectedProfiles] = useState<string[]>([])
+
+  const teamMembers = useMemo(
+    () => demoProfiles.filter((p) => p.companyId === currentCompany.id),
+    [demoProfiles, currentCompany.id],
+  )
+
+  const companyCredentials = useMemo(
+    () => individualCredentials.filter((c) => c.companyId === currentCompany.id),
+    [individualCredentials, currentCompany.id],
+  )
+
+  const selectedPerson = teamMembers.find((p) => p.id === personId) ?? null
+
+  const toggleProfile = (profileId: string) => {
+    setSelectedProfiles((prev) =>
+      prev.includes(profileId) ? prev.filter((id) => id !== profileId) : [...prev, profileId],
+    )
+  }
 
   if (!canManage) {
     return (
@@ -55,20 +86,32 @@ export const GestaoAcessosView: React.FC = () => {
 
   const accounts = ACCESS_ACCOUNTS.filter((a) => MANAGEABLE_PROFILE_IDS.includes(a.profileId))
 
-  const handleGenerate = () => {
-    if (!newName.trim()) {
-      toast.error('Informe o nome do colaborador para o novo acesso.')
+  const handleCreateCredential = () => {
+    const name = selectedPerson ? selectedPerson.name : newName
+    if (!name.trim()) {
+      toast.error('Vincule a credencial a uma pessoa da equipe ou informe o nome.')
       return
     }
-    const created = generateAccess(newRole, newName.trim())
+    if (selectedProfiles.length === 0) {
+      toast.error('Marque pelo menos um perfil para acumular na credencial.')
+      return
+    }
+    const created = createIndividualCredential({
+      personId: selectedPerson ? selectedPerson.id : null,
+      personName: name.trim(),
+      personRoleLabel: selectedPerson ? selectedPerson.roleLabel : 'Colaborador',
+      profileIds: selectedProfiles,
+    })
     if (created) {
       toast.success(
-        `Novo acesso gerado: usuário "${created.username}" (senha provisória "${created.password}").`,
-        { duration: 8000 },
+        `Credencial criada para ${created.personName}: usuário "${created.username}", senha provisória "${created.password}" — perfis: ${credentialProfilesLabel(created.profileIds)}.`,
+        { duration: 10000 },
       )
+      setSelectedProfiles([])
       setNewName('')
+      setPersonId('none')
     } else {
-      toast.error('Não foi possível gerar o acesso.')
+      toast.error('Não foi possível criar a credencial.')
     }
   }
 
@@ -81,7 +124,7 @@ export const GestaoAcessosView: React.FC = () => {
             Gestão de Acessos
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {currentCompany.name} • liberar, revogar e gerar acessos da equipe.
+            {currentCompany.name} • credenciais individuais com perfis acumuláveis.
           </p>
         </div>
         <Badge variant="outline" className="text-[11px] w-fit border-primary/50 text-primary">
@@ -95,17 +138,192 @@ export const GestaoAcessosView: React.FC = () => {
             <Building2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span className="text-foreground/90">
               Em filiais, o acesso do gerente é liberado pelo administrador da empresa (você).
-              Confirme abaixo quem recebe a permissão de gerente.
             </span>
           </CardContent>
         </Card>
       )}
 
+      <Card className="border border-primary/30 bg-primary/5 shadow-sm">
+        <CardContent className="p-4 flex items-start gap-2.5 text-xs">
+          <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="text-foreground/90">
+            <strong>Regra do bairro:</strong> numa empresa pequena, uma mesma pessoa pode acumular
+            TODOS os perfis (recepção + financeiro + gerente etc.) em UM único login — o menu soma
+            as áreas de todos os perfis marcados. Em operações maiores, o ideal é um perfil por
+            pessoa.
+          </span>
+        </CardContent>
+      </Card>
+
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
-          <CardTitle className="text-sm font-semibold">Acessos do estabelecimento</CardTitle>
+          <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+            <KeyRound className="w-4 h-4 text-primary" /> Nova credencial individual
+          </CardTitle>
           <CardDescription className="text-xs">
-            Revogue ou libere o acesso de cada perfil gerenciável.
+            Vincule a credencial a uma pessoa da equipe e marque os perfis que ela acumula.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-4 space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="cred-person">Pessoa da equipe</Label>
+              <Select
+                value={personId}
+                onValueChange={(v) => {
+                  setPersonId(v)
+                  if (v !== 'none') setNewName('')
+                }}
+              >
+                <SelectTrigger id="cred-person" aria-label="Selecionar pessoa da equipe">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Outra pessoa (informar nome)</SelectItem>
+                  {teamMembers.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.name} — {m.roleLabel}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="cred-name">Nome (quando não estiver na equipe)</Label>
+              <Input
+                id="cred-name"
+                value={selectedPerson ? selectedPerson.name : newName}
+                onChange={(e) => setNewName(e.target.value)}
+                disabled={!!selectedPerson}
+                autoComplete="off"
+                placeholder="Ex.: Neusa Camargo"
+              />
+            </div>
+          </div>
+
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-medium text-foreground">
+              Perfis acumulados (marque um ou mais)
+            </legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {ACCUMULABLE_PROFILES.map((p) => (
+                <label
+                  key={p.id}
+                  htmlFor={`cred-profile-${p.id}`}
+                  className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border/60 hover:bg-muted/40 cursor-pointer"
+                >
+                  <Checkbox
+                    id={`cred-profile-${p.id}`}
+                    checked={selectedProfiles.includes(p.id)}
+                    onCheckedChange={() => toggleProfile(p.id)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="block font-semibold text-foreground">{p.label}</span>
+                    <span className="block text-[11px] text-muted-foreground">{p.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {selectedProfiles.length > 0 && (
+              <p className="text-[11px] text-muted-foreground">
+                Menu resultante: {credentialMenuViews(selectedProfiles).length} área(s) —{' '}
+                {ACCUMULABLE_PROFILES.filter((p) => selectedProfiles.includes(p.id))
+                  .map((p) => p.label)
+                  .join(' + ')}
+              </p>
+            )}
+          </fieldset>
+
+          <Button type="button" onClick={handleCreateCredential} className="gap-1.5 text-xs">
+            <KeyRound className="w-3.5 h-3.5" /> Criar credencial
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-3 border-b border-border/50">
+          <CardTitle className="text-sm font-semibold">Credenciais individuais</CardTitle>
+          <CardDescription className="text-xs">
+            Cada credencial pertence a uma pessoa e acumula perfis. Revogar bloqueia o login no
+            próximo acesso.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0 divide-y divide-border/40 text-xs">
+          {companyCredentials.length === 0 && (
+            <p className="p-6 text-center text-muted-foreground">
+              Nenhuma credencial individual criada para esta empresa.
+            </p>
+          )}
+          {companyCredentials.map((c) => (
+            <div
+              key={c.id}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5"
+            >
+              <div className="min-w-0">
+                <div className="font-medium text-foreground">{c.personName}</div>
+                <div className="text-[10px] text-muted-foreground">
+                  {c.personRoleLabel} • usuário: {c.username}
+                </div>
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {c.profileIds.map((pid) => (
+                    <Badge
+                      key={pid}
+                      variant="outline"
+                      className="text-[10px] border-primary/40 text-primary"
+                    >
+                      {ACCUMULABLE_PROFILES.find((p) => p.id === pid)?.label ?? pid}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge
+                  variant="outline"
+                  className={`text-[10px] ${
+                    c.active
+                      ? 'border-emerald-500/50 text-emerald-400'
+                      : 'border-border text-muted-foreground'
+                  }`}
+                >
+                  {c.active ? 'ativo' : 'revogado'}
+                </Badge>
+                {c.active ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[10px] gap-1"
+                    onClick={() => {
+                      setIndividualCredentialActive(c.id, false)
+                      toast.success(`Credencial de ${c.personName} revogada.`)
+                    }}
+                  >
+                    <ShieldOff className="w-3 h-3" /> Revogar
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[10px] gap-1"
+                    onClick={() => {
+                      setIndividualCredentialActive(c.id, true)
+                      toast.success(`Credencial de ${c.personName} liberada.`)
+                    }}
+                  >
+                    <ShieldCheck className="w-3 h-3" /> Liberar
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-3 border-b border-border/50">
+          <CardTitle className="text-sm font-semibold">Perfis de demonstração</CardTitle>
+          <CardDescription className="text-xs">
+            Perfis fixos de demonstração (mantidos junto às credenciais individuais).
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0 divide-y divide-border/40 text-xs">
@@ -157,46 +375,6 @@ export const GestaoAcessosView: React.FC = () => {
               </div>
             )
           })}
-        </CardContent>
-      </Card>
-
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-3 border-b border-border/50">
-          <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-            <KeyRound className="w-4 h-4 text-primary" /> Gerar novo acesso
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Cria um usuário com senha provisória para o colaborador informado.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-4 space-y-3 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="new-name">Nome do colaborador</Label>
-              <Input
-                id="new-name"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                autoComplete="off"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="new-role">Perfil</Label>
-              <Select value={newRole} onValueChange={setNewRole}>
-                <SelectTrigger id="new-role" aria-label="Selecionar perfil">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="reception">Balcão</SelectItem>
-                  <SelectItem value="vet">Profissional de saúde</SelectItem>
-                  <SelectItem value="financeiro">Financeiro</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <Button type="button" onClick={handleGenerate} className="gap-1.5 text-xs">
-            <KeyRound className="w-3.5 h-3.5" /> Gerar acesso
-          </Button>
         </CardContent>
       </Card>
     </div>
