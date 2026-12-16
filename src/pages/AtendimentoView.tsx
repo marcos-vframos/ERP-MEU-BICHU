@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
+import { useLoyaltyState } from '@/contexts/LoyaltyStateContext'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
     currentUnit,
     currentProfile,
   } = useAppState()
+  const { scoreService } = useLoyaltyState()
 
   // Filtra agendamentos da empresa e unidade ativas
   const companyAppointments = appointments.filter(
@@ -88,7 +90,17 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
 
   const handleComplete = () => {
     if (!activeAppointment) return
-    updateAppointmentStatus(activeAppointment.id, 'complete')
+    const res = updateAppointmentStatus(activeAppointment.id, 'complete')
+    if (!res.success) return
+    // FIDELIDADE: credita pontos ao tutor do atendimento concluído (idempotente por ID)
+    scoreService({
+      id: activeAppointment.id,
+      tutorId: activeAppointment.tutorId,
+      serviceLabel: activeAppointment.serviceLabel,
+      price: activeAppointment.price,
+      petName: activeAppointment.petName,
+      companyId: activeAppointment.companyId,
+    })
   }
 
   const handleNoShow = () => {

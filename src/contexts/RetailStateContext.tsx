@@ -23,6 +23,7 @@ import {
   RETAIL_PROMOTIONS,
 } from '@/data/retailData'
 import { isMultiStoreRetail } from '@/data/demoData'
+import { useLoyaltyState } from '@/contexts/LoyaltyStateContext'
 
 /** Cart de PDV em montagem (antes de fechar a venda) */
 export interface RetailCartItem {
@@ -121,6 +122,9 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const companyId = currentCompany.id
   const isMultiStore = isMultiStoreRetail(companyId) && activeSegments.includes('petshop')
+
+  // FIDELIDADE: pontuação de vendas do PDV (LoyaltyStateProvider não consome varejo — sem ciclo)
+  const { scoreSale } = useLoyaltyState()
 
   // Lojas, produtos e estoque filtrados pela empresa ativa
   const retailStores = useMemo(
@@ -306,6 +310,14 @@ export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
       operatorName: newSale.operatorName,
       tutorName: newSale.tutorName,
       date: newSale.date,
+    })
+
+    // FIDELIDADE: credita pontos ao tutor reconhecido pelo nome (idempotente por ID)
+    scoreSale({
+      id: newSale.id,
+      tutorName: newSale.tutorName,
+      total: newSale.total,
+      companyId: newSale.companyId,
     })
 
     const promoCount = items.filter((i) => i.promotionId).length

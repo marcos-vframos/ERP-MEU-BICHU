@@ -5,7 +5,13 @@
  * proprietário no painel da área Fidelidade (estado em memória, no
  * LoyaltyStateContext). Estes são os valores PADRÃO do sistema.
  */
-import type { LoyaltyAccount, LoyaltyBenefit, LoyaltyRedemption } from '@/types/loyalty'
+import type {
+  LoyaltyAccount,
+  LoyaltyBenefit,
+  LoyaltyRedemption,
+  LoyaltyTier,
+  LoyaltyTierId,
+} from '@/types/loyalty'
 
 /** Conversão padrão: 1 ponto a cada R$ 10 gastos (documentada na UI) */
 export const DEFAULT_POINTS_PER_BRL = 10
