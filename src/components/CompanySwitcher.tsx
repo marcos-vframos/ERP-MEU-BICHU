@@ -26,8 +26,22 @@ interface CompanySwitcherProps {
  * do AppStateContext, que reativa a matriz de segmentos e a navegação.
  */
 export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({ variant = 'sidebar' }) => {
-  const { companies, currentCompany, currentUnit, setCompany, setUnit } = useAppState()
+  const {
+    companies,
+    currentCompany,
+    currentUnit,
+    setCompany,
+    setUnit,
+    allowedCompanyIds,
+    visibleUnitsForCompany,
+    hasUnitRestriction,
+  } = useAppState()
   const [open, setOpen] = useState(false)
+
+  // Restrição de unidades da sessão (Tarefa 4): só empresas com unidade permitida
+  const visibleCompanies = allowedCompanyIds
+    ? companies.filter((c) => allowedCompanyIds.includes(c.id))
+    : companies
 
   const handleSelectCompany = (companyId: string) => {
     if (companyId === currentCompany.id) return
@@ -81,10 +95,10 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({ variant = 'sid
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72 max-h-96 overflow-y-auto">
         <DropdownMenuLabel className="text-xs text-muted-foreground">
-          Trocar empresa ativa
+          {hasUnitRestriction ? 'Empresas do seu escopo de acesso' : 'Trocar empresa ativa'}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {companies.map((company) => {
+        {visibleCompanies.map((company) => {
           const isCurrent = company.id === currentCompany.id
           return (
             <DropdownMenuSub key={company.id}>
@@ -107,7 +121,7 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({ variant = 'sid
                   Unidade / loja ativa
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {company.units.map((unit) => (
+                {visibleUnitsForCompany(company.id).map((unit) => (
                   <DropdownMenuItem
                     key={unit.id}
                     onSelect={() => {

@@ -289,6 +289,34 @@ const hashSeed = (value: string): number => {
   return h
 }
 
+/**
+ * Unidades que a SESSÃO atual pode ver, derivadas dos perfis/credencial.
+ *
+ * Regra segura pedida pela segmentação de acessos:
+ *  - Credencial INDIVIDUAL: restringe à unidade da credencial (a pessoa trabalha ali).
+ *    (perfis acumulados de uma mesma pessoa operam na unidade dela)
+ *  - Perfis demo/gerados: sem restrição explícita → null (troca livre, como hoje).
+ *  - Financeiro (login dedicado) e Proprietário: sempre null (acesso total).
+ *
+ * Retornar null = sem restrição; lista vazia NÃO é esperada aqui (o chamador
+ * trata "sem unidade definida" como sem restrição, comportamento seguro).
+ */
+export const sessionAllowedUnitIds = (
+  session:
+    | { type: 'individual'; credential: IndividualCredential }
+    | { type: 'demo'; profileId: string; role: DemoProfile['role'] }
+    | null,
+): string[] | null => {
+  if (!session) return null
+  if (session.type === 'individual') {
+    const unitId = session.credential.unitId
+    return unitId ? [unitId] : null
+  }
+  // Perfis demo: só o proprietário/admin troca livre; demais cargos também não
+  // têm restrição de unidade hoje — restrição futura pode nascer aqui.
+  return null
+}
+
 /** DemoProfile da sessão individual: a pessoa, com os perfis acumulados no rótulo */
 export const buildIndividualSessionProfile = (cred: IndividualCredential): DemoProfile => ({
   id: `sessao_${cred.id}`,

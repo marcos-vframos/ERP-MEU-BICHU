@@ -93,7 +93,7 @@ import {
   type CredentialLoginResult,
   type IndividualCredential,
 } from '@/lib/accessControl'
-import { defaultModulesForCompany } from '@/lib/companyModules'
+import { defaultModulesForCompany, modulesEnabled } from '@/lib/companyModules'
 import { DEMO_INDIVIDUAL_CREDENTIALS } from '@/data/credentialData'
 import {
   type CommissionEntry,
@@ -137,6 +137,10 @@ interface AppStateContextType {
   // Escopo de unidades/empresas da sessão (null = troca livre: proprietário/admin)
   allowedCompanyIds: string[] | null
   allowedUnitIds: string[] | null
+  /** true quando esta sessão TEM restrição de unidades definida */
+  hasUnitRestriction: boolean
+  /** Unidades de uma empresa que a sessão pode ver (null = sem restrição) */
+  visibleUnitsForCompany: (companyId: string) => BusinessUnit[]
 
   // Dados operacionais (núcleo comum a todo segmento)
   appointments: AppointmentRecord[]
@@ -491,6 +495,17 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [commissionPercents, setCommissionPercents] =
     useState<CommissionPercentMap>(DEMO_COMMISSION_PERCENTS)
 
+  // Módulos LIGÁVEIS/DESLIGÁVEIS por empresa (peça 2 da segmentação).
+  // Estado inicial derivado do segmento de cada empresa via defaultModulesForCompany.
+  const [companyModuleTogglesByCompany, setCompanyModuleTogglesByCompany] = useState<
+    Record<string, Record<string, boolean>>
+  >(() => {
+    const initial: Record<string, Record<string, boolean>> = {}
+    for (const comp of DEMO_COMPANIES) {
+      initial[comp.id] = defaultModulesForCompany(comp.activeSegments)
+    }
+    return initial
+  })
   const petById = (petId: string) => pets.find((p) => p.id === petId)
 
   // Escopo classificador do evento (define quais conectores o recebem)
@@ -789,6 +804,18 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const currentUnit =
     currentCompany.units.find((u) => u.id === currentUnitId) ?? currentCompany.units[0]
 
+  const companyModuleToggles = companyModuleTogglesByCompany[currentCompany.id] ?? {}
+  const hasModule = (moduleId: string) => companyModuleToggles[moduleId] !== false
+  const toggleCompanyModule = (moduleId: string) => {
+    setCompanyModuleTogglesByCompany((prev) => {
+      const current = prev[currentCompany.id] ?? {}
+      return {
+        ...prev,
+        [currentCompany.id]: { ...current, [moduleId]: !(current[moduleId] !== false) },
+      }
+    })
+  }
+
   // Segmentos ativos da empresa corrente: controla navegação e indicadores
   const [segmentOverrides, setSegmentOverrides] = useState<
     Partial<Record<string, BusinessSegment[]>>
@@ -860,8 +887,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const handleSetCompany = (companyId: string) => {
     const comp = DEMO_COMPANIES.find((c) => c.id === companyId)
     if (comp) {
+      // Restrição de unidades da sessão (Tarefa 4): primeira unidade PERMITIDA
+      // da empresa, nunca uma unidade fora do escopo do funcionário
+      const allowedUnits = visibleUnitsForCompany(comp.id)
+      const target = allowedUnits[0] ?? comp.units[0]
       setCurrentCompanyId(comp.id)
-      setCurrentUnitId(comp.units[0].id)
+      setCurrentUnitId(target.id)
       toast.info(`Empresa selecionada: ${comp.name}`)
     }
   }
@@ -872,6 +903,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const owner = DEMO_COMPANIES.find((c) => c.units.some((u) => u.id === unitId))
     const un = owner?.units.find((u) => u.id === unitId)
     if (un && owner) {
+      // Gate: unidade fora do escopo da sessão não muda o contexto
+      if (allowedUnitIds && !allowedUnitIds.includes(un.id)) {
+        toast.error('Esta unidade não está no seu escopo de acesso.')
+        return
+      }
       if (owner.id !== currentCompanyId) setCurrentCompanyId(owner.id)
       setCurrentUnitId(un.id)
       toast.info(`Unidade ativa: ${un.name}`)
@@ -895,6 +931,29 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   )
   /** Sessão aberta por uma credencial individual (pessoa + perfis acumulados) */
   const [individualSession, setIndividualSession] = useState<IndividualCredential | null>(null)
+
+  // Escopo de unidades da sessão (Tarefa 4): credencial individual vê só as unidades
+  // dela; sessão sem credencial (perfis demo, gerados, financeiro, proprietário) troca livre.
+  const allowedUnitIds = sessionAllowedUnitIds(
+    individualSession ? { type: 'individual', credential: individualSession } : null,
+  )
+  const hasUnitRestriction = allowedUnitIds !== null
+  // Empresas que a sessão pode abrir: as que contêm pelo menos uma unidade permitida
+  // (null = sem restrição → todas as empresas)
+  const allowedCompanyIds = allowedUnitIds
+    ? DEMO_COMPANIES.filter((c) => c.units.some((u) => allowedUnitIds.includes(u.id))).map(
+        (c) => c.id,
+      )
+    : null
+  // Unidades visíveis de uma empresa (seletor): filtra pela restrição da sessão
+  const visibleUnitsForCompany = (companyId: string): BusinessUnit[] => {
+    const comp = DEMO_COMPANIES.find((c) => c.id === companyId)
+    if (!comp) return []
+    if (!allowedUnitIds) return comp.units
+    const visible = comp.units.filter((u) => allowedUnitIds.includes(u.id))
+    // Comportamento seguro: sem nenhuma unidade permitida, não restringe
+    return visible.length > 0 ? visible : comp.units
+  }
 
   const createIndividualCredential = (data: {
     personId: string | null
@@ -984,7 +1043,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const targetCompany = DEMO_COMPANIES.find((c) => c.id === cred.companyId)
     if (targetCompany) {
       setCurrentCompanyId(targetCompany.id)
-      setCurrentUnitId(cred.unitId)
+      // Restrição de unidades: nunca cair numa unidade fora do escopo da credencial
+      const allowed = sessionAllowedUnitIds({ type: 'individual', credential: cred })
+      const units = allowed
+        ? targetCompany.units.filter((u) => allowed.includes(u.id))
+        : targetCompany.units
+      setCurrentUnitId((units[0] ?? targetCompany.units[0]).id)
     }
     toast.success(`Bem-vindo(a), ${cred.personName} — perfis: ${prof.roleLabel}`)
   }
@@ -1992,6 +2056,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         activeSegments,
         hasSegment,
         toggleSegment,
+        companyModuleToggles,
+        hasModule,
+        toggleCompanyModule,
+        allowedCompanyIds,
+        allowedUnitIds,
+        hasUnitRestriction,
+        visibleUnitsForCompany,
         appointments,
         tutors,
         pets,

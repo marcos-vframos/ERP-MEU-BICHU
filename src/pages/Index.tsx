@@ -36,8 +36,11 @@ import {
   ACCESS_HOME_VIEW,
   FINANCE_ACCOUNT,
   accessAccountLabel,
+  credentialMenuViews,
   findAccessAccount,
 } from '@/lib/accessControl'
+import { NAV_CATALOG, navItemById, type NavItemDef } from '@/lib/navCatalog'
+import { modulesEnabled } from '@/lib/companyModules'
 import {
   BedDouble,
   Boxes,
@@ -69,7 +72,15 @@ import {
 } from 'lucide-react'
 
 const IndexPage: React.FC = () => {
-  const { currentCompany, currentProfile, hasSegment, activeSegments, setProfile } = useAppState()
+  const {
+    currentCompany,
+    currentProfile,
+    hasSegment,
+    activeSegments,
+    setProfile,
+    individualSession,
+    companyModuleToggles,
+  } = useAppState()
 
   const [view, setView] = useState<string>(() => ACCESS_HOME_VIEW[currentProfile.id] ?? 'dashboard')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -153,9 +164,42 @@ const IndexPage: React.FC = () => {
 
   const isMultiStoreRetail = currentCompany.retailMultiStore === true && hasSegment('petshop')
 
+  /**
+   * Menu da sessão INDIVIDUAL (Tarefa 2): união LITERAL das áreas de todos os
+   * perfis acumulados da credencial — não o menu do perfil mais amplo.
+   * Ex.: Neusa (Recepção+Financeiro+Gerente) vê as três áreas somadas.
+   * Preserva os perfis demo antigos (sem credencial individual) como estão.
+   */
+  const individualMenuViews = individualSession
+    ? credentialMenuViews(individualSession.profileIds)
+    : []
+
   const navItems = useMemo(() => {
     // Financeiro logado: menu exclusivo da área de valores
     if (specialAccount === FINANCE_ACCOUNT.profileId) return financeiroNavItems
+    // Sessão de credencial INDIVIDUAL: menu = união das áreas dos perfis acumulados
+    if (individualSession) {
+      const byId = (id: string) => navItemById(id)
+      const allowed = individualMenuViews
+      // Gerente/financeiro acumulados também gerenciam acessos (área exclusiva)
+      const withAccessManagement =
+        (individualSession.profileIds.includes('prof_manager') ||
+          individualSession.profileIds.includes('fin_marcos')) &&
+        !allowed.includes('gestao-acessos')
+          ? [...allowed, 'gestao-acessos']
+          : allowed
+      const menu = withAccessManagement
+        .map((id) => byId(id))
+        .filter((def): def is NavItemDef => Boolean(def))
+      // "Configurações" fica no fim, como nos menus demo (área de gestão)
+      return [
+        ...menu,
+        ...['configuracoes' as const]
+          .filter(() => individualSession.profileIds.includes('prof_manager'))
+          .map(byId)
+          .filter((def): def is NavItemDef => Boolean(def)),
+      ]
+    }
     // Gerente: área própria (gestão de acessos) + operação + Compras (com segmento)
     if (currentProfile.role === 'manager') {
       const compras = hasSegment('clinica') || hasSegment('petshop') ? [comprasNavItem] : []
@@ -214,7 +258,20 @@ const IndexPage: React.FC = () => {
     currentCompany.id,
     hasSegment,
     isMultiStoreRetail,
+    individualSession,
+    individualMenuViews,
   ])
+
+  // Módulos desligados saem do menu de TODOS (peça 2) — inclusive do proprietário
+  const moduleGatedNavItems = useMemo(
+    () =>
+      navItems.filter((item) =>
+        modulesEnabled(navItemById(item.id)?.modules, companyModuleToggles),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [navItems, companyModuleToggles],
+  )
+  const gatedNavItems = moduleGatedNavItems
 
   // Ao trocar de perfil/conta/empresa, cai na view inicial do acesso (ou na primeira permitida)
   useEffect(() => {
@@ -223,12 +280,13 @@ const IndexPage: React.FC = () => {
       setView(ACCESS_HOME_VIEW[specialAccount] ?? 'financeiro')
       return
     }
-    if (home && navItems.some((i) => i.id === home)) {
+    if (home && gatedNavItems.some((i) => i.id === home)) {
       setView(home)
       return
     }
-    if (!navItems.some((i) => i.id === view)) {
-      setView(navItems[0]?.id ?? 'dashboard')
+    // View atual caiu fora do menu (módulo desligado, troca de acesso) → Área de Trabalho
+    if (!gatedNavItems.some((i) => i.id === view)) {
+      setView('dashboard')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProfile.id, currentCompany.id, specialAccount])
@@ -299,6 +357,10 @@ const IndexPage: React.FC = () => {
       case 'rh':
         return <RhView />
       default:
+        // Gate de módulos (peça 2): rota direta para módulo desligado cai na Área de Trabalho
+        if (!gatedNavItems.some((i) => i.id === view)) {
+          return <DashboardView onNavigate={setView} />
+        }
         return <DashboardView onNavigate={setView} />
     }
   }
@@ -362,7 +424,7 @@ const IndexPage: React.FC = () => {
     <Layout
       view={view}
       setView={setView}
-      navItems={navItems}
+      navItems={gatedNavItems}
       mobileMenuOpen={mobileMenuOpen}
       setMobileMenuOpen={setMobileMenuOpen}
       mobileDrawerOpen={mobileDrawerOpen}

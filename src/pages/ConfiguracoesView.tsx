@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { SEGMENT_MATRIX } from '@/data/demoData'
+import { COMPANY_MODULES } from '@/lib/companyModules'
 import {
   Settings,
   Palette,
@@ -43,7 +44,11 @@ export const ConfiguracoesView: React.FC = () => {
     documentTemplate,
     updateDocumentTemplate,
     resetDocumentTemplate,
+    companyModuleToggles,
+    toggleCompanyModule,
   } = useAppState()
+  // Toggles de módulo: proprietário e gerente (perfis demo e credenciais individuais)
+  const canManageModules = ['owner', 'manager'].includes(currentProfile.role)
   const { theme, setTheme } = useAppTheme()
   const [downloadState, setDownloadState] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
   const [downloadedName, setDownloadedName] = useState<string | null>(null)
@@ -405,6 +410,57 @@ export const ConfiguracoesView: React.FC = () => {
                 <AlertCircle className="w-3.5 h-3.5" />
                 Nenhum segmento ativo: apenas o núcleo comum (agenda, atendimento, tutores e pets)
                 permanece disponível.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Módulos liga/desliga da empresa ativa (peça 2 da segmentação) */}
+        <Card className="border shadow-sm lg:col-span-2">
+          <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <Layers className="w-4 h-4 text-primary" />
+              Módulos da Empresa (Ligar/Desligar)
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Áreas do sistema que ficam disponíveis no menu de todos nesta empresa. Desligar remove
+              o módulo da navegação imediatamente — acessar uma rota direta dele cai na Área de
+              Trabalho.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {canManageModules ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {COMPANY_MODULES.map((mod) => {
+                  const isOn = companyModuleToggles[mod.id] !== false
+                  return (
+                    <div
+                      key={mod.id}
+                      className={`p-3 rounded-lg border text-xs transition-colors ${
+                        isOn ? 'border-primary/60 bg-primary/10' : 'border-border/60 bg-card'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-bold text-foreground">{mod.label}</span>
+                        <Button
+                          size="sm"
+                          variant={isOn ? 'default' : 'outline'}
+                          className="h-7 text-[11px]"
+                          aria-label={`${isOn ? 'Desligar' : 'Ligar'} módulo ${mod.label}`}
+                          onClick={() => toggleCompanyModule(mod.id)}
+                        >
+                          {isOn ? 'Ligado' : 'Desligado'}
+                        </Button>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">{mod.description}</p>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Apenas proprietário e gerente podem ligar/desligar módulos da empresa.
               </p>
             )}
           </CardContent>
