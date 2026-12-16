@@ -82,7 +82,17 @@ import {
   DEMO_EVOLUTIONS,
 } from '@/data/demoData'
 import { toast } from 'sonner'
-import { ALL_ACCESS_ACCOUNTS, buildGeneratedAccess, type AccessAccount } from '@/lib/accessControl'
+import {
+  ALL_ACCESS_ACCOUNTS,
+  buildGeneratedAccess,
+  buildIndividualSessionProfile,
+  generateTemporaryPassword,
+  slugifyUsername,
+  type AccessAccount,
+  type CredentialLoginResult,
+  type IndividualCredential,
+} from '@/lib/accessControl'
+import { DEMO_INDIVIDUAL_CREDENTIALS } from '@/data/credentialData'
 import {
   type CommissionEntry,
   type CommissionPercentMap,
@@ -296,6 +306,27 @@ interface AppStateContextType {
   generatedAccounts: AccessAccount[]
   /** Valida credencial contra acessos fixos + gerados */
   loginWithCredentials: (username: string, password: string) => AccessAccount | null
+  /** Abre a sessão de uma credencial individual validada (o usuário vira "a pessoa") */
+  loginAsIndividual: (credential: IndividualCredential) => void
+  /** Sessão atual quando o login foi por credencial individual; null em perfil demo */
+  individualSession: IndividualCredential | null
+
+  // Logins individuais com perfis acumuláveis (peça 1 da segmentação de acessos)
+  individualCredentials: IndividualCredential[]
+  /** Cria credencial individual vinculada a uma pessoa da equipe com perfis acumulados */
+  createIndividualCredential: (data: {
+    personId: string | null
+    personName: string
+    personRoleLabel: string
+    profileIds: string[]
+    username?: string
+  }) => IndividualCredential | null
+  /** Revoga/libera a credencial individual (bloqueia o login no próximo acesso) */
+  setIndividualCredentialActive: (credentialId: string, active: boolean) => void
+  /** Valida usuário+senha: perfis demo OU credencial individual ativa */
+  loginUnified: (username: string, password: string) => CredentialLoginResult | null
+  /** Perfis demo + sessões individuais (para o seletor rápido) */
+  loginProfiles: DemoProfile[]
 
   // Ações da Agenda e Atendimentos
   createAppointment: (data: {
@@ -846,6 +877,67 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [generatedProfiles, setGeneratedProfiles] = useState<DemoProfile[]>([])
   const [generatedAccounts, setGeneratedAccounts] = useState<AccessAccount[]>([])
 
+  // Logins individuais com perfis acumuláveis (CREDENCIAL → PESSOA → PERFIS)
+  const [individualCredentials, setIndividualCredentials] = useState<IndividualCredential[]>(
+    DEMO_INDIVIDUAL_CREDENTIALS,
+  )
+  /** Sessão aberta por uma credencial individual (pessoa + perfis acumulados) */
+  const [individualSession, setIndividualSession] = useState<IndividualCredential | null>(null)
+
+  const createIndividualCredential = (data: {
+    personId: string | null
+    personName: string
+    personRoleLabel: string
+    profileIds: string[]
+    username?: string
+  }): IndividualCredential | null => {
+    if (!data.personName.trim()) return null
+    if (data.profileIds.length === 0) return null
+    const base = data.personName.trim()
+    const username =
+      data.username?.trim() || `${slugifyUsername(base) || `colaborador.${Date.now()}`}`
+    const credential: IndividualCredential = {
+      id: `cred_${Date.now()}`,
+      personId: data.personId,
+      personName: base,
+      personRoleLabel: data.personRoleLabel,
+      username,
+      password: generateTemporaryPassword(),
+      profileIds: [...data.profileIds],
+      active: true,
+      createdAt: new Date().toISOString().slice(0, 10),
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
+    }
+    setIndividualCredentials((prev) => [...prev, credential])
+    return credential
+  }
+
+  const setIndividualCredentialActive = (credentialId: string, active: boolean) => {
+    setIndividualCredentials((prev) =>
+      prev.map((c) => (c.id === credentialId ? { ...c, active } : c)),
+    )
+    // Revogar credencial individual fecha a sessão aberta por ela
+    if (!active) {
+      setIndividualSession((prev) => (prev && prev.id === credentialId ? null : prev))
+    }
+  }
+
+  /**
+   * Login unificado: resolve primeiro perfis demo/gerados e financeiro dedicado,
+   * depois credenciais individuais com perfis acumulados.
+   */
+  const loginUnified = (username: string, password: string): CredentialLoginResult | null => {
+    const demo = loginWithCredentials(username, password)
+    if (demo) return { type: 'demo', account: demo }
+    const u = username.trim().toLowerCase()
+    const cred = individualCredentials.find(
+      (c) => c.username.toLowerCase() === u && c.password === password && c.active,
+    )
+    if (!cred) return null
+    return { type: 'individual', credential: cred }
+  }
+
   const grantAccess = (profileId: string) => {
     setAccessGrants((prev) => ({ ...prev, [profileId]: true }))
   }
@@ -872,7 +964,29 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return found
   }
 
+  /** Abre a sessão de uma credencial individual: o usuário vira "a pessoa" */
+  const loginAsIndividual = (cred: IndividualCredential) => {
+    setIndividualSession(cred)
+    const prof = buildIndividualSessionProfile(cred)
+    setCurrentProfile(prof)
+    const targetCompany = DEMO_COMPANIES.find((c) => c.id === cred.companyId)
+    if (targetCompany) {
+      setCurrentCompanyId(targetCompany.id)
+      setCurrentUnitId(cred.unitId)
+    }
+    toast.success(`Bem-vindo(a), ${cred.personName} — perfis: ${prof.roleLabel}`)
+  }
+
   const handleSetProfile = (profileId: string) => {
+    // Sessão de credencial individual encerra ao trocar para um perfil demo
+    if (
+      profileId === 'prof_owner' ||
+      profileId.startsWith('prof_') ||
+      profileId.startsWith('gen_') ||
+      profileId === 'fin_marcos'
+    ) {
+      setIndividualSession(null)
+    }
     const prof = [...DEMO_PROFILES, ...generatedProfiles].find((p) => p.id === profileId)
     if (prof) {
       setCurrentProfile(prof)
@@ -1942,6 +2056,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         generateAccess,
         generatedAccounts,
         loginWithCredentials,
+        individualCredentials,
+        createIndividualCredential,
+        setIndividualCredentialActive,
+        loginUnified,
+        loginAsIndividual,
+        individualSession,
+        loginProfiles: [...DEMO_PROFILES, ...generatedProfiles],
         allProfiles: [...DEMO_PROFILES, ...generatedProfiles],
       }}
     >
