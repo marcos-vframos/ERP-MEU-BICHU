@@ -87,11 +87,13 @@ import {
   buildGeneratedAccess,
   buildIndividualSessionProfile,
   generateTemporaryPassword,
+  sessionAllowedUnitIds,
   slugifyUsername,
   type AccessAccount,
   type CredentialLoginResult,
   type IndividualCredential,
 } from '@/lib/accessControl'
+import { defaultModulesForCompany } from '@/lib/companyModules'
 import { DEMO_INDIVIDUAL_CREDENTIALS } from '@/data/credentialData'
 import {
   type CommissionEntry,
@@ -125,6 +127,16 @@ interface AppStateContextType {
   activeSegments: BusinessSegment[]
   hasSegment: (segment: BusinessSegment) => boolean
   toggleSegment: (segment: BusinessSegment) => void
+
+  // Módulos LIGÁVEIS/DESLIGÁVEIS da empresa corrente (Configurações → Módulos)
+  /** Estado ligado/desligado por módulo, só da empresa corrente */
+  companyModuleToggles: Record<string, boolean>
+  hasModule: (moduleId: string) => boolean
+  toggleCompanyModule: (moduleId: string) => void
+
+  // Escopo de unidades/empresas da sessão (null = troca livre: proprietário/admin)
+  allowedCompanyIds: string[] | null
+  allowedUnitIds: string[] | null
 
   // Dados operacionais (núcleo comum a todo segmento)
   appointments: AppointmentRecord[]
