@@ -437,7 +437,7 @@ export const DEMO_TUTORS: TutorContact[] = [
   {
     id: 'tut_1',
     name: 'Patrícia Alvarenga Silva',
-    phone: '11 98765-4321',
+    phone: '(11) 98765-4321',
     email: 'patricia.alvarenga@exemplo.com.br',
     document: '284.912.788-02',
     address: 'Rua Bela Cintra, 890, Apto 102 - Consolação, São Paulo/SP',
@@ -459,7 +459,7 @@ export const DEMO_TUTORS: TutorContact[] = [
   {
     id: 'tut_3',
     name: 'Juliana Beatriz Fontes',
-    phone: '11 3083-7712',
+    phone: '+55 11 3083-7712',
     email: 'juliana.fontes@exemplo.com.br',
     document: '312.445.678-90',
     address: 'Rua dos Pinheiros, 412 - Pinheiros, São Paulo/SP',
@@ -470,7 +470,7 @@ export const DEMO_TUTORS: TutorContact[] = [
   {
     id: 'tut_4',
     name: 'Fernando Rocha Peixoto',
-    phone: '(21) 3349-1078',
+    phone: '+55 21 3349-1078',
     email: 'fernando.rocha@exemplo.com.br',
     document: '089.771.233-45',
     address: 'Rua Harmonia, 310 - Vila Madalena, São Paulo/SP',
@@ -480,8 +480,7 @@ export const DEMO_TUTORS: TutorContact[] = [
   },
 ]
 
-// Fase 4 (CRM): data relativa ao mês corrente para as campanhas terem alvos
-// (aniversário do pet no mês, recompra de ração vencida)
+// Data/hora correntes da massa demo (relativas a "hoje", nunca fixas)
 const crmToday = new Date()
 const isoDay = (d: Date) => d.toISOString().slice(0, 10)
 const dayThisMonth = (day: number) =>
@@ -496,11 +495,15 @@ const mondayThisWeek = () => {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   return d
 }
-const weekdayDate = (dow: number) => {
+export const weekdayDate = (dow: number) => {
   const d = mondayThisWeek()
   d.setDate(d.getDate() + dow)
   return isoDay(d)
 }
+/** Carimbo "AAAA-MM-DD HH:MM" relativo a hoje (n dias atrás, horário dado) */
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+/** Carimbo "AAAA-MM-DD HH:MM" relativo à segunda-feira desta semana */
+export const stampWeek = (dow: number, time: string) => `${weekdayDate(dow)} ${time}`
 
 export const DEMO_PETS: PetRecord[] = [
   {
@@ -663,7 +666,7 @@ export const DEMO_EXAMS: ClinicalExam[] = [
     id: 'ex_4',
     petId: 'pet_1',
     title: 'Dosagem de TSH e T4 Total (Perfil Tireoidiano)',
-    date: '2025-05-10',
+    date: daysAgo(3),
     laboratory: 'Laboratório VetPat Jardins',
     resultsSummary: 'Coleta realizada; aguardando processamento do laboratório parceiro.',
     status: 'pendente',
@@ -672,7 +675,7 @@ export const DEMO_EXAMS: ClinicalExam[] = [
     id: 'ex_5',
     petId: 'pet_2',
     title: 'Citologia Ceruminal Bilateral (Orelhas)',
-    date: '2025-05-10',
+    date: daysAgo(2),
     laboratory: 'Intern — Microscopia clínica',
     resultsSummary: 'Malassezia 3+ em ambos os canais. Realizada coleta antes da medicação tópica.',
     status: 'alterado',
@@ -724,7 +727,7 @@ export const DEMO_ANAMNESIS: AnamnesisRecord[] = [
     petId: 'pet_2',
     appointmentId: 'apt_102',
     authorName: 'Dr. Lucas Sampaio',
-    date: '2025-05-10',
+    date: weekdayDate(2),
     chiefComplaint: 'Otitis bilateral com prurido intenso e secreção amarelada há 5 dias.',
     appetite: 'normal',
     waterIntake: 'normal',
@@ -749,7 +752,7 @@ export const DEMO_WEIGHTS: WeightEntry[] = [
   {
     id: 'wei_2',
     petId: 'pet_1',
-    date: '2024-10-05',
+    date: daysAgo(430),
     weightKg: 28.9,
     bcs: 5,
     authorName: 'Dr. Lucas Sampaio',
@@ -765,7 +768,7 @@ export const DEMO_WEIGHTS: WeightEntry[] = [
   {
     id: 'wei_4',
     petId: 'pet_2',
-    date: '2025-02-20',
+    date: daysAgo(240),
     weightKg: 13.0,
     bcs: 6,
     authorName: 'Dr. Lucas Sampaio',
@@ -795,7 +798,7 @@ export const DEMO_PRESCRIPTIONS: PrescriptionRecord[] = [
     appointmentId: 'apt_102',
     authorName: 'Dr. Lucas Sampaio',
     authorLicense: 'CRMV-SP 32.890',
-    date: '2025-05-10',
+    date: weekdayDate(2),
     kind: 'medicamento',
     medication: 'Gentamicina + Betametasona + Clotrimazol (Otomax)',
     dose: '4 gotas',
@@ -823,7 +826,7 @@ export const DEMO_FEEDBACKS: TutorFeedback[] = [
     id: 'fb_1',
     petId: 'pet_2',
     appointmentId: 'apt_102',
-    date: '2025-05-10',
+    date: weekdayDate(2),
     authorName: 'Dr. Lucas Sampaio',
     summary:
       'Otitis bilateral em tratamento. Melhora esperada entre 7 e 10 dias com a medicação prescrita.',
@@ -839,7 +842,7 @@ export const DEMO_TRIAGES: TriageRecord[] = [
     id: 'tri_1',
     appointmentId: 'apt_102',
     petId: 'pet_2',
-    triageAt: '2025-05-10 10:05',
+    triageAt: stampWeek(2, '10:05'),
     temperatureC: 38.9,
     heartRateBpm: 128,
     respiratoryRateBpm: 32,
@@ -854,7 +857,7 @@ export const DEMO_TRIAGES: TriageRecord[] = [
     id: 'tri_2',
     appointmentId: 'apt_101',
     petId: 'pet_1',
-    triageAt: '2025-05-10 09:05',
+    triageAt: stampWeek(2, '08:32'),
     temperatureC: 38.4,
     heartRateBpm: 96,
     respiratoryRateBpm: 24,
@@ -919,7 +922,7 @@ export const DEMO_STAYS: HospitalizationStay[] = [
     petId: 'pet_1',
     petName: 'Pipoca',
     tutorName: 'Patrícia Alvarenga Silva',
-    admittedAt: '2025-05-10 08:30',
+    admittedAt: stampDay(1, '08:30'),
     reason: 'Pós-operatório de cirurgia abdominal (exploratória por ingestão de corpo estranho).',
     therapeuticPlan:
       'Fluidoterapia Ringer Lactato 10 ml/kg/h, tramadol 2 mg/kg IV 8/8h, enrofloxacina 5 mg/kg SC 24/24h. Jejum liberado gradualmente conforme aceitação.',
@@ -931,7 +934,7 @@ export const DEMO_STAYS: HospitalizationStay[] = [
     petId: 'pet_4',
     petName: 'Simba',
     tutorName: 'Fernando Rocha Peixoto',
-    admittedAt: '2025-05-09 19:10',
+    admittedAt: stampDay(2, '19:10'),
     reason:
       'Obstrução urinária por cristais (crise de Urolitíase felina) — desobstrução realizada.',
     therapeuticPlan:
@@ -945,7 +948,7 @@ export const DEMO_EVOLUTIONS: HospitalizationEvolution[] = [
     id: 'evo_1',
     stayId: 'stay_1',
     shift: 'manha',
-    recordedAt: '2025-05-10 07:40',
+    recordedAt: stampDay(0, '07:40'),
     authorName: 'Dra. Helena Cavalcanti',
     observation:
       'Paciente alerta, mucosas rosadas, dor controlada (Escala Glasgow 3/10). Aceitou água sem vômitos.',
@@ -957,7 +960,7 @@ export const DEMO_EVOLUTIONS: HospitalizationEvolution[] = [
     id: 'evo_2',
     stayId: 'stay_1',
     shift: 'noite',
-    recordedAt: '2025-05-10 01:15',
+    recordedAt: stampDay(0, '01:15'),
     authorName: 'Dr. Lucas Sampaio',
     observation:
       'Deitado em decúbito esternal, sem sinais de dor à palpação abdominal. Bolso urinário pequeno e vazio.',
@@ -969,7 +972,7 @@ export const DEMO_EVOLUTIONS: HospitalizationEvolution[] = [
     id: 'evo_3',
     stayId: 'stay_2',
     shift: 'manha',
-    recordedAt: '2025-05-10 08:00',
+    recordedAt: stampDay(0, '08:00'),
     authorName: 'Dra. Helena Cavalcanti',
     observation:
       'Cateter pérvio, produção urinária 2 ml/kg/h (adequada). Paciente estressado, manejo cat-friendly mantido.',
@@ -993,13 +996,13 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     serviceLabel: 'Consulta Clínica',
     staffId: 'prof_vet',
     staffName: 'Dr. Lucas Sampaio',
-    date: '2025-05-10',
-    timeSlot: '09:10',
+    date: weekdayDate(2),
+    timeSlot: '08:40',
     durationMinutes: 40,
     status: 'confirmed',
     notes: 'Revisão semestral preventiva e aferição de peso.',
-    price: 220,
-    historyLog: ['2025-05-01 10:00 - Agendado pela recepção'],
+    price: 227.4,
+    historyLog: [`${stampWeek(0, '16:20')} - Agendado pela recepção`],
   },
   {
     id: 'apt_102',
@@ -1014,15 +1017,15 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     serviceLabel: 'Consulta Clínica',
     staffId: 'prof_vet',
     staffName: 'Dr. Lucas Sampaio',
-    date: '2025-05-10',
-    timeSlot: '10:00',
+    date: weekdayDate(2),
+    timeSlot: '10:05',
     durationMinutes: 40,
     status: 'in_progress',
     notes: 'Avaliação de otite bilateral e secreção ocular.',
-    price: 220,
+    price: 221.15,
     historyLog: [
-      '2025-05-02 14:10 - Agendado',
-      '2025-05-10 10:02 - Atendimento iniciado pelo Dr. Lucas Sampaio',
+      `${stampWeek(1, '14:10')} - Agendado`,
+      `${stampWeek(2, '10:02')} - Atendimento iniciado pelo Dr. Lucas Sampaio`,
     ],
   },
   {
@@ -1038,13 +1041,13 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     serviceLabel: 'Banho',
     staffId: 'prof_bather',
     staffName: 'Robson Mendes',
-    date: '2025-05-10',
-    timeSlot: '11:00',
+    date: weekdayDate(2),
+    timeSlot: '11:20',
     durationMinutes: 60,
     status: 'confirmed',
     notes: 'Shampoo neutro hipoalergênico e desembolo de orelhas.',
-    price: 130,
-    historyLog: ['2025-05-03 09:30 - Agendamento confirmado'],
+    price: 134.8,
+    historyLog: [`${stampWeek(1, '09:30')} - Agendamento confirmado`],
   },
   {
     id: 'apt_104',
@@ -1059,13 +1062,13 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     serviceLabel: 'Banho & Tosa',
     staffId: 'prof_groomer',
     staffName: 'Fabiana Vasconcelos',
-    date: '2025-05-10',
-    timeSlot: '14:00',
+    date: weekdayDate(2),
+    timeSlot: '14:15',
     durationMinutes: 90,
     status: 'confirmed',
     notes: 'Tosa na tesoura estilo Spitz e tosa higiênica.',
-    price: 190,
-    historyLog: ['2025-05-04 11:20 - Agendamento criado'],
+    price: 186.45,
+    historyLog: [`${stampWeek(0, '11:20')} - Agendamento criado`],
   },
   {
     id: 'apt_105',
@@ -1073,23 +1076,23 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     unitId: 'unit_petshop_shopping',
     tutorId: 'tut_4',
     tutorName: 'Fernando Rocha Peixoto',
-    tutorPhone: '(11) 98221-5544',
+    tutorPhone: '+55 21 3349-1078',
     petId: 'pet_4',
     petName: 'Simba',
     service: 'tosa',
     serviceLabel: 'Tosa',
     staffId: 'prof_groomer',
     staffName: 'Fabiana Vasconcelos',
-    date: '2025-05-10',
-    timeSlot: '16:00',
+    date: weekdayDate(1),
+    timeSlot: '16:10',
     durationMinutes: 60,
     status: 'completed',
     notes: 'Tosa higiênica felina e escovação profunda.',
-    price: 150,
+    price: 152.3,
     historyLog: [
-      '2025-05-04 16:00 - Criado',
-      '2025-05-10 16:05 - Iniciado',
-      '2025-05-10 17:02 - Concluído com sucesso',
+      `${stampWeek(0, '16:00')} - Criado`,
+      `${stampWeek(1, '16:05')} - Iniciado`,
+      `${stampWeek(1, '17:02')} - Concluído com sucesso`,
     ],
   },
   {
@@ -1105,13 +1108,13 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     serviceLabel: 'Creche / Daycare',
     staffId: 'prof_manager',
     staffName: 'Carlos Alberto Prado',
-    date: '2025-05-10',
-    timeSlot: '08:00',
+    date: weekdayDate(2),
+    timeSlot: '08:10',
     durationMinutes: 480,
     status: 'in_progress',
     notes: 'Check-in creche diária, lanche da tarde fornecido pelo tutor.',
-    price: 110,
-    historyLog: ['2025-05-10 08:15 - Entrada confirmada na creche'],
+    price: 108.7,
+    historyLog: [`${stampWeek(2, '08:15')} - Entrada confirmada na creche`],
   },
   {
     id: 'apt_107',
@@ -1126,13 +1129,13 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     serviceLabel: 'Retorno Médico',
     staffId: 'prof_vet',
     staffName: 'Dr. Lucas Sampaio',
-    date: '2025-05-10',
-    timeSlot: '11:00',
+    date: weekdayDate(2),
+    timeSlot: '11:40',
     durationMinutes: 25,
     status: 'confirmed',
     notes: 'Reavaliação de peso e ajuste de dieta (BCS 4/9 — abaixo do ideal).',
-    price: 120,
-    historyLog: ['2025-05-05 09:00 - Retorno agendado após consulta prévia'],
+    price: 117.35,
+    historyLog: [`${stampWeek(0, '09:00')} - Retorno agendado após consulta prévia`],
   },
   {
     id: 'apt_108',
@@ -1140,22 +1143,22 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     unitId: 'unit_clinica_matriz',
     tutorId: 'tut_4',
     tutorName: 'Fernando Rocha Peixoto',
-    tutorPhone: '(11) 98221-5544',
+    tutorPhone: '+55 21 3349-1078',
     petId: 'pet_4',
     petName: 'Simba',
     service: 'cirurgia',
     serviceLabel: 'Cirurgia',
     staffId: 'prof_owner',
     staffName: 'Dra. Helena Cavalcanti',
-    date: '2025-05-10',
-    timeSlot: '14:00',
+    date: weekdayDate(4),
+    timeSlot: '14:15',
     durationMinutes: 120,
     status: 'confirmed',
     notes: 'Cirurgia de correção de obstrução urinária (uretrostomia perineal). NPO 8h antes.',
-    price: 3200,
+    price: 3184.5,
     historyLog: [
-      '2025-05-06 11:00 - Cirurgia agendada pela recepção',
-      '2025-05-08 15:00 - Exames pré-operatórios liberados',
+      `${stampWeek(1, '11:00')} - Cirurgia agendada pela recepção`,
+      `${stampWeek(2, '15:00')} - Exames pré-operatórios liberados`,
     ],
   },
 ]
@@ -1167,7 +1170,7 @@ export const DEMO_PRODUCTS: CatalogProduct[] = [
     name: 'Ração Super Premium Cães Adultos Raças Grandes 15kg',
     category: 'Alimentos',
     brand: 'NutriPet Prime',
-    price: 389.9,
+    price: 387.35,
     costPrice: 245.0,
     stock: 42,
     minStock: 10,
@@ -1180,8 +1183,8 @@ export const DEMO_PRODUCTS: CatalogProduct[] = [
     name: 'Antipulgas e Carrapatos Comprimido Mastigável 10-20kg',
     category: 'Medicamentos',
     brand: 'BravGuard',
-    price: 249.0,
-    costPrice: 168.0,
+    price: 247.85,
+    costPrice: 167.3,
     stock: 28,
     minStock: 8,
     unit: 'CX',
@@ -1193,8 +1196,8 @@ export const DEMO_PRODUCTS: CatalogProduct[] = [
     name: 'Shampoo Dermatológico Clorexidina 3% 500ml',
     category: 'Higiene & Estética',
     brand: 'DermoVet Care',
-    price: 89.5,
-    costPrice: 48.0,
+    price: 88.4,
+    costPrice: 47.65,
     stock: 19,
     minStock: 5,
     unit: 'FR',
@@ -1219,8 +1222,8 @@ export const DEMO_PRODUCTS: CatalogProduct[] = [
     name: 'Areia Higiênica Biodegradável Grãos Finos 4kg',
     category: 'Gatos',
     brand: 'BioGato Natural',
-    price: 59.9,
-    costPrice: 32.0,
+    price: 58.75,
+    costPrice: 31.2,
     stock: 35,
     minStock: 10,
     unit: 'SC',

@@ -49,7 +49,7 @@ export const DEMO_CONTRACTS: PetContract[] = [
     planLabel: 'Creche 3x semana — Mel',
     tutorId: 'tut_3',
     petId: 'pet_3',
-    monthlyAmount: 640,
+    monthlyAmount: 637.5,
     billingDay: 10,
     startDate: dayInCurrentMonth(10, -3),
     status: 'ativo',
@@ -72,7 +72,7 @@ export const DEMO_CONTRACTS: PetContract[] = [
     planLabel: 'Mensalidade Banho Quinzenal — Simba',
     tutorId: 'tut_4',
     petId: 'pet_4',
-    monthlyAmount: 220,
+    monthlyAmount: 218.7,
     billingDay: 15,
     startDate: dayInCurrentMonth(15, -5),
     status: 'ativo',
@@ -95,7 +95,7 @@ export const DEMO_CONTRACTS: PetContract[] = [
     planLabel: 'Pacote fisioterapia pós-cirúrgica',
     tutorId: 'tut_2',
     petId: 'pet_2',
-    monthlyAmount: 350,
+    monthlyAmount: 347.2,
     billingDay: 20,
     startDate: dayInCurrentMonth(20, -2),
     endDate: dayInCurrentMonth(20, 4),
@@ -157,7 +157,7 @@ export const DEMO_CONTRACT_CHECKINS: ContractCheckIn[] = [
     petId: 'pet_3',
     petName: 'Mel',
     checkInDate: dayInCurrentMonth(3, 0),
-    amount: 95,
+    amount: 94.7,
     notes: 'Creche dia extra (feriado).',
   },
   {
@@ -167,7 +167,7 @@ export const DEMO_CONTRACT_CHECKINS: ContractCheckIn[] = [
     petId: 'pet_3',
     petName: 'Mel',
     checkInDate: dayInCurrentMonth(7, 0),
-    amount: 95,
+    amount: 94.7,
   },
   {
     id: 'chk_3',
@@ -176,7 +176,7 @@ export const DEMO_CONTRACT_CHECKINS: ContractCheckIn[] = [
     petId: 'pet_3',
     petName: 'Mel',
     checkInDate: dayInCurrentMonth(12, 0),
-    amount: 95,
+    amount: 96.3,
   },
 ]
 

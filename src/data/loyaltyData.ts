@@ -9,6 +9,15 @@
  */
 import type { LoyaltyAccount, LoyaltyBenefit, LoyaltyRedemption } from '@/types/loyalty'
 
+/** Datas relativas a "hoje" para a massa demo não envelhecer */
+const daysAgo = (n: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() - n)
+  return d.toISOString().slice(0, 10)
+}
+
+const stampDaysAgo = (n: number, time: string) => `${daysAgo(n)} ${time}`
+
 /** Contas de fidelidade demo — uma por tutor (escopo da EMPRESA ativa) */
 export const DEMO_LOYALTY_ACCOUNTS: LoyaltyAccount[] = [
   {
@@ -16,25 +25,25 @@ export const DEMO_LOYALTY_ACCOUNTS: LoyaltyAccount[] = [
     companyId: 'comp_clinica',
     tutorId: 'tut_1',
     points: 214,
-    createdAt: '2026-06-02',
+    createdAt: daysAgo(210),
   },
-  { id: 'loy_2', companyId: 'comp_clinica', tutorId: 'tut_2', points: 96, createdAt: '2026-06-11' },
-  { id: 'loy_3', companyId: 'comp_clinica', tutorId: 'tut_3', points: 0, createdAt: '2026-07-20' },
+  { id: 'loy_2', companyId: 'comp_clinica', tutorId: 'tut_2', points: 96, createdAt: daysAgo(180) },
+  { id: 'loy_3', companyId: 'comp_clinica', tutorId: 'tut_3', points: 0, createdAt: daysAgo(140) },
   {
     id: 'loy_4',
     companyId: 'comp_shopping',
     tutorId: 'tut_4',
     points: 341,
-    createdAt: '2026-05-14',
+    createdAt: daysAgo(235),
   },
   {
     id: 'loy_5',
     companyId: 'comp_shopping',
     tutorId: 'tut_5',
     points: 58,
-    createdAt: '2026-08-01',
+    createdAt: daysAgo(120),
   },
-  { id: 'loy_6', companyId: 'comp_bairro', tutorId: 'tut_6', points: 122, createdAt: '2026-07-05' },
+  { id: 'loy_6', companyId: 'comp_bairro', tutorId: 'tut_6', points: 122, createdAt: daysAgo(160) },
 ]
 
 /** Catálogo de benefícios demo, com custo em pontos */
@@ -77,7 +86,7 @@ export const DEMO_LOYALTY_REDEMPTIONS: LoyaltyRedemption[] = [
     benefitId: 'ben_brinde',
     benefitLabel: 'Brinde da loja',
     costPoints: 80,
-    date: '2026-11-12 10:34',
+    date: stampDaysAgo(21, '10:34'),
     status: 'concluido',
   },
   {
@@ -87,7 +96,7 @@ export const DEMO_LOYALTY_REDEMPTIONS: LoyaltyRedemption[] = [
     benefitId: 'ben_consulta',
     benefitLabel: 'Desconto de 50% na consulta',
     costPoints: 200,
-    date: '2026-12-02 15:10',
+    date: stampDaysAgo(9, '15:10'),
     status: 'concluido',
   },
 ]

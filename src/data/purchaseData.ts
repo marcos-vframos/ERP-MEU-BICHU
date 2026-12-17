@@ -66,6 +66,12 @@ export const DEMO_SUPPLIERS: Supplier[] = [
 /* Pedidos de compra iniciais (estado demo)                            */
 /* ------------------------------------------------------------------ */
 
+const daysFromNow = (offset: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() + offset)
+  return d.toISOString().slice(0, 10)
+}
+
 export const DEMO_PURCHASE_ORDERS: PurchaseOrder[] = [
   {
     id: 'po_1001',
@@ -89,7 +95,7 @@ export const DEMO_PURCHASE_ORDERS: PurchaseOrder[] = [
       },
     ],
     status: 'rascunho',
-    createdAt: '2025-05-08',
+    createdAt: daysFromNow(-2),
     notes: 'Reposição de vacinas V10 e soros da UTI.',
   },
   {
@@ -103,19 +109,19 @@ export const DEMO_PURCHASE_ORDERS: PurchaseOrder[] = [
         catalogItemName: 'Ração Super Premium Cães Adultos Raças Grandes 15kg',
         unit: 'UN',
         quantity: 12,
-        unitPrice: 245.0,
+        unitPrice: 243.67,
       },
       {
         catalogItemId: 'rprod_petisco',
         catalogItemName: 'Petisco Mastigável Limpeza Dental 200g',
         unit: 'PCT',
         quantity: 24,
-        unitPrice: 18.0,
+        unitPrice: 17.85,
       },
     ],
     status: 'enviado',
-    createdAt: '2025-05-06',
-    sentAt: '2025-05-07',
+    createdAt: daysFromNow(-4),
+    sentAt: daysFromNow(-3),
     notes: 'Pedido consolidado para as 3 lojas (Morumbi recebe primeiro).',
   },
   {
@@ -129,13 +135,13 @@ export const DEMO_PURCHASE_ORDERS: PurchaseOrder[] = [
         catalogItemName: 'Ração Traditional Cães Adultos 20kg',
         unit: 'UN',
         quantity: 10,
-        unitPrice: 112.0,
+        unitPrice: 111.4,
       },
     ],
     status: 'recebido',
-    createdAt: '2025-04-28',
-    sentAt: '2025-04-29',
-    receivedAt: '2025-05-02',
+    createdAt: daysFromNow(-12),
+    sentAt: daysFromNow(-11),
+    receivedAt: daysFromNow(-8),
     notes: 'Recebido e conferido pelo José Carlos.',
   },
 ]

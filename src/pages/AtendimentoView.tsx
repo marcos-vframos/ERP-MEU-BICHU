@@ -64,7 +64,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
 
   // Modal de Reagendamento
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false)
-  const [rescheduleDate, setRescheduleDate] = useState('2025-05-11')
+  const [rescheduleDate, setRescheduleDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [rescheduleTime, setRescheduleTime] = useState('10:00')
 
   // Modal de Cancelamento

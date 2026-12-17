@@ -44,7 +44,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     createAppointment,
   } = useAppState()
 
-  const [selectedDate, setSelectedDate] = useState<string>('2025-05-10')
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    new Date().toISOString().slice(0, 10),
+  )
   const [filterStaff, setFilterStaff] = useState<string>('all')
   const [filterStatus, setFilterStatus] = useState<string>('all')
 
