@@ -25,6 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useAppState } from '@/contexts/AppStateContext'
+import { EmptyState } from '@/components/EmptyState'
 import {
   COMMISSION_STATUS_LABELS,
   FINANCE_STATUS_LABELS,
@@ -316,9 +317,11 @@ const EntriesPanel: React.FC<{
           />
         )}
         {props.entries.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            Nenhum lançamento nesta conta.
-          </p>
+          <EmptyState
+            icon={Wallet}
+            title="Nenhum lançamento nesta conta"
+            description="Use “Novo lançamento” para registrar a primeira entrada ou despesa."
+          />
         ) : (
           props.entries.map((entry) => (
             <EntryRow

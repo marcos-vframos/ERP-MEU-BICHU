@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { EmptyState } from '@/components/EmptyState'
 import { Label } from '@/components/ui/label'
 import {
   Dialog,
@@ -180,9 +181,11 @@ export const AgendamentoOnlineView: React.FC = () => {
           </CardHeader>
           <CardContent className="p-4 space-y-3">
             {pendingRequests.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted-foreground">
-                Nenhuma solicitação pendente — fila em dia.
-              </div>
+              <EmptyState
+                icon={Inbox}
+                title="Nenhuma solicitação pendente"
+                description="Fila em dia. Novas solicitações do site aparecem aqui para aceitar ou recusar."
+              />
             ) : (
               pendingRequests.map((req) => (
                 <RequestCard
@@ -213,9 +216,11 @@ export const AgendamentoOnlineView: React.FC = () => {
           </CardHeader>
           <CardContent className="p-4 space-y-3">
             {handledRequests.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted-foreground">
-                Nenhuma solicitação avaliada ainda.
-              </div>
+              <EmptyState
+                icon={Clock}
+                title="Nenhuma solicitação avaliada"
+                description="Aceitas e recusadas ficam registradas aqui assim que o Balcão responder a primeira."
+              />
             ) : (
               handledRequests.map((req) => (
                 <RequestCard key={req.id} request={req} onAccept={() => {}} onReject={openReject} />

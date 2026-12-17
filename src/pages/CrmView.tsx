@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
+import { EmptyState } from '@/components/EmptyState'
 import { useAppState } from '@/contexts/AppStateContext'
 import { CRM_CAMPAIGNS, type CrmCampaignId } from '@/types/contract'
 import { useCrmState } from '@/contexts/CrmStateContext'
@@ -57,9 +58,10 @@ const CampaignPanel: React.FC<{ campaignId: CrmCampaignId }> = ({ campaignId }) 
       </CardHeader>
       <CardContent className="p-0">
         {targets.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">
-            Nenhum pet/tutor se encaixa nesta campanha hoje.
-          </p>
+          <EmptyState
+            title="Nenhum alvo nesta campanha"
+            description="Nenhum pet ou tutor se encaixa nesta campanha hoje. A lista é atualizada a cada dia."
+          />
         ) : (
           <div className="divide-y divide-border/40">
             {targets.map((t) => {

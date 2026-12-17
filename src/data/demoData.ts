@@ -437,7 +437,7 @@ export const DEMO_TUTORS: TutorContact[] = [
   {
     id: 'tut_1',
     name: 'Patrícia Alvarenga Silva',
-    phone: '(11) 98765-4321',
+    phone: '11 98765-4321',
     email: 'patricia.alvarenga@exemplo.com.br',
     document: '284.912.788-02',
     address: 'Rua Bela Cintra, 890, Apto 102 - Consolação, São Paulo/SP',
@@ -459,7 +459,7 @@ export const DEMO_TUTORS: TutorContact[] = [
   {
     id: 'tut_3',
     name: 'Juliana Beatriz Fontes',
-    phone: '(11) 99887-2233',
+    phone: '11 3083-7712',
     email: 'juliana.fontes@exemplo.com.br',
     document: '312.445.678-90',
     address: 'Rua dos Pinheiros, 412 - Pinheiros, São Paulo/SP',
@@ -470,7 +470,7 @@ export const DEMO_TUTORS: TutorContact[] = [
   {
     id: 'tut_4',
     name: 'Fernando Rocha Peixoto',
-    phone: '(11) 98221-5544',
+    phone: '(21) 3349-1078',
     email: 'fernando.rocha@exemplo.com.br',
     document: '089.771.233-45',
     address: 'Rua Harmonia, 310 - Vila Madalena, São Paulo/SP',
@@ -984,7 +984,7 @@ export const DEMO_APPOINTMENTS: AppointmentRecord[] = [
     staffId: 'prof_vet',
     staffName: 'Dr. Lucas Sampaio',
     date: '2025-05-10',
-    timeSlot: '09:00',
+    timeSlot: '09:10',
     durationMinutes: 40,
     status: 'confirmed',
     notes: 'Revisão semestral preventiva e aferição de peso.',

@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { EmptyState } from '@/components/EmptyState'
 import type { StockItemKind } from '@/types/petErp'
 import { toast } from 'sonner'
 import { AlertTriangle, PackageSearch, PackageX, Warehouse } from 'lucide-react'
@@ -151,9 +152,11 @@ export const EstoqueView: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0">
           {items.length === 0 ? (
-            <p className="p-8 text-center text-xs text-muted-foreground">
-              Nenhum item encontrado com os filtros atuais.
-            </p>
+            <EmptyState
+              icon={PackageSearch}
+              title="Nenhum item com esse filtro"
+              description={`Limpe a busca ou troque o status para ver todo o estoque de ${currentCompany.name}.`}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">

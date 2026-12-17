@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
+import { EmptyState } from '@/components/EmptyState'
 import { useAppState } from '@/contexts/AppStateContext'
 import { useContractState } from '@/contexts/ContractStateContext'
 import { useCrmState } from '@/contexts/CrmStateContext'
@@ -409,9 +410,10 @@ const ContractsPanel: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0">
           {contracts.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">
-              Nenhum contrato assinado para esta empresa.
-            </p>
+            <EmptyState
+              title="Nenhum contrato assinado"
+              description="Assine o primeiro contrato desta empresa pelo botão acima para começar a cobrança recorrente."
+            />
           ) : (
             <div className="divide-y divide-border/40">
               {contracts.map((c) => (
@@ -449,9 +451,10 @@ const CheckInsPanel: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0">
           {checkIns.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">
-              Nenhum check-in registrado neste mês.
-            </p>
+            <EmptyState
+              title="Nenhum check-in neste mês"
+              description="Os check-ins de hotel e creche aparecem aqui assim que forem registrados abaixo."
+            />
           ) : (
             <div className="divide-y divide-border/40">
               {checkIns.map((ci) => (
@@ -487,9 +490,10 @@ const CheckInsPanel: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0">
           {hotelContracts.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">
-              Nenhum contrato de hotel/creche ativo.
-            </p>
+            <EmptyState
+              title="Nenhum contrato ativo"
+              description="Ative um contrato de hotel ou creche na aba Contratos para liberar o check-in."
+            />
           ) : (
             <div className="divide-y divide-border/40">
               {hotelContracts.map((c) => (

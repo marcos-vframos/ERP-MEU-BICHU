@@ -27,6 +27,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { EmptyState } from '@/components/EmptyState'
 import { usePurchaseState } from '@/contexts/PurchaseStateContext'
 import { useAppState } from '@/contexts/AppStateContext'
 import {
@@ -282,9 +283,10 @@ const OrdersPanel: React.FC = () => {
       </CardHeader>
       <CardContent className="p-0">
         {orders.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">
-            Nenhum pedido de compra — gere um a partir das sugestões.
-          </p>
+          <EmptyState
+            title="Nenhum pedido de compra"
+            description="Gere um pedido a partir das sugestões de reposição para iniciar uma compra."
+          />
         ) : (
           <div className="divide-y divide-border/40">
             {orders.map((o) => (

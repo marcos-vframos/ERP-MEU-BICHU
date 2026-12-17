@@ -30,6 +30,7 @@ import {
   Activity,
   ShieldCheck,
 } from 'lucide-react'
+import { EmptyState } from '@/components/EmptyState'
 
 interface AtendimentoViewProps {
   initialAppointmentId?: string
@@ -166,9 +167,11 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
 
           <CardContent className="p-0 divide-y divide-border/50 max-h-[580px] overflow-y-auto">
             {companyAppointments.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted-foreground">
-                Nenhum atendimento registrado nesta unidade hoje.
-              </div>
+              <EmptyState
+                icon={Calendar}
+                title="Nenhum atendimento hoje"
+                description="A fila desta unidade aparece aqui conforme a agenda do dia — confira a Agenda para encaixar."
+              />
             ) : (
               companyAppointments.map((apt) => {
                 const isSelected = apt.id === activeAppointment?.id
@@ -235,8 +238,13 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
         {/* Coluna Central e Direita: Painel de Controle Contextual do Atendimento */}
         <div className="lg:col-span-2 space-y-6">
           {!activeAppointment ? (
-            <Card className="p-12 text-center text-muted-foreground">
-              Selecione um atendimento na lista à esquerda.
+            <Card>
+              <EmptyState
+                icon={PawPrint}
+                title="Nenhum atendimento selecionado"
+                description="Escolha um atendimento na lista à esquerda para iniciar, concluir ou reagendar."
+                className="py-12"
+              />
             </Card>
           ) : (
             <>

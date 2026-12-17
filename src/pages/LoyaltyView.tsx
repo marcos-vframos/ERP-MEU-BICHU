@@ -17,6 +17,7 @@ import {
 import { Gift, Trophy, Star, Sparkles, Award } from 'lucide-react'
 import { LOYALTY_TIERS, factorLabel, fmtBrl } from '@/lib/loyaltyRules'
 import type { LoyaltyTierId } from '@/types/loyalty'
+import { EmptyState } from '@/components/EmptyState'
 
 interface LoyaltyViewProps {
   /** Editar regra exige gerência (gerente/proprietário) */
@@ -126,9 +127,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
         </CardHeader>
         <CardContent className="pt-3">
           {ranking.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-4 text-center">
-              Nenhum cliente no programa de fidelidade para esta empresa.
-            </p>
+            <EmptyState
+              title="Nenhum cliente no programa"
+              description="Os clientes entram no ranking assim que acumulam a primeira compra ou atendimento."
+            />
           ) : (
             <div className="divide-y divide-border/40 text-xs">
               {ranking.map((entry, index) => {
@@ -169,7 +171,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
                           setRedeemForTutor(tutor.id)
                         }}
                       >
-                        <Gift className="w-3 h-3" /> Resgatar
+                        <Gift className="w-3 h-3" /> Resgatar pontos
                       </Button>
                     </div>
                   </div>

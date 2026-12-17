@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Syringe, Send, CheckCircle2, Info } from 'lucide-react'
 import type { VaccineReminderChannel } from '@/types/vaccineReminders'
+import { EmptyState } from '@/components/EmptyState'
 
 const CHANNEL_LABELS: Record<VaccineReminderChannel, string> = {
   whatsapp: 'WhatsApp',
@@ -67,9 +68,10 @@ export const VaccineReminderView: React.FC = () => {
         </CardHeader>
         <CardContent className="pt-3">
           {queue.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-4 text-center">
-              Nenhuma vacina vencendo ou vencida nos próximos {windowDays} dias para esta empresa.
-            </p>
+            <EmptyState
+              title="Nenhum lembrete pendente"
+              description={`Nenhuma vacina vence ou venceu nos próximos ${windowDays} dias nesta empresa.`}
+            />
           ) : (
             <div className="divide-y divide-border/40 text-xs">
               {queue.map((e) => {
@@ -99,7 +101,7 @@ export const VaccineReminderView: React.FC = () => {
                           className="text-xs gap-1"
                           onClick={() => markAsSent(e.petId, e.vaccineId, 'whatsapp')}
                         >
-                          <Send className="w-3 h-3" /> Marcar como enviado
+                          <Send className="w-3 h-3" /> Registrar envio
                         </Button>
                       )}
                     </div>
@@ -119,9 +121,10 @@ export const VaccineReminderView: React.FC = () => {
         </CardHeader>
         <CardContent className="pt-3">
           {records.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-4 text-center">
-              Nenhum envio registrado nesta empresa.
-            </p>
+            <EmptyState
+              title="Nenhum envio registrado"
+              description="Os envios feitos pela fila acima aparecem aqui com canal e responsável."
+            />
           ) : (
             <div className="divide-y divide-border/40 text-xs">
               {records.map((r) => {

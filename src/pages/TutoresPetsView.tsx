@@ -36,6 +36,7 @@ import {
   Search,
 } from 'lucide-react'
 import { getPetSectionsForSegments } from '@/lib/segmentServices'
+import { EmptyState } from '@/components/EmptyState'
 import {
   PetSegmentSections,
   DEFAULT_PET_SEGMENT_STATE,
@@ -219,9 +220,11 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
 
           <CardContent className="p-0 divide-y divide-border/50 max-h-[560px] overflow-y-auto">
             {filteredTutors.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted-foreground">
-                Nenhum tutor encontrado para a busca.
-              </div>
+              <EmptyState
+                icon={Search}
+                title="Nenhum tutor encontrado"
+                description="Confira o nome, o telefone ou o nome do pet na busca, ou cadastre um novo tutor."
+              />
             ) : (
               filteredTutors.map((tutor) => {
                 const isSelected = tutor.id === activeTutor?.id
