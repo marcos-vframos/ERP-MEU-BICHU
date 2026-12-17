@@ -1,4 +1,524 @@
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+export const DEMO_PETS: PetRecord[] = [
+  {
+    id: 'pet_1',
+=======
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======import {
+=======
 import {
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======import {
   BusinessCompany,
   DemoProfile,
   TutorContact,
@@ -487,6 +1007,12 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10)
 const dayThisMonth = (day: number) =>
   isoDay(new Date(crmToday.getFullYear(), crmToday.getMonth(), day))
 const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
 
 // Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
 // num único dia — segunda-feira da semana atual como base
@@ -500,7 +1026,125 @@ const weekdayDate = (dow: number) => {
   d.setDate(d.getDate() + dow)
   return isoDay(d)
 }
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
 const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+
+export const DEMO_PETS: PetRecord[] = [
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
 const todayISO = isoDay(crmToday)
 const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
 =======
