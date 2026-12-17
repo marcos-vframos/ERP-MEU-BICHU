@@ -93,8 +93,8 @@ export const MeuBichuView: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Smartphone className="w-5 h-5 text-muted-foreground" />
             Integração Meu Bichu
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -124,7 +124,7 @@ export const MeuBichuView: React.FC = () => {
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-primary" /> Vínculos de tutores ({links.length})
+            <Link2 className="w-4 h-4 text-muted-foreground" /> Vínculos de tutores ({links.length})
           </CardTitle>
           <CardDescription className="text-xs">
             Só há despacho para tutores com vínculo ativo no app.
@@ -213,7 +213,10 @@ export const MeuBichuView: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="outline" className="text-[10px] gap-1.5 border-primary/50 text-primary">
+        <Badge
+          variant="outline"
+          className="text-[10px] gap-1.5 border-border text-muted-foreground"
+        >
           {CONNECTOR_ICON[connectorFilter]}
           {MEU_BICHU_CONNECTOR_LABELS[connectorFilter]}
         </Badge>
@@ -251,12 +254,15 @@ export const MeuBichuView: React.FC = () => {
             >
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant="outline" className="text-[10px] border-primary/50 text-primary">
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] border-border text-muted-foreground"
+                  >
                     {AREA_LABEL[e.area]}
                   </Badge>
                   <Badge
                     variant="outline"
-                    className="text-[10px] border-violet-500/50 text-violet-400"
+                    className="text-[10px] border-border text-muted-foreground"
                   >
                     {SCOPE_BADGE_LABEL[e.scope] ?? e.scope}
                   </Badge>

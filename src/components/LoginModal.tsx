@@ -74,8 +74,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLogin
       <Card className="w-full max-w-lg bg-card text-foreground border-border shadow-xl">
         <CardHeader className="border-b border-border/50 pb-4">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-lg font-bold flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-primary" />
+            <CardTitle className="text-lg font-semibold flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-muted-foreground" />
               Acesso ao Sistema
             </CardTitle>
             <Button
@@ -170,7 +170,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLogin
                         height={32}
                       />
                       <div>
-                        <p className="font-bold text-foreground text-xs leading-tight">
+                        <p className="font-semibold text-foreground text-xs leading-tight">
                           {prof.name}
                         </p>
                         <p className="text-[11px] text-muted-foreground">

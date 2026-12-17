@@ -91,8 +91,8 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
       {/* Regra atual + resumo */}
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
-          <CardTitle className="text-base font-bold flex items-center gap-2">
-            <Star className="w-4 h-4 text-primary" />
+          <CardTitle className="text-base font-semibold flex items-center gap-2">
+            <Star className="w-4 h-4 text-muted-foreground" />
             Fidelidade de Clientes
           </CardTitle>
           <CardDescription className="text-xs">
@@ -104,15 +104,15 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
         <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
             <span className="text-muted-foreground block">Clientes no programa</span>
-            <span className="text-lg font-bold">{ranking.length}</span>
+            <span className="text-lg font-semibold tabular-nums">{ranking.length}</span>
           </div>
           <div>
             <span className="text-muted-foreground block">Pontos emitidos (acumulado)</span>
-            <span className="text-lg font-bold">{totalPoints} pt</span>
+            <span className="text-lg font-semibold tabular-nums">{totalPoints} pt</span>
           </div>
           <div>
             <span className="text-muted-foreground block">Resgates registrados</span>
-            <span className="text-lg font-bold">{redemptions.length}</span>
+            <span className="text-lg font-semibold tabular-nums">{redemptions.length}</span>
           </div>
         </CardContent>
       </Card>
@@ -121,7 +121,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-amber-400" />
+            <Trophy className="w-4 h-4 text-muted-foreground" />
             Ranking de clientes por pontos
           </CardTitle>
         </CardHeader>
@@ -161,7 +161,9 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
                       >
                         {LOYALTY_TIERS[entry.tier.id].icon} {entry.tier.label}
                       </Badge>
-                      <span className="font-mono font-bold text-foreground">{entry.points} pt</span>
+                      <span className="font-mono font-semibold tabular-nums text-foreground">
+                        {entry.points} pt
+                      </span>
                       <Button
                         size="sm"
                         variant="outline"
@@ -187,7 +189,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
         <Card className="border shadow-sm">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Award className="w-4 h-4 text-primary" />
+              <Award className="w-4 h-4 text-muted-foreground" />
               Conta do cliente
             </CardTitle>
           </CardHeader>
@@ -214,7 +216,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
               <>
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-2xl font-bold">{selected.points} pt</div>
+                    <div className="text-2xl font-semibold tabular-nums">{selected.points} pt</div>
                     <div className="text-muted-foreground">
                       {selected.spentTotalBrl > 0 && (
                         <>Total gasto: {fmtBrl(selected.spentTotalBrl)}</>
@@ -230,7 +232,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
                 </div>
                 {selected.next && (
                   <div className="p-2.5 rounded bg-muted/30 border border-border/50">
-                    <Sparkles className="w-3.5 h-3.5 inline mr-1 text-primary" />
+                    <Sparkles className="w-3.5 h-3.5 inline mr-1 text-muted-foreground" />
                     Faltam <strong>{selected.next.pointsToNext} pt</strong> para{' '}
                     <strong>{selected.next.tier.label}</strong>
                   </div>
@@ -425,7 +427,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Saldo</span>
-                    <span className="font-mono font-bold">{acc.points} pt</span>
+                    <span className="font-mono font-semibold tabular-nums">{acc.points} pt</span>
                   </div>
                   <div className="space-y-2">
                     {benefits.map((b) => {

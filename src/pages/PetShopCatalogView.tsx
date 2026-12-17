@@ -39,9 +39,9 @@ const StockTable: React.FC<{ storeId?: string; storeName?: string }> = ({ storeI
       <CardHeader className="pb-3 border-b border-border/50">
         <CardTitle className="text-sm font-semibold flex items-center gap-2">
           {storeId ? (
-            <Store className="w-4 h-4 text-primary" />
+            <Store className="w-4 h-4 text-muted-foreground" />
           ) : (
-            <Warehouse className="w-4 h-4 text-primary" />
+            <Warehouse className="w-4 h-4 text-muted-foreground" />
           )}
           {storeId ? `Estoque da Loja — ${storeName}` : 'Estoque Consolidado da Rede'}
         </CardTitle>
@@ -90,7 +90,7 @@ const StockTable: React.FC<{ storeId?: string; storeName?: string }> = ({ storeI
                   </td>
                   <td className="p-3">
                     {storeId ? (
-                      <span className="font-bold text-foreground">
+                      <span className="font-semibold tabular-nums text-foreground">
                         {row.total} {row.product.unit}
                       </span>
                     ) : (
@@ -110,7 +110,7 @@ const StockTable: React.FC<{ storeId?: string; storeName?: string }> = ({ storeI
                   <td className="p-3 text-muted-foreground">
                     {row.min} {row.product.unit}
                   </td>
-                  <td className="p-3 font-bold text-foreground">
+                  <td className="p-3 font-semibold tabular-nums text-foreground">
                     {row.product.soldByWeight
                       ? `${brl(row.product.pricePerKg ?? row.product.price)}/kg`
                       : brl(row.product.price)}
@@ -154,8 +154,8 @@ export const PetShopCatalogView: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
-        <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <Package className="w-5 h-5 text-primary" />
+        <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+          <Package className="w-5 h-5 text-muted-foreground" />
           Catálogo Central & Estoque
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">

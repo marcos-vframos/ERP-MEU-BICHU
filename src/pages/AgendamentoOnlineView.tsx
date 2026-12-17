@@ -52,7 +52,7 @@ const RequestCard: React.FC<{
       <CardHeader className="pb-2 border-b border-border/50">
         <CardTitle className="text-sm font-semibold flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
-            <CalendarClock className="w-4 h-4 text-primary" />
+            <CalendarClock className="w-4 h-4 text-muted-foreground" />
             {request.serviceLabel}
           </span>
           <Badge variant="outline" className={`text-[10px] ${meta.className}`}>
@@ -153,8 +153,8 @@ export const AgendamentoOnlineView: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
-        <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <CalendarClock className="w-5 h-5 text-primary" />
+        <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+          <CalendarClock className="w-5 h-5 text-muted-foreground" />
           Agendamento Online — Solicitações do Tutor
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
@@ -169,7 +169,7 @@ export const AgendamentoOnlineView: React.FC = () => {
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-sm font-semibold flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <Inbox className="w-4 h-4 text-primary" /> Fila de solicitações
+                <Inbox className="w-4 h-4 text-muted-foreground" /> Fila de solicitações
               </span>
               <Badge variant="secondary" className="text-xs">
                 {pendingRequests.length} pendente(s)

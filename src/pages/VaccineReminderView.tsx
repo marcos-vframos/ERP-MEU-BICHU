@@ -44,8 +44,8 @@ export const VaccineReminderView: React.FC = () => {
     <div className="space-y-6" aria-label="Lembretes de vacinação">
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
-          <CardTitle className="text-base font-bold flex items-center gap-2">
-            <Syringe className="w-4 h-4 text-primary" />
+          <CardTitle className="text-base font-semibold flex items-center gap-2">
+            <Syringe className="w-4 h-4 text-muted-foreground" />
             Lembretes de vacina — fila por pet (janela de {windowDays} dias)
           </CardTitle>
           <CardDescription className="text-xs">

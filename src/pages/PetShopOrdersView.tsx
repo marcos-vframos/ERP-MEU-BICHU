@@ -58,8 +58,8 @@ export const PetShopOrdersView: React.FC = () => {
       className="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs"
     >
       <div>
-        <div className="font-bold text-foreground flex items-center gap-2 flex-wrap">
-          <span className="font-mono text-primary">{o.id}</span>
+        <div className="font-semibold text-foreground flex items-center gap-2 flex-wrap">
+          <span className="font-mono">{o.id}</span>
           <span>•</span>
           <span>{o.tutorName}</span>
           {o.petName && <span className="text-muted-foreground">({o.petName})</span>}
@@ -100,8 +100,8 @@ export const PetShopOrdersView: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
-        <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-primary" />
+        <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+          <ClipboardList className="w-5 h-5 text-muted-foreground" />
           Encomendas
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
@@ -120,7 +120,7 @@ export const PetShopOrdersView: React.FC = () => {
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Plus className="w-4 h-4 text-primary" /> Registrar Encomenda
+            <Plus className="w-4 h-4 text-muted-foreground" /> Registrar Encomenda
           </CardTitle>
           <CardDescription className="text-xs">
             Item pedido pelo tutor (catálogo ou encomenda especial), com contato para o aviso.
