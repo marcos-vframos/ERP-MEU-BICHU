@@ -106,7 +106,7 @@ const SuggestionsPanel: React.FC = () => {
       <Card>
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <Package className="h-4 w-4 text-primary" /> Sugestões de Recompra
+            <Package className="h-4 w-4 text-muted-foreground" /> Sugestões de Recompra
           </CardTitle>
           <CardDescription className="text-xs">
             Itens com estoque abaixo do mínimo. Quantidade sugerida repõe até 2× o mínimo; críticos
@@ -254,7 +254,7 @@ const OrderRow: React.FC<{
         )}
         {order.status === 'recebido' && (
           <span className="flex items-center gap-1 text-xs text-emerald-600">
-            <CheckCircle2 className="h-3.5 w-3.5" /> Estoque atualizado
+            <CheckCircle2 className="h-3.5 w-3.5" /> Estoque baixado
           </span>
         )}
         {order.status === 'cancelado' && (
@@ -274,7 +274,7 @@ const OrdersPanel: React.FC = () => {
     <Card>
       <CardHeader className="pb-3 border-b border-border/50">
         <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <ShoppingBag className="h-4 w-4 text-primary" /> Pedidos de Compra
+          <ShoppingBag className="h-4 w-4 text-muted-foreground" /> Pedidos de Compra
         </CardTitle>
         <CardDescription className="text-xs">
           Ciclo rascunho → enviado → recebido. O recebimento lança a entrada no estoque da
@@ -346,7 +346,7 @@ const SuppliersPanel: React.FC = () => {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-border/50">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <Building2 className="h-4 w-4 text-primary" /> Fornecedores
+              <Building2 className="h-4 w-4 text-muted-foreground" /> Fornecedores
             </CardTitle>
             <CardDescription className="text-xs">
               Parceiros de reposição e os produtos que fornecem.
@@ -410,7 +410,7 @@ const SuppliersPanel: React.FC = () => {
             </div>
             <div className="sm:col-span-2">
               <Button size="sm" onClick={submit}>
-                Cadastrar fornecedor
+                Salvar fornecedor
               </Button>
             </div>
           </CardContent>
@@ -464,7 +464,7 @@ const AbcPanel: React.FC = () => {
     <Card>
       <CardHeader className="pb-3 border-b border-border/50">
         <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <BarChart3 className="h-4 w-4 text-primary" /> Curva ABC — valor consumido
+          <BarChart3 className="h-4 w-4 text-muted-foreground" /> Curva ABC — valor consumido
         </CardTitle>
         <CardDescription className="text-xs">
           Itens por valor consumido no período demo (vendas do PDV + consumo clínico). A: até 80%
@@ -531,8 +531,8 @@ export const ComprasView: React.FC = () => {
     <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <ShoppingBag className="h-5 w-5 text-primary" /> Compras
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+            <ShoppingBag className="h-5 w-5 text-muted-foreground" /> Compras
           </h1>
           <p className="text-xs text-muted-foreground">
             {currentCompany.name} • recompra, pedidos, fornecedores e curva ABC •{' '}
@@ -541,10 +541,11 @@ export const ComprasView: React.FC = () => {
         </div>
         <div className="flex gap-3 text-xs">
           <span className="rounded-lg border px-3 py-1.5">
-            Sugestões: <strong className="text-amber-600">{reorderSuggestions.length}</strong>
+            Sugestões:{' '}
+            <strong className="text-amber-600 tabular-nums">{reorderSuggestions.length}</strong>
           </span>
           <span className="rounded-lg border px-3 py-1.5">
-            Pedidos abertos: <strong className="text-blue-600">{openOrders}</strong>
+            Pedidos abertos: <strong className="text-foreground tabular-nums">{openOrders}</strong>
           </span>
         </div>
       </div>

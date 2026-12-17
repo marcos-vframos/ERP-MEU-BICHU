@@ -133,13 +133,12 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Activity className="w-5 h-5 text-primary" />
-            Painel Contextual de Atendimento
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Activity className="w-5 h-5 text-muted-foreground" />
+            Painel de Atendimento
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Gerencie o ciclo de vida do serviço: iniciar, concluir, reagendar, cancelar ou registrar
-            falta.
+            Fluxo do serviço: iniciar, concluir, reagendar, cancelar ou registrar falta.
           </p>
         </div>
 
@@ -161,7 +160,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
               </Badge>
             </CardTitle>
             <CardDescription className="text-xs">
-              Selecione um pet para carregar o painel contextual
+              Selecione um atendimento para abrir o painel do serviço
             </CardDescription>
           </CardHeader>
 
@@ -170,7 +169,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
               <EmptyState
                 icon={Calendar}
                 title="Nenhum atendimento hoje"
-                description="A fila desta unidade aparece aqui conforme a agenda do dia — confira a Agenda para encaixar."
+                description="A fila desta unidade segue a agenda do dia — use a Agenda para encaixar."
               />
             ) : (
               companyAppointments.map((apt) => {
@@ -193,7 +192,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                   >
                     <div>
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
-                        <PawPrint className="w-3.5 h-3.5 text-primary" />
+                        <PawPrint className="w-3.5 h-3.5 text-muted-foreground" />
                         {apt.petName}
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-0.5">
@@ -242,18 +241,18 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
               <EmptyState
                 icon={PawPrint}
                 title="Nenhum atendimento selecionado"
-                description="Escolha um atendimento na lista à esquerda para iniciar, concluir ou reagendar."
+                description="Selecione um atendimento na lista à esquerda para iniciar, concluir ou reagendar."
                 className="py-12"
               />
             </Card>
           ) : (
             <>
               {/* Card de Ações Rápidas de Fluxo (Critério de Aceite 4) */}
-              <Card className="border shadow-sm border-primary/30">
+              <Card className="border shadow-sm">
                 <CardHeader className="pb-3 bg-muted/20 border-b border-border/50">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <CardTitle className="text-lg font-bold flex items-center gap-2">
+                      <CardTitle className="text-base font-semibold flex items-center gap-2">
                         <span>{activeAppointment.petName}</span>
                         <Badge
                           className={`text-xs ${
@@ -291,7 +290,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
 
                     <div className="text-right">
                       <span className="text-xs text-muted-foreground block">Valor declarado</span>
-                      <span className="text-base font-bold text-foreground">
+                      <span className="text-base font-semibold text-foreground tabular-nums">
                         {new Intl.NumberFormat('pt-BR', {
                           style: 'currency',
                           currency: 'BRL',
@@ -312,7 +311,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                       onClick={handleStart}
                       disabled={activeAppointment.status !== 'confirmed'}
                     >
-                      <Play className="w-3.5 h-3.5" /> Iniciar Atendimento
+                      <Play className="w-3.5 h-3.5" /> Iniciar
                     </Button>
 
                     {/* 2. Concluir */}
@@ -326,7 +325,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                         activeAppointment.status !== 'confirmed'
                       }
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Concluir Atendimento
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Concluir
                     </Button>
 
                     {/* 3. Reagendar */}
@@ -336,7 +335,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                       className="gap-1.5 text-xs border-border"
                       onClick={() => setIsRescheduleOpen(true)}
                     >
-                      <Calendar className="w-3.5 h-3.5 text-blue-400" /> Reagendar
+                      <Calendar className="w-3.5 h-3.5 text-muted-foreground" /> Reagendar
                     </Button>
 
                     {/* 4. Registrar Falta */}
@@ -366,7 +365,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/50 text-xs">
                     <div className="space-y-1.5">
                       <span className="font-semibold text-muted-foreground flex items-center gap-1">
-                        <User className="w-3.5 h-3.5" /> Dados do Tutor:
+                        <User className="w-3.5 h-3.5" /> Dados do tutor
                       </span>
                       <p className="font-medium text-foreground">{activeAppointment.tutorName}</p>
                       <p className="text-muted-foreground flex items-center gap-1">
@@ -381,7 +380,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
 
                     <div className="space-y-1.5">
                       <span className="font-semibold text-muted-foreground flex items-center gap-1">
-                        <PawPrint className="w-3.5 h-3.5" /> Ficha Resumida do Pet:
+                        <PawPrint className="w-3.5 h-3.5" /> Resumo do pet
                       </span>
                       {activePet ? (
                         <>
@@ -392,22 +391,22 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                           <p className="text-muted-foreground text-[11px]">
                             Pelagem: {activePet.coatDescription}
                           </p>
-                          <p className="text-amber-400 text-[11px] font-medium">
+                          <p className="text-amber-600 dark:text-amber-400 text-[11px] font-medium">
                             Alergias/Atenção: {activePet.allergies || 'Nenhuma'}
                           </p>
                           {onNavigateToPetRecord && (
                             <Button
                               variant="link"
                               size="sm"
-                              className="p-0 h-auto text-xs text-primary font-medium"
+                              className="p-0 h-auto text-xs font-medium"
                               onClick={() => onNavigateToPetRecord(activePet.id)}
                             >
-                              Ver Prontuário Completo do Pet &rarr;
+                              Abrir prontuário completo &rarr;
                             </Button>
                           )}
                         </>
                       ) : (
-                        <p className="text-muted-foreground">Ficha não encontrada.</p>
+                        <p className="text-muted-foreground">Cadastro do pet não encontrado.</p>
                       )}
                     </div>
                   </div>
@@ -416,8 +415,8 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                   {activeAppointment.notes && (
                     <div className="p-3 rounded-md bg-muted/40 border border-border/60 text-xs space-y-1">
                       <span className="font-semibold text-foreground flex items-center gap-1">
-                        <FileText className="w-3.5 h-3.5 text-primary" /> Observações do
-                        Agendamento:
+                        <FileText className="w-3.5 h-3.5 text-muted-foreground" /> Observações da
+                        marcação:
                       </span>
                       <p className="text-muted-foreground">{activeAppointment.notes}</p>
                     </div>
@@ -429,14 +428,12 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
               <Card className="border shadow-sm">
                 <CardHeader className="pb-3 border-b border-border/50">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <RotateCcw className="w-4 h-4 text-primary" />
-                    Histórico de Serviços & Trilha Operacional deste Pet
+                    <RotateCcw className="w-4 h-4 text-muted-foreground" />
+                    Histórico de serviços deste pet
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Registro de atendimentos e alterações de status de {
-                      activeAppointment.petName
-                    }{' '}
-                    na {currentCompany.name}
+                    Atendimentos e mudanças de situação de {activeAppointment.petName} na{' '}
+                    {currentCompany.name}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-3">
@@ -444,7 +441,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                   {activeAppointment.historyLog && activeAppointment.historyLog.length > 0 && (
                     <div className="space-y-1.5 pb-3 border-b border-border/50">
                       <span className="text-xs font-semibold text-foreground block">
-                        Trilha de Eventos deste Atendimento ({activeAppointment.id}):
+                        Trilha de eventos deste atendimento:
                       </span>
                       <div className="space-y-1">
                         {activeAppointment.historyLog.map((log, idx) => (
@@ -452,7 +449,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
                             key={idx}
                             className="text-xs font-mono bg-muted/40 p-1.5 rounded text-muted-foreground flex items-center gap-2"
                           >
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            <ShieldCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                             <span>{log}</span>
                           </div>
                         ))}
@@ -462,7 +459,7 @@ export const AtendimentoView: React.FC<AtendimentoViewProps> = ({
 
                   {/* Histórico de Todos os Atendimentos Anteriores do Pet nesta Empresa */}
                   <span className="text-xs font-semibold text-foreground block">
-                    Todos os Atendimentos do Pet nesta Empresa:
+                    Todos os atendimentos do pet nesta empresa:
                   </span>
                   <div className="divide-y divide-border/40 text-xs">
                     {petServiceHistory.map((pastApt) => (

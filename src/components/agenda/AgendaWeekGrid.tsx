@@ -219,9 +219,9 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                             className="w-full h-full text-left p-1.5 rounded-md border text-[11px] leading-tight transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-start"
                             onClick={() => onSelectAppointment(apt.id)}
                             aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, duração ${apt.durationMinutes} minutos, ocupa ${cell.span} quadro(s) de horário`}
-                            title={`Clique para abrir painel de atendimento deste pet • ocupa ${cell.span} quadro(s) de horário`}
+                            title={`Abrir painel de atendimento • ocupa ${cell.span} quadro(s) de horário`}
                           >
-                            <span className="flex items-center gap-1 font-bold text-foreground">
+                            <span className="flex items-center gap-1 font-medium text-foreground">
                               <span
                                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${getDotColor(apt.service)}`}
                                 aria-hidden="true"
@@ -251,10 +251,10 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                       type="button"
                       className="group h-full min-h-[48px] w-full rounded-md border border-dashed border-transparent hover:border-primary/40 hover:bg-primary/5 transition-colors flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                       onClick={() => onOpenBooking(slot, day)}
-                      aria-label={`Agendamento livre em ${day.split('-').reverse().join('/')} às ${slot}`}
-                      title="Agendar neste horário"
+                      aria-label={`Encaixar atendimento em ${day.split('-').reverse().join('/')} às ${slot}`}
+                      title="Encaixar neste horário"
                     >
-                      <Plus className="w-3.5 h-3.5 text-muted-foreground/0 group-hover:text-primary transition-colors" />
+                      <Plus className="w-3.5 h-3.5 text-muted-foreground/0 group-hover:text-foreground transition-colors" />
                     </button>
                   </td>
                 )

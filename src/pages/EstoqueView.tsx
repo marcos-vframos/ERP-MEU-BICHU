@@ -88,8 +88,8 @@ export const EstoqueView: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Warehouse className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Warehouse className="w-5 h-5 text-muted-foreground" />
             Controle de Estoque
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -102,9 +102,24 @@ export const EstoqueView: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {(
           [
-            { key: 'ok', label: 'Itens OK', icon: PackageSearch, tone: 'text-emerald-400' },
-            { key: 'baixo', label: 'Estoque baixo', icon: AlertTriangle, tone: 'text-amber-400' },
-            { key: 'esgotado', label: 'Esgotados', icon: PackageX, tone: 'text-red-400' },
+            {
+              key: 'ok',
+              label: 'Itens OK',
+              icon: PackageSearch,
+              tone: 'text-emerald-600 dark:text-emerald-400',
+            },
+            {
+              key: 'baixo',
+              label: 'Estoque baixo',
+              icon: AlertTriangle,
+              tone: 'text-amber-600 dark:text-amber-400',
+            },
+            {
+              key: 'esgotado',
+              label: 'Esgotados',
+              icon: PackageX,
+              tone: 'text-red-600 dark:text-red-400',
+            },
           ] as const
         ).map((c) => (
           <Card key={c.key} className="border shadow-sm">

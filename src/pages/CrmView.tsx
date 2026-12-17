@@ -137,7 +137,7 @@ const SatisfactionPanel: React.FC = () => {
         <Card>
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <Star className="h-4 w-4 text-primary" /> Média geral
+              <Star className="h-4 w-4 text-muted-foreground" /> Média geral
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center gap-4 p-4">
@@ -166,7 +166,7 @@ const SatisfactionPanel: React.FC = () => {
         <Card>
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <HeartHandshake className="h-4 w-4 text-primary" /> Distribuição por nota
+              <HeartHandshake className="h-4 w-4 text-muted-foreground" /> Distribuição por nota
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5 p-4">
@@ -257,8 +257,8 @@ export const CrmView: React.FC = () => {
     <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <Users className="h-5 w-5 text-primary" /> CRM e Retenção
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+            <Users className="h-5 w-5 text-muted-foreground" /> CRM e Retenção
           </h1>
           <p className="text-xs text-muted-foreground">
             {currentCompany.name} • campanhas de retorno e pesquisa de satisfação •{' '}

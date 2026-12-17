@@ -136,7 +136,7 @@ const NewContractDialog: React.FC<NewContractDialogProps> = ({ open, onOpenChang
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <PenLine className="h-4 w-4 text-primary" /> Assinar novo contrato
+            <PenLine className="h-4 w-4 text-muted-foreground" /> Assinar novo contrato
           </DialogTitle>
           <DialogDescription className="text-xs">
             A assinatura digital registra nome e documento do responsável no ato da criação; a
@@ -249,7 +249,8 @@ const NewContractDialog: React.FC<NewContractDialogProps> = ({ open, onOpenChang
           </div>
           <div className="space-y-1.5 sm:col-span-2 rounded-lg border bg-muted/30 p-3">
             <p className="flex items-center gap-1.5 text-xs font-medium">
-              <PenLine className="h-3.5 w-3.5 text-primary" /> Assinatura digital do responsável
+              <PenLine className="h-3.5 w-3.5 text-muted-foreground" /> Assinatura digital do
+              responsável
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -398,7 +399,7 @@ const ContractsPanel: React.FC = () => {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-border/50">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <ScrollText className="h-4 w-4 text-primary" /> Contratos e Assinaturas
+              <ScrollText className="h-4 w-4 text-muted-foreground" /> Contratos e Assinaturas
             </CardTitle>
             <CardDescription className="text-xs">
               Planos, mensalidades, hotel/creche e contratos personalizados com cobrança recorrente.
@@ -412,7 +413,7 @@ const ContractsPanel: React.FC = () => {
           {contracts.length === 0 ? (
             <EmptyState
               title="Nenhum contrato assinado"
-              description="Assine o primeiro contrato desta empresa pelo botão acima para começar a cobrança recorrente."
+              description="Assine o primeiro contrato desta empresa para iniciar a cobrança recorrente."
             />
           ) : (
             <div className="divide-y divide-border/40">
@@ -442,7 +443,7 @@ const CheckInsPanel: React.FC = () => {
       <Card>
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <LogIn className="h-4 w-4 text-primary" /> Check-ins de Hotel/Creche
+            <LogIn className="h-4 w-4 text-muted-foreground" /> Check-ins de Hotel/Creche
           </CardTitle>
           <CardDescription className="text-xs">
             Cada check-in registrado gera uma cobrança (diária) em Contas a Receber, vinculada ao
@@ -453,7 +454,7 @@ const CheckInsPanel: React.FC = () => {
           {checkIns.length === 0 ? (
             <EmptyState
               title="Nenhum check-in neste mês"
-              description="Os check-ins de hotel e creche aparecem aqui assim que forem registrados abaixo."
+              description="Check-ins de hotel e creche registrados no painel abaixo aparecem nesta lista."
             />
           ) : (
             <div className="divide-y divide-border/40">
@@ -482,7 +483,7 @@ const CheckInsPanel: React.FC = () => {
       <Card>
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <Dog className="h-4 w-4 text-primary" /> Registrar check-in
+            <Dog className="h-4 w-4 text-muted-foreground" /> Registrar check-in
           </CardTitle>
           <CardDescription className="text-xs">
             Contratos de hotel/creche ativos disponíveis para check-in de hoje.
@@ -534,7 +535,7 @@ export const ContratosView: React.FC = () => {
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <Wallet className="h-5 w-5 text-primary" /> Contratos e Assinaturas
+            <Wallet className="h-5 w-5 text-muted-foreground" /> Contratos e Assinaturas
           </h1>
           <p className="text-xs text-muted-foreground">
             {currentCompany.name} • assinatura digital, cobrança recorrente e check-ins •{' '}
@@ -543,13 +544,13 @@ export const ContratosView: React.FC = () => {
         </div>
         <div className="flex gap-3 text-xs">
           <span className="rounded-lg border px-3 py-1.5">
-            Contratos: <strong className="text-emerald-600">{contracts.length}</strong>
+            Contratos: <strong className="tabular-nums">{contracts.length}</strong>
           </span>
           <span className="rounded-lg border px-3 py-1.5">
-            Cobranças: <strong className="text-blue-600">{charges.length}</strong>
+            Cobranças: <strong className="tabular-nums">{charges.length}</strong>
           </span>
           <span className="rounded-lg border px-3 py-1.5">
-            Check-ins: <strong className="text-amber-600">{checkIns.length}</strong>
+            Check-ins: <strong className="tabular-nums">{checkIns.length}</strong>
           </span>
         </div>
       </div>

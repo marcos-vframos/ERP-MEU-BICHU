@@ -230,14 +230,14 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
       <div className="flex flex-col gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <CalendarIcon className="w-5 h-5 text-primary" />
-              Grade de Horários da Agenda
+            <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+              <CalendarIcon className="w-5 h-5 text-muted-foreground" />
+              Agenda
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Unidade: <strong className="text-foreground">{currentUnit.name}</strong> • Clique em
-              um horário livre para agendar. Atendimentos mais longos ocupam todos os seus horários
-              na grade.
+              Unidade: <span className="text-foreground font-medium">{currentUnit.name}</span> •
+              toque num horário livre para marcar. Atendimentos longos ocupam a sua duração na
+              grade.
             </p>
           </div>
 
@@ -304,24 +304,26 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
         {/* Legenda Oficial das Cores */}
         <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/50 text-[11px]">
-          <span className="font-semibold text-muted-foreground">Legenda dos Serviços:</span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-blue-500/50 bg-blue-500/10 text-blue-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-blue-500" /> Banho (Azul)
+          <span className="font-medium uppercase tracking-wide text-muted-foreground">
+            Legenda:
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-rose-500/50 bg-rose-500/10 text-rose-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-rose-500" /> Tosa (Vermelho)
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-blue-500/50 bg-blue-500/10 text-blue-600 dark:text-blue-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-blue-500" /> Banho
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-purple-500/50 bg-purple-500/10 text-purple-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-purple-500" /> Ambos (Roxo)
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-rose-500/50 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-rose-500" /> Tosa
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Consulta (Verde)
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-purple-500/50 bg-purple-500/10 text-purple-600 dark:text-purple-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-purple-500" /> Banho e tosa
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-amber-500" /> Creche (Âmbar)
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Consulta
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-cyan-500/50 bg-cyan-500/10 text-cyan-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-cyan-500" /> Hotel (Ciano)
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-amber-500" /> Creche
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-cyan-500/50 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-cyan-500" /> Hotel
           </span>
         </div>
       </div>
@@ -386,19 +388,19 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
         <DialogContent className="sm:max-w-lg bg-card text-foreground border-border">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
-              <CalendarIcon className="w-5 h-5 text-primary" />
-              Novo Agendamento — {modalTimeSlot}
+              <CalendarIcon className="w-5 h-5 text-muted-foreground" />
+              Marcação — {modalDate.split('-').reverse().join('/')} às {modalTimeSlot}
             </DialogTitle>
             <DialogDescription>
-              Unidade: {currentUnit.name} • Data: {modalDate.split('-').reverse().join('/')}
+              Unidade {currentUnit.name} • encaixe no horário livre da grade.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmitBooking} className="space-y-4 py-2">
             {/* 1. Tutor */}
             <div className="space-y-1.5">
-              <Label htmlFor="booking-tutor" className="text-xs font-semibold">
-                Tutor Responsável <span className="text-destructive">*</span>
+              <Label htmlFor="booking-tutor" className="text-xs">
+                Tutor <span className="text-destructive">*</span>
               </Label>
               <Select value={selectedTutorId} onValueChange={handleTutorChange}>
                 <SelectTrigger id="booking-tutor" className="text-xs">
@@ -416,8 +418,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
             {/* 2. Pet */}
             <div className="space-y-1.5">
-              <Label htmlFor="booking-pet" className="text-xs font-semibold">
-                Pet Atendido <span className="text-destructive">*</span>
+              <Label htmlFor="booking-pet" className="text-xs">
+                Pet <span className="text-destructive">*</span>
               </Label>
               <Select value={selectedPetId} onValueChange={setSelectedPetId}>
                 <SelectTrigger id="booking-pet" className="text-xs">
@@ -442,8 +444,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
             {/* 3. Serviço e Profissional */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="booking-service" className="text-xs font-semibold">
-                  Serviço / Procedimento <span className="text-destructive">*</span>
+                <Label htmlFor="booking-service" className="text-xs">
+                  Serviço <span className="text-destructive">*</span>
                 </Label>
                 <Select
                   value={selectedService}
@@ -463,8 +465,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="booking-staff" className="text-xs font-semibold">
-                  Profissional Responsável <span className="text-destructive">*</span>
+                <Label htmlFor="booking-staff" className="text-xs">
+                  Profissional <span className="text-destructive">*</span>
                 </Label>
                 <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
                   <SelectTrigger id="booking-staff" className="text-xs">
@@ -483,8 +485,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
             {/* 4. Duração */}
             <div className="space-y-1.5">
-              <Label htmlFor="booking-duration" className="text-xs font-semibold">
-                Duração Prevista (minutos) <span className="text-destructive">*</span>
+              <Label htmlFor="booking-duration" className="text-xs">
+                Duração prevista (min) <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="booking-duration"
@@ -501,8 +503,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
             {/* 5. Observações */}
             <div className="space-y-1.5">
-              <Label htmlFor="booking-notes" className="text-xs font-semibold">
-                Observações de Manejo / Solicitações do Tutor
+              <Label htmlFor="booking-notes" className="text-xs">
+                Observações de manejo / pedido do tutor
               </Label>
               <Textarea
                 id="booking-notes"
@@ -523,7 +525,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                 Cancelar
               </Button>
               <Button type="submit" className="text-xs bg-primary hover:bg-primary/90">
-                Confirmar Agendamento
+                Marcar
               </Button>
             </DialogFooter>
           </form>

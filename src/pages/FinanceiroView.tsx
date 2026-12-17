@@ -277,9 +277,9 @@ const EntriesPanel: React.FC<{
         <div className="min-w-0 flex-1">
           <CardTitle className="flex items-center gap-2 text-base">
             {props.kind === 'receita' ? (
-              <ArrowUpCircle className="h-4 w-4 text-emerald-600" />
+              <ArrowUpCircle className="h-4 w-4 text-muted-foreground" />
             ) : (
-              <ArrowDownCircle className="h-4 w-4 text-red-600" />
+              <ArrowDownCircle className="h-4 w-4 text-muted-foreground" />
             )}
             {props.title}
           </CardTitle>
@@ -288,12 +288,17 @@ const EntriesPanel: React.FC<{
         <div className="flex items-center gap-3 text-xs">
           <span className="text-muted-foreground">
             Aberto:{' '}
-            <strong className={props.kind === 'receita' ? 'text-emerald-600' : 'text-red-600'}>
+            <strong
+              className={cn(
+                'tabular-nums',
+                props.kind === 'receita' ? 'text-emerald-600' : 'text-red-600',
+              )}
+            >
               {brl(props.totalAberto)}
             </strong>
           </span>
           <span className="text-muted-foreground">
-            Pago: <strong className="text-emerald-600">{brl(props.totalPago)}</strong>
+            Pago: <strong className="text-emerald-600 tabular-nums">{brl(props.totalPago)}</strong>
           </span>
           <Button
             size="sm"
@@ -630,7 +635,7 @@ export const FinanceiroView: React.FC = () => {
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <Wallet className="h-5 w-5 text-primary" /> Financeiro
+            <Wallet className="h-5 w-5 text-muted-foreground" /> Financeiro
           </h1>
           <p className="text-xs text-muted-foreground">
             {currentCompany.name} • contas, caixa e comissões da operação
@@ -639,10 +644,13 @@ export const FinanceiroView: React.FC = () => {
         <div className="flex gap-3 text-xs">
           <span className="rounded-lg border px-3 py-1.5">
             A receber (aberto):{' '}
-            <strong className="text-emerald-600">{brl(receivableTotals.aberto)}</strong>
+            <strong className="text-emerald-600 tabular-nums">
+              {brl(receivableTotals.aberto)}
+            </strong>
           </span>
           <span className="rounded-lg border px-3 py-1.5">
-            A pagar (aberto): <strong className="text-red-600">{brl(payableTotals.aberto)}</strong>
+            A pagar (aberto):{' '}
+            <strong className="text-red-600 tabular-nums">{brl(payableTotals.aberto)}</strong>
           </span>
         </div>
       </div>

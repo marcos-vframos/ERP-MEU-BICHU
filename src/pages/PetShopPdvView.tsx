@@ -234,10 +234,7 @@ const PdvSection: React.FC = () => {
                         {prod.sku}
                       </Badge>
                       {prod.soldByWeight && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] gap-1 border-sky-500/50 text-sky-400"
-                        >
+                        <Badge variant="outline" className="text-[10px] gap-1">
                           <Weight className="w-3 h-3" /> por kg
                         </Badge>
                       )}
@@ -252,7 +249,7 @@ const PdvSection: React.FC = () => {
 
                   <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/40">
                     <div>
-                      <span className="text-sm font-bold text-foreground">
+                      <span className="text-sm font-semibold text-foreground tabular-nums">
                         {prod.soldByWeight
                           ? `${brl(prod.pricePerKg ?? prod.price)}/kg`
                           : brl(prod.price)}
@@ -268,7 +265,7 @@ const PdvSection: React.FC = () => {
                       {promo && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] gap-1 border-amber-500/50 text-amber-400"
+                          className="text-[10px] gap-1 border-amber-500/50 text-amber-600 dark:text-amber-400"
                         >
                           <Percent className="w-3 h-3" /> -{promo.discountPercent}% {promo.label}
                         </Badge>
@@ -320,7 +317,7 @@ const PdvSection: React.FC = () => {
           <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
             <CardTitle className="text-sm font-semibold flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <ShoppingCart className="w-4 h-4 text-primary" /> Cupom do PDV
+                <ShoppingCart className="w-4 h-4 text-muted-foreground" /> Cupom
               </span>
               <Badge variant="secondary" className="text-xs">
                 {cart.length} itens
@@ -334,7 +331,7 @@ const PdvSection: React.FC = () => {
           <CardContent className="p-4 space-y-4">
             {cartLines.length === 0 ? (
               <div className="text-center py-8 text-xs text-muted-foreground">
-                Cupom vazio. Adicione produtos do catálogo ao lado.
+                Cupom vazio — adicione produtos do catálogo.
               </div>
             ) : (
               <div className="divide-y divide-border/40 max-h-64 overflow-y-auto pr-1">
@@ -352,7 +349,7 @@ const PdvSection: React.FC = () => {
                           ? `${line.qty} kg × ${brl(line.unitPrice)}/kg`
                           : `${line.qty}x ${brl(line.unitPrice)}`}
                         {line.promo && (
-                          <span className="text-amber-400">
+                          <span className="text-amber-600 dark:text-amber-400">
                             {' '}
                             • -{line.discountPercent}% ({line.promo.label})
                           </span>
@@ -360,7 +357,9 @@ const PdvSection: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-foreground">{brl(line.lineTotal)}</span>
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {brl(line.lineTotal)}
+                      </span>
                       <Button
                         size="icon"
                         variant="ghost"
@@ -437,36 +436,35 @@ const PdvSection: React.FC = () => {
                 {paymentMethod === 'pix' && (
                   <Badge
                     variant="outline"
-                    className="text-[10px] gap-1 border-amber-500/50 text-amber-400 w-full justify-center"
+                    className="text-[10px] gap-1 border-amber-500/50 text-amber-600 dark:text-amber-400 w-full justify-center"
                   >
-                    <Clock className="w-3 h-3" /> Cobrança real planejada até haver gateway
-                    integrado
+                    <Clock className="w-3 h-3" /> Cobrança simulada até integração com gateway
                   </Badge>
                 )}
               </div>
 
               {discountTotal > 0 && (
-                <div className="flex justify-between text-xs text-amber-400">
+                <div className="flex justify-between text-xs text-amber-600 dark:text-amber-400">
                   <span className="flex items-center gap-1">
                     <Tag className="w-3 h-3" /> Descontos de promoção:
                   </span>
                   <span>-{brl(discountTotal)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-bold text-foreground">
-                <span>Total da Venda:</span>
-                <span>{brl(total)}</span>
+              <div className="flex justify-between text-sm font-semibold text-foreground">
+                <span>Total da venda:</span>
+                <span className="tabular-nums">{brl(total)}</span>
               </div>
               <Button
-                className="w-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+                className="w-full text-xs font-semibold gap-2"
                 disabled={cartLines.length === 0}
                 onClick={handleCheckout}
               >
-                <CreditCard className="w-4 h-4" /> Fechar Venda (simulada)
+                <CreditCard className="w-4 h-4" /> Fechar venda
               </Button>
               <p className="text-[10px] text-muted-foreground">
-                Sem transação fiscal/pagamento real — baixa de estoque e registro da venda são
-                demonstrativos, em memória.
+                Venda demonstrativa — baixa de estoque e registro em memória, sem transação fiscal
+                ou pagamento real.
               </p>
 
               {/* Cobrança PIX simulada: copia-e-cola + confirmação no caixa */}
@@ -474,7 +472,8 @@ const PdvSection: React.FC = () => {
                 <div className="rounded-md border border-primary/40 bg-primary/5 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold flex items-center gap-1.5">
-                      <QrCode className="w-4 h-4 text-primary" /> PIX — {brl(pixCharge.amount)}
+                      <QrCode className="w-4 h-4 text-muted-foreground" /> PIX —{' '}
+                      <span className="tabular-nums">{brl(pixCharge.amount)}</span>
                     </span>
                     {pixCharge.status === 'confirmado' ? (
                       <Badge className="text-[10px] gap-1 bg-emerald-600 text-white">
@@ -528,12 +527,12 @@ export const PetShopPdvView: React.FC = () => (
   <div className="space-y-6 animate-fade-in">
     <div className="p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
       <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-        <ShoppingBag className="w-5 h-5 text-primary" />
-        PDV — Frente de Caixa Varejo Pet
+        <ShoppingBag className="w-5 h-5 text-muted-foreground" />
+        PDV — Frente de caixa
       </h1>
       <p className="text-xs text-muted-foreground mt-0.5">
-        Venda com baixa de estoque por loja, promoções ativas aplicadas no cupom e ração sob medida
-        vendida por kg no balcão.
+        Venda com baixa de estoque por loja, promoções ativas no cupom e ração vendida por kg no
+        balcão.
       </p>
     </div>
     <PdvSection />
