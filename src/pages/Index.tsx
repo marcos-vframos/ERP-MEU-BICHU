@@ -361,10 +361,8 @@ const IndexPage: React.FC = () => {
       case 'rh':
         return <RhView />
       default:
-        // Gate de módulos (peça 2): rota direta para módulo desligado cai na Área de Trabalho
-        if (!gatedNavItems.some((i) => i.id === view)) {
-          return <DashboardView onNavigate={setView} />
-        }
+        // Gate de módulos (peça 2): rota desconhecida ou de módulo desligado
+        // cai na Área de Trabalho
         return <DashboardView onNavigate={setView} />
     }
   }

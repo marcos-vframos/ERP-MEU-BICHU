@@ -55,6 +55,15 @@ ativos (`gatedNavItems` no `src/pages/Index.tsx`) e rota de módulo desligado ca
 > Copie o prompt autocontido em [`PROMPT_ESTRUTURA.md`](PROMPT_ESTRUTURA.md) junto com o
 > seu pedido — e veja também [`PROMPT_MODIFICACOES.md`](PROMPT_MODIFICACOES.md).
 
+## Documentos de auditoria e evolução (Fase 00)
+
+- [`AUDITORIA.md`](AUDITORIA.md) — matriz de rastreabilidade da auditoria inicial: cada problema
+  conhecido e achado da varredura com estado (correção aplicada / parcial / pendente), onde está
+  no código e a dependência externa que o bloqueia.
+- [`PAINEL_EVOLUCAO.md`](PAINEL_EVOLUCAO.md) — painel de evolução técnica por fase do documento
+  mestre (00–19), com as Fases 01, 02 e 19 marcadas como bloqueadas por banco de dados/serviços
+  externos não conectados.
+
 ## Matriz de segmentos por empresa
 
 Em `src/data/demoData.ts` (`SEGMENT_MATRIX`) e na tela Configurações:
