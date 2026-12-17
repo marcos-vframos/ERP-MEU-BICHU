@@ -488,6 +488,24 @@ const dayThisMonth = (day: number) =>
   isoDay(new Date(crmToday.getFullYear(), crmToday.getMonth(), day))
 const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
 
+// Semana corrente: agendamentos espalhados pela agenda em vez de concentrados
+// num único dia — segunda-feira da semana atual como base
+const mondayThisWeek = () => {
+  const d = new Date(crmToday)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+const weekdayDate = (dow: number) => {
+  const d = mondayThisWeek()
+  d.setDate(d.getDate() + dow)
+  return isoDay(d)
+}
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+const todayISO = isoDay(crmToday)
+const stampDay = (n: number, time: string) => `${daysAgo(n)} ${time}`
+=======
+const daysAgo = (n: number) => isoDay(new Date(crmToday.getTime() - n * 86400000))
+
 export const DEMO_PETS: PetRecord[] = [
   {
     id: 'pet_1',
