@@ -84,6 +84,11 @@ export const EstoqueView: React.FC = () => {
     }
   }
 
+  const lastUpdateLabel = new Date().toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
@@ -95,6 +100,9 @@ export const EstoqueView: React.FC = () => {
           <p className="text-xs text-muted-foreground mt-0.5">
             Medicamentos, vacinas, insumos e rações — saldos, mínimos e ajuste manual —{' '}
             {currentCompany.name}.
+          </p>
+          <p className="text-[10px] text-muted-foreground tabular-nums mt-1">
+            Última atualização {lastUpdateLabel}
           </p>
         </div>
       </div>
@@ -214,22 +222,20 @@ export const EstoqueView: React.FC = () => {
                         </td>
                         <td className="py-2.5 px-4">
                           <div className="flex items-center gap-2">
-                            <div className="space-y-0.5">
-                              <Label htmlFor={`ajuste-${i.id}`} className="sr-only">
-                                Quantidade do ajuste para {i.name}
-                              </Label>
-                              <Input
-                                id={`ajuste-${i.id}`}
-                                aria-label={`Quantidade do ajuste para ${i.name}`}
-                                inputMode="numeric"
-                                value={drafts[i.id] ?? ''}
-                                onChange={(e) =>
-                                  setDrafts((prev) => ({ ...prev, [i.id]: e.target.value }))
-                                }
-                                placeholder="Ex.: 10 ou -2"
-                                className="h-8 w-24 text-xs"
-                              />
-                            </div>
+                            <Label htmlFor={`ajuste-${i.id}`} className="sr-only">
+                              Quantidade do ajuste para {i.name}
+                            </Label>
+                            <Input
+                              id={`ajuste-${i.id}`}
+                              aria-label={`Quantidade do ajuste para ${i.name}`}
+                              inputMode="numeric"
+                              value={drafts[i.id] ?? ''}
+                              onChange={(e) =>
+                                setDrafts((prev) => ({ ...prev, [i.id]: e.target.value }))
+                              }
+                              placeholder="Ex.: 10 ou -2"
+                              className="h-8 w-24 text-xs"
+                            />
                             <Button
                               size="sm"
                               variant="outline"

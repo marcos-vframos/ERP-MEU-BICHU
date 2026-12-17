@@ -395,8 +395,8 @@ export const ProntuarioClinicoView: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <FileText className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <FileText className="w-5 h-5 text-muted-foreground" />
             Prontuário Clínico Completo
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -471,7 +471,7 @@ export const ProntuarioClinicoView: React.FC = () => {
                 <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <CardTitle className="text-lg font-bold flex items-center gap-2">
+                      <CardTitle className="text-lg font-semibold flex items-center gap-2">
                         {pet.name}
                         <Badge variant="outline" className="text-[10px] capitalize">
                           {pet.species}
@@ -543,7 +543,7 @@ export const ProntuarioClinicoView: React.FC = () => {
                           </span>
                         </div>
                         <p className="text-[11px]">
-                          <strong className="text-primary">Queixa:</strong> {rec.chiefComplaint}
+                          <strong className="font-semibold">Queixa:</strong> {rec.chiefComplaint}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           <Badge variant="secondary" className="text-[10px]">
@@ -720,7 +720,7 @@ export const ProntuarioClinicoView: React.FC = () => {
                         {isOpen && analysis && (
                           <div className="mt-2 space-y-1.5 rounded-md border border-border/60 bg-muted/30 p-3">
                             <p className="text-[11px] font-semibold text-foreground">
-                              <FlaskConical className="mr-1.5 inline w-3.5 h-3.5 text-primary" />
+                              <FlaskConical className="mr-1.5 inline w-3.5 h-3.5 text-muted-foreground" />
                               Leitura regrada: {analysis.summary}
                             </p>
                             {analysis.analysis.length === 0 ? (
@@ -815,16 +815,16 @@ export const ProntuarioClinicoView: React.FC = () => {
                       <p className="text-[11px]">
                         {p.kind === 'tratamento' ? (
                           <>
-                            <strong className="text-primary">Sessões:</strong> {p.dose} •{' '}
-                            <strong className="text-primary">Periodicidade:</strong> {p.frequency} •{' '}
-                            <strong className="text-primary">Duração:</strong> {p.durationDays}{' '}
+                            <strong className="font-semibold">Sessões:</strong> {p.dose} •{' '}
+                            <strong className="font-semibold">Periodicidade:</strong> {p.frequency}{' '}
+                            • <strong className="font-semibold">Duração:</strong> {p.durationDays}{' '}
                             dia(s)
                           </>
                         ) : (
                           <>
-                            <strong className="text-primary">Dose:</strong> {p.dose} •{' '}
-                            <strong className="text-primary">Frequência:</strong> {p.frequency} •{' '}
-                            <strong className="text-primary">Duração:</strong> {p.durationDays}{' '}
+                            <strong className="font-semibold">Dose:</strong> {p.dose} •{' '}
+                            <strong className="font-semibold">Frequência:</strong> {p.frequency} •{' '}
+                            <strong className="font-semibold">Duração:</strong> {p.durationDays}{' '}
                             dia(s)
                           </>
                         )}
@@ -862,8 +862,8 @@ export const ProntuarioClinicoView: React.FC = () => {
                           <span className="text-[10px] text-muted-foreground">{t.date}</span>
                         </div>
                         <p className="text-[11px]">
-                          <strong className="text-primary">Sessões:</strong> {t.sessions} •{' '}
-                          <strong className="text-primary">Periodicidade:</strong> {t.periodicity}
+                          <strong className="font-semibold">Sessões:</strong> {t.sessions} •{' '}
+                          <strong className="font-semibold">Periodicidade:</strong> {t.periodicity}
                         </p>
                         <p className="text-[11px] text-muted-foreground">{t.notes}</p>
                         <p className="text-[10px] text-muted-foreground">
@@ -894,10 +894,10 @@ export const ProntuarioClinicoView: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-[11px]">
-                        <strong className="text-primary">Resumo clínico:</strong> {f.summary}
+                        <strong className="font-semibold">Resumo clínico:</strong> {f.summary}
                       </p>
                       <p className="text-[11px]">
-                        <strong className="text-primary">Cuidados em casa:</strong>{' '}
+                        <strong className="font-semibold">Cuidados em casa:</strong>{' '}
                         {f.homeCareInstructions}
                       </p>
                       <p className="text-[11px] text-amber-400">{f.returnWarning}</p>

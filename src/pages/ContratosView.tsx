@@ -530,6 +530,11 @@ export const ContratosView: React.FC = () => {
   const { currentCompany, currentProfile } = useAppState()
   const { contracts, charges, checkIns } = useContractState()
 
+  const lastUpdateLabel = new Date().toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -540,6 +545,9 @@ export const ContratosView: React.FC = () => {
           <p className="text-xs text-muted-foreground">
             {currentCompany.name} • assinatura digital, cobrança recorrente e check-ins •{' '}
             {currentProfile.name}
+          </p>
+          <p className="text-[10px] text-muted-foreground tabular-nums">
+            Última atualização {lastUpdateLabel}
           </p>
         </div>
         <div className="flex gap-3 text-xs">

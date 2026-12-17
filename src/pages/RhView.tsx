@@ -338,6 +338,10 @@ const HourBankSection: React.FC = () => {
 
 const RhView: React.FC = () => {
   const { currentCompany } = useAppState()
+  const lastUpdateLabel = new Date().toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -349,6 +353,9 @@ const RhView: React.FC = () => {
           <h1 className="text-xl font-semibold">RH essencial</h1>
           <p className="text-xs text-muted-foreground">
             Ponto, escala de plantão e banco de horas — {currentCompany.name}
+          </p>
+          <p className="text-[10px] text-muted-foreground tabular-nums">
+            Última atualização {lastUpdateLabel}
           </p>
         </div>
       </div>

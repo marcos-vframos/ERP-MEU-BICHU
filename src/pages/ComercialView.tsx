@@ -82,6 +82,11 @@ export const ComercialView: React.FC = () => {
 
   const cartTotal = cart.reduce((acc, curr) => acc + curr.price * curr.quantity, 0)
 
+  const lastUpdateLabel = new Date().toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
   const handleFinishSale = () => {
     if (cart.length === 0) return
     toast.success(
@@ -103,6 +108,9 @@ export const ComercialView: React.FC = () => {
           <p className="text-xs text-muted-foreground mt-0.5">
             Ponto de venda com baixa de estoque, orçamentos, pedidos de venda e catálogo
             multissegmento pet.
+          </p>
+          <p className="text-[10px] text-muted-foreground tabular-nums mt-1">
+            Última atualização {lastUpdateLabel}
           </p>
         </div>
 

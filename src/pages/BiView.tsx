@@ -485,6 +485,10 @@ const UnitComparisonSection: React.FC = () => {
 
 const BiView: React.FC = () => {
   const { currentCompany } = useAppState()
+  const lastUpdateLabel = new Date().toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -494,6 +498,9 @@ const BiView: React.FC = () => {
           <h1 className="text-xl font-semibold tracking-tight">BI consolidado</h1>
           <p className="text-xs text-muted-foreground">
             Indicadores calculados sobre agenda, PDV e Financeiro — {currentCompany.name}
+          </p>
+          <p className="text-[10px] text-muted-foreground tabular-nums">
+            Última atualização {lastUpdateLabel}
           </p>
         </div>
       </div>

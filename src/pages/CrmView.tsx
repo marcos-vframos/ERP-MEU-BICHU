@@ -244,6 +244,11 @@ export const CrmView: React.FC = () => {
   const { campaignTargets, doneKeys } = useCrmState()
   const [tab, setTab] = useState<CrmCampaignId | 'satisfacao'>('vacina_vencendo')
 
+  const lastUpdateLabel = new Date().toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
   const totalPending = useMemo(
     () =>
       CRM_CAMPAIGNS.reduce((acc, c) => {
@@ -263,6 +268,9 @@ export const CrmView: React.FC = () => {
           <p className="text-xs text-muted-foreground">
             {currentCompany.name} • campanhas de retorno e pesquisa de satisfação •{' '}
             {currentProfile.name}
+          </p>
+          <p className="text-[10px] text-muted-foreground tabular-nums">
+            Última atualização {lastUpdateLabel}
           </p>
         </div>
         <div className="flex gap-3 text-xs">
