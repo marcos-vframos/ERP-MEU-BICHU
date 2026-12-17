@@ -76,6 +76,9 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
   const [formTutorEmail, setFormTutorEmail] = useState('')
   const [formTutorDoc, setFormTutorDoc] = useState('')
   const [formTutorAddress, setFormTutorAddress] = useState('')
+  // Consentimento LGPD: pendente por padrão — só vira concedido se o tutor
+  // marcar o checkbox de aceite explícito (finalidade + escopo + data/origem).
+  const [formConsentChecked, setFormConsentChecked] = useState(false)
 
   const [formPetName, setFormPetName] = useState('')
   const [formSpecies, setFormSpecies] = useState<'canino' | 'felino' | 'outro'>('canino')
@@ -111,6 +114,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
     setFormTutorEmail('')
     setFormTutorDoc('')
     setFormTutorAddress('')
+    setFormConsentChecked(false)
     setFormPetName('')
     setFormSpecies('canino')
     setFormBreed('')
@@ -166,6 +170,15 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
         ? { allergies: formAllergies || formSegment.behaviorNotes }
         : {}),
     })
+
+    // Aceite EXPLÍCITO: só registra quando o usuário marcou o checkbox na tela.
+    if (formConsentChecked) {
+      grantConsent(
+        tutor.id,
+        ['dados_cadastrais', 'atendimento', 'comunicacao_meu_bichu'],
+        'checkbox-cadastro-tutor',
+      )
+    }
 
     setSelectedTutorId(tutor.id)
     setIsRegisterOpen(false)
@@ -338,6 +351,23 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                       Escopos de dados autorizados pelo tutor:
                     </span>
                     <div className="flex items-center gap-1.5 flex-wrap">
+                      {!activeTutor.consentGranted && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-[10px] h-6 gap-1"
+                          onClick={() =>
+                            grantConsent(
+                              activeTutor.id,
+                              ['dados_cadastrais', 'atendimento', 'comunicacao_meu_bichu'],
+                              'botao-detalhe-tutor',
+                            )
+                          }
+                        >
+                          <ShieldCheck className="w-3 h-3" />
+                          Registrar aceite do tutor
+                        </Button>
+                      )}
                       {activeTutor.consentScopes.map((scope) => (
                         <Badge key={scope} variant="secondary" className="text-[10px] font-mono">
                           {scope}
@@ -345,6 +375,12 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                       ))}
                     </div>
                   </div>
+                  {activeTutor.consentGrantedAt && (
+                    <div className="pt-1 text-[10px] text-muted-foreground">
+                      Aceite registrado em {activeTutor.consentGrantedAt}
+                      {activeTutor.consentOrigin ? ` • origem: ${activeTutor.consentOrigin}` : ''}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -665,6 +701,32 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                   onChange={(e) => setFormAllergies(e.target.value)}
                   placeholder="Ex.: Alergia a shampoo perfumado, cuidado com otite..."
                 />
+              </div>
+            </div>
+
+            {/* Consentimento LGPD — nasce pendente; só é concedido com aceite explícito aqui */}
+            <div className="p-3 rounded-lg border border-border/70 bg-muted/10 space-y-2">
+              <div className="flex items-start gap-2.5">
+                <Checkbox
+                  id="form-tutor-consent"
+                  checked={formConsentChecked}
+                  onCheckedChange={(v) => setFormConsentChecked(v === true)}
+                  className="mt-0.5"
+                />
+                <div className="space-y-0.5">
+                  <Label
+                    htmlFor="form-tutor-consent"
+                    className="text-[11px] font-medium leading-snug cursor-pointer"
+                  >
+                    O tutor autoriza o uso dos dados para atendimento e comunicação via Meu Bichu
+                    (consentimento LGPD).
+                  </Label>
+                  <p className="text-[10px] text-muted-foreground">
+                    {formConsentChecked
+                      ? 'Aceite será registrado com data/hora e origem "checkbox-cadastro-tutor".'
+                      : 'Sem marcação, o consentimento fica PENDENTE — nada é concedido automaticamente.'}
+                  </p>
+                </div>
               </div>
             </div>
 

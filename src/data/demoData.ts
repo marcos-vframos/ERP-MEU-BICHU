@@ -9,6 +9,8 @@ import {
   AppointmentRecord,
   CatalogProduct,
   ServiceDefinition,
+  ServiceType,
+  SERVICE_FALLBACK_PRICE,
   AnamnesisRecord,
   WeightEntry,
   PrescriptionRecord,
@@ -62,12 +64,31 @@ export const MULTI_STORE_RETAIL_COMPANY_IDS = ['comp_shopping'] as const
 export const isMultiStoreRetail = (companyId: string) =>
   (MULTI_STORE_RETAIL_COMPANY_IDS as readonly string[]).includes(companyId)
 
+/**
+ * Preço-base (R$) de cada serviço do catálogo. A tabela abaixo é o CATÁLOGO
+ * (fonte da verdade), não uma tabela fixa espalhada no código: o agendamento
+ * busca o preço aqui, por empresa, via priceForService().
+ */
+export const DEMO_SERVICE_PRICES: Partial<Record<ServiceType, number>> = {
+  banho: 80,
+  tosa: 95,
+  banho_e_tosa: 180,
+  consulta: 220,
+  retorno: 110,
+  cirurgia: 1200,
+  daycare: 90,
+  hospedagem: 160,
+  passeio: 45,
+  adestramento: 150,
+}
+
 export const DEMO_SERVICES: ServiceDefinition[] = [
   {
     id: 'banho',
     label: 'Banho',
     defaultDurationMin: 45,
     prepIntervalMin: 15,
+    price: 80,
     colorClass: {
       bg: 'bg-blue-500/15 dark:bg-blue-600/25',
       border: 'border-blue-500/50',
@@ -80,6 +101,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Tosa',
     defaultDurationMin: 60,
     prepIntervalMin: 15,
+    price: 95,
     colorClass: {
       bg: 'bg-rose-500/15 dark:bg-rose-600/25',
       border: 'border-rose-500/50',
@@ -92,6 +114,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Banho & Tosa',
     defaultDurationMin: 90,
     prepIntervalMin: 20,
+    price: 180,
     colorClass: {
       bg: 'bg-purple-500/15 dark:bg-purple-600/25',
       border: 'border-purple-500/50',
@@ -104,6 +127,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Consulta Clínica',
     defaultDurationMin: 40,
     prepIntervalMin: 10,
+    price: 220,
     colorClass: {
       bg: 'bg-emerald-500/15 dark:bg-emerald-600/25',
       border: 'border-emerald-500/50',
@@ -116,6 +140,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Retorno Médico',
     defaultDurationMin: 25,
     prepIntervalMin: 5,
+    price: 110,
     colorClass: {
       bg: 'bg-green-500/15 dark:bg-green-600/25',
       border: 'border-green-500/50',
@@ -128,6 +153,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Cirurgia',
     defaultDurationMin: 120,
     prepIntervalMin: 30,
+    price: 1200,
     colorClass: {
       bg: 'bg-red-600/15 dark:bg-red-700/25',
       border: 'border-red-500/60',
@@ -140,6 +166,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Creche / Daycare',
     defaultDurationMin: 240,
     prepIntervalMin: 30,
+    price: 90,
     colorClass: {
       bg: 'bg-amber-500/15 dark:bg-amber-600/25',
       border: 'border-amber-500/50',
@@ -152,6 +179,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Hotel / Hospedagem',
     defaultDurationMin: 480,
     prepIntervalMin: 30,
+    price: 160,
     colorClass: {
       bg: 'bg-cyan-500/15 dark:bg-cyan-600/25',
       border: 'border-cyan-500/50',
@@ -164,6 +192,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Dog Walking / Passeio',
     defaultDurationMin: 60,
     prepIntervalMin: 15,
+    price: 45,
     colorClass: {
       bg: 'bg-teal-500/15 dark:bg-teal-600/25',
       border: 'border-teal-500/50',
@@ -176,6 +205,7 @@ export const DEMO_SERVICES: ServiceDefinition[] = [
     label: 'Adestramento',
     defaultDurationMin: 60,
     prepIntervalMin: 15,
+    price: 150,
     colorClass: {
       bg: 'bg-orange-500/15 dark:bg-orange-600/25',
       border: 'border-orange-500/50',

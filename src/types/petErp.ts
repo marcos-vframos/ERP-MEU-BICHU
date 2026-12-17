@@ -88,6 +88,10 @@ export interface TutorContact {
   address: string
   consentGranted: boolean
   consentScopes: string[]
+  /** Momento do aceite EXPLÍCITO do tutor (registro LGPD); ausente = pendente */
+  consentGrantedAt?: string
+  /** Origem do aceite explícito (ex.: checkbox do cadastro) */
+  consentOrigin?: string
   notes?: string
 }
 
@@ -330,11 +334,19 @@ export interface CatalogProduct {
   companyId: string
 }
 
+/** Preço padrão (fallback) quando o serviço não tem preço cadastrado no catálogo.
+ *  Documentado: é um PISO de demonstração, não um resultado real — a fonte
+ *  preferencial é sempre o preço do serviço cadastrado na empresa. */
+export const SERVICE_FALLBACK_PRICE = 0
+
 export interface ServiceDefinition {
   id: ServiceType
   label: string
   defaultDurationMin: number
   prepIntervalMin: number
+  /** Preço base do serviço no catálogo (R$). A empresa pode sobrepor via
+   *  DEMO_SERVICE_PRICES; ausente → fallback SERVICE_FALLBACK_PRICE. */
+  price?: number
   colorClass: {
     bg: string
     border: string

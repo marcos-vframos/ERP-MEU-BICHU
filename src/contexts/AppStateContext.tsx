@@ -94,6 +94,7 @@ import {
   type IndividualCredential,
 } from '@/lib/accessControl'
 import { defaultModulesForCompany, modulesEnabled } from '@/lib/companyModules'
+import { priceForService } from '@/data/demoData'
 import { DEMO_INDIVIDUAL_CREDENTIALS } from '@/data/credentialData'
 import {
   type CommissionEntry,
@@ -365,6 +366,9 @@ interface AppStateContextType {
   ) => { success: boolean; message: string }
 
   // Cadastro rápido 360°
+  /** Consentimento LGPD: registra o aceite EXPLÍCITO do tutor (checkbox na tela) */
+  grantConsent: (tutorId: string, scopes: string[], origin: string) => boolean
+
   registerTutorAndPet: (data: {
     tutorName: string
     tutorPhone: string
@@ -1152,7 +1156,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       durationMinutes: data.durationMinutes,
       status: 'confirmed',
       notes: data.notes,
-      price: data.service === 'banho_e_tosa' ? 180 : data.service === 'consulta' ? 220 : 120,
+      // Preço vem do catálogo de serviços (por empresa quando houver);
+      // fallback documentado para serviços sem preço cadastrado.
+      price: priceForService(currentCompany.id, data.service),
       historyLog: [
         `${new Date().toISOString().slice(0, 16).replace('T', ' ')} - Agendamento criado por ${currentProfile.name}`,
       ],
@@ -1207,8 +1213,40 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       nextStatus = 'no_show'
       logMessage = `${timestamp} - Falta registrada (No-show) pelo operador ${currentProfile.name}`
     } else if (action === 'reschedule') {
+      // 1. Validação de conflito: mesmo profissional não pode ter dois
+      // atendimentos sobrepostos no novo horário (o próprio atendimento é
+      // excluído da checagem). Sem a validação, a grade mostraria duas
+      // reservas no mesmo slot (problema #4 da auditoria).
+      if (!params?.newDate || !params?.newTime) {
+        toast.error('Informe data e horário para reagendar.')
+        return { success: false, message: 'Nova data/horário não informados.' }
+      }
+      const slotToMinutes = (slot: string) => {
+        const [h, m] = slot.split(':').map(Number)
+        return (h || 0) * 60 + (m || 0)
+      }
+      const startMin = slotToMinutes(params.newTime)
+      const endMin = startMin + apt.durationMinutes
+      const hasConflict = appointments.some((a) => {
+        if (a.id === apt.id) return false
+        if (a.companyId !== apt.companyId) return false
+        if (a.staffId !== apt.staffId) return false
+        if (a.date !== params.newDate) return false
+        if (['cancelled', 'no_show'].includes(a.status)) return false
+        const aStart = slotToMinutes(a.timeSlot)
+        const aEnd = aStart + a.durationMinutes
+        return aStart < endMin && startMin < aEnd
+      })
+      if (hasConflict) {
+        const failRes = {
+          success: false,
+          message: `Conflito de horário: ${apt.staffName} já possui atendimento sobreposto em ${params.newDate} às ${params.newTime}. Escolha outro horário.`,
+        }
+        toast.error(failRes.message)
+        return failRes
+      }
       nextStatus = 'rescheduled'
-      logMessage = `${timestamp} - Reagendado para ${params?.newDate || ''} ${params?.newTime || ''} por ${currentProfile.name}`
+      logMessage = `${timestamp} - Reagendado para ${params.newDate} ${params.newTime} por ${currentProfile.name}`
     }
 
     setAppointments((prev) =>
@@ -1279,8 +1317,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       email: data.tutorEmail,
       document: data.tutorDocument,
       address: data.tutorAddress,
-      consentGranted: true,
-      consentScopes: ['identity', 'health'],
+      // Consentimento NASCE PENDENTE: nenhum aceite é concedido
+      // automaticamente. O aceite explícito do tutor (checkbox com
+      // finalidade/escopo) é registrado via grantConsent (LGPD).
+      consentGranted: false,
+      consentScopes: [],
       notes: 'Cadastro rápido realizado na recepção.',
     }
 
@@ -1314,6 +1355,38 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     toast.success(`Tutor ${newTutor.name} e pet ${newPet.name} cadastrados com sucesso!`)
     return { tutor: newTutor, pet: newPet }
+  }
+
+  // Consentimento LGPD: registra o aceite EXPLÍCITO do tutor com finalidade,
+  // escopo, data/hora e origem. Nada é concedido automaticamente.
+  const grantConsent = (tutorId: string, scopes: string[], origin: string) => {
+    const tutor = tutors.find((t) => t.id === tutorId)
+    if (!tutor) {
+      toast.error('Tutor não encontrado.')
+      return false
+    }
+    if (tutor.consentGranted) {
+      toast.info(`Consentimento de ${tutor.name} já estava registrado.`)
+      return false
+    }
+    const grantedAt = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    setTutors((prev) =>
+      prev.map((t) =>
+        t.id === tutorId
+          ? {
+              ...t,
+              consentGranted: true,
+              consentScopes: scopes,
+              consentGrantedAt: grantedAt,
+              consentOrigin: origin,
+            }
+          : t,
+      ),
+    )
+    toast.success(
+      `Consentimento de ${tutor.name} registrado (${grantedAt}) — finalidade: uso dos dados no atendimento e comunicação Meu Bichu.`,
+    )
+    return true
   }
 
   // Prontuário: Adicionar anotação (respeita credencial clínica quando vet)
@@ -2122,6 +2195,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         createAppointment,
         updateAppointmentStatus,
         registerTutorAndPet,
+        grantConsent,
         addClinicalNote,
         addVaccine,
         financeEntries,
