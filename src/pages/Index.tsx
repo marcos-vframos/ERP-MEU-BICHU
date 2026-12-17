@@ -27,6 +27,7 @@ import { PetShopTransfersView } from '@/pages/PetShopTransfersView'
 import { PetShopOrdersView } from '@/pages/PetShopOrdersView'
 import { PetShopPromotionsView } from '@/pages/PetShopPromotionsView'
 import { PetShopDashboardView } from '@/pages/PetShopDashboardView'
+import { AgendamentoOnlineView } from '@/pages/AgendamentoOnlineView'
 import { ComprasView } from '@/pages/ComprasView'
 import { ContratosView } from '@/pages/ContratosView'
 import { CrmView } from '@/pages/CrmView'
@@ -160,6 +161,7 @@ const IndexPage: React.FC = () => {
     { id: 'agenda', label: 'Agenda', icon: Calendar },
     { id: 'estoque', label: 'Controle de Estoque', icon: Boxes },
     { id: 'comercial', label: 'Comercial', icon: ShoppingBag },
+    { id: 'agendamento-online', label: 'Agendamento Online', icon: Smartphone },
   ]
 
   const isMultiStoreRetail = currentCompany.retailMultiStore === true && hasSegment('petshop')
@@ -334,6 +336,8 @@ const IndexPage: React.FC = () => {
         return <BalcaoRetornosView />
       case 'balcao-historico':
         return <BalcaoHistoricoView />
+      case 'agendamento-online':
+        return <AgendamentoOnlineView />
       case 'petshop-painel':
         return <PetShopDashboardView onNavigate={setView} />
       case 'petshop-pdv':

@@ -49,6 +49,7 @@ const PdvSection: React.FC = () => {
     setCurrentStore,
     getBestPromotion,
     checkoutSale,
+    confirmPixCharge,
   } = useRetailState()
 
   const [searchTerm, setSearchTerm] = useState('')

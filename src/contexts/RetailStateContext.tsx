@@ -118,7 +118,13 @@ const brl = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
 
 export const RetailStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentCompany, currentProfile, activeSegments, registerSaleRevenue } = useAppState()
+  const {
+    currentCompany,
+    currentProfile,
+    activeSegments,
+    registerSaleRevenue,
+    settleFinanceEntry,
+  } = useAppState()
 
   const [allStores] = useState<RetailStore[]>(RETAIL_STORES)
   const [allProducts] = useState<RetailProduct[]>(RETAIL_PRODUCTS)
