@@ -63,6 +63,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const clinicalActive = hasSegment('clinica')
   const todayStr = new Date().toISOString().slice(0, 10)
   const in30Days = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+  const lastUpdateLabel = new Date().toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
   const clinicalServices = ['consulta', 'retorno', 'cirurgia']
   const clinicalToday = companyAppointments.filter(
@@ -109,7 +113,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-primary font-medium border-primary/40">
+            <Badge variant="outline" className="font-medium">
               {currentCompany.segmentLabel}
             </Badge>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -117,12 +121,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               {currentUnit.name}
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             {currentCompany.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Olá, <strong className="text-foreground">{currentProfile.name}</strong> (
-            {currentProfile.roleLabel}). Aqui está o panorama operacional de hoje.
+            Panorama operacional de hoje — {currentProfile.name} ({currentProfile.roleLabel}).
+          </p>
+          <p className="text-[10px] text-muted-foreground tabular-nums">
+            Última atualização {lastUpdateLabel}
           </p>
         </div>
 
@@ -139,20 +145,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           ) : (
             <Button
               variant="default"
-              className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              className="gap-2 font-medium"
               onClick={() => onNavigate('agenda')}
             >
               <Calendar className="w-4 h-4" />
               Ver Grade de Horários
             </Button>
           )}
-          <Button
-            variant="outline"
-            className="gap-2 border-border"
-            onClick={() => onNavigate('tutores-pets')}
-          >
+          <Button variant="outline" className="gap-2" onClick={() => onNavigate('tutores-pets')}>
             <PawPrint className="w-4 h-4" />
-            Cadastrar Tutor/Pet
+            Novo tutor e pet
           </Button>
         </div>
       </div>
@@ -161,14 +163,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       {retailActive && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-primary" />
+            <ShoppingBag className="w-4 h-4 text-muted-foreground" />
             <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">
               Indicadores de Varejo — {retailStores.length > 1 ? 'Rede' : 'Loja'}
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('petshop-painel')}
               role="button"
               tabIndex={0}
@@ -178,15 +180,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Faturamento Varejo
                 </CardTitle>
-                <TrendingUp className="w-4 h-4 text-primary" />
+                <TrendingUp className="w-4 h-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{brl(retailRevenue)}</div>
+                <div className="text-2xl font-semibold tabular-nums">{brl(retailRevenue)}</div>
                 <p className="text-xs text-muted-foreground mt-1">Cupons concluídos</p>
               </CardContent>
             </Card>
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('petshop-catalogo')}
               role="button"
               tabIndex={0}
@@ -199,12 +201,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <AlertCircle className="w-4 h-4 text-amber-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-amber-500">{lowStockCount}</div>
+                <div className="text-2xl font-semibold tabular-nums text-amber-500">
+                  {lowStockCount}
+                </div>
                 <p className="text-xs text-muted-foreground mt-1">SKUs no mínimo ou abaixo</p>
               </CardContent>
             </Card>
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('petshop-encomendas')}
               role="button"
               tabIndex={0}
@@ -214,15 +218,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Encomendas Pendentes
                 </CardTitle>
-                <ClipboardList className="w-4 h-4 text-blue-500" />
+                <ClipboardList className="w-4 h-4 text-amber-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-500">{pendingOrdersCount}</div>
+                <div className="text-2xl font-semibold tabular-nums text-amber-500">
+                  {pendingOrdersCount}
+                </div>
                 <p className="text-xs text-muted-foreground mt-1">Aguardando chegada/retirada</p>
               </CardContent>
             </Card>
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('petshop-transferencias')}
               role="button"
               tabIndex={0}
@@ -232,10 +238,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {retailStores.length > 1 ? 'Transferências Abertas' : 'Lojas na Rede'}
                 </CardTitle>
-                <Building2 className="w-4 h-4 text-emerald-500" />
+                <Building2 className="w-4 h-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-emerald-500">
+                <div className="text-2xl font-semibold tabular-nums text-foreground">
                   {retailStores.length > 1 ? openTransfersCount : retailStores.length}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -251,7 +257,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       {allowedServices.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card
-            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            className="cursor-pointer transition-all hover:shadow-md bg-card"
             onClick={() => onNavigate('agenda')}
             role="button"
             tabIndex={0}
@@ -261,19 +267,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Agendamentos Hoje
               </CardTitle>
-              <Calendar className="w-4 h-4 text-primary" />
+              <Calendar className="w-4 h-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{companyAppointments.length}</div>
+              <div className="text-2xl font-semibold tabular-nums">
+                {companyAppointments.length}
+              </div>
               <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-emerald-500" />
+                <Clock className="w-3 h-3 text-emerald-500" aria-hidden="true" />
                 {confirmedApts.length} confirmados aguardando
               </p>
             </CardContent>
           </Card>
 
           <Card
-            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            className="cursor-pointer transition-all hover:shadow-md bg-card"
             onClick={() => onNavigate('atendimento')}
             role="button"
             tabIndex={0}
@@ -286,13 +294,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <Clock className="w-4 h-4 text-amber-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-amber-500">{inProgressApts.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Pets atualmente em execução</p>
+              <div className="text-2xl font-semibold tabular-nums text-amber-500">
+                {inProgressApts.length}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Pets em execução agora</p>
             </CardContent>
           </Card>
 
           <Card
-            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            className="cursor-pointer transition-all hover:shadow-md bg-card"
             onClick={() => onNavigate('atendimento')}
             role="button"
             tabIndex={0}
@@ -305,13 +315,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-emerald-500">{completedApts.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Finalizados com sucesso</p>
+              <div className="text-2xl font-semibold tabular-nums text-emerald-500">
+                {completedApts.length}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Concluídos no dia</p>
             </CardContent>
           </Card>
 
           <Card
-            className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+            className="cursor-pointer transition-all hover:shadow-md bg-card"
             onClick={() => onNavigate('comercial')}
             role="button"
             tabIndex={0}
@@ -321,10 +333,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Receita Estimada
               </CardTitle>
-              <TrendingUp className="w-4 h-4 text-primary" />
+              <TrendingUp className="w-4 h-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-semibold tabular-nums">
                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
                   totalEstimatedRevenue,
                 )}
@@ -339,14 +351,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       {clinicalActive && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <Stethoscope className="w-4 h-4 text-primary" />
+            <Stethoscope className="w-4 h-4 text-muted-foreground" />
             <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">
               Indicadores Clínicos — Clínica Veterinária
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('atendimento-clinico')}
               role="button"
               tabIndex={0}
@@ -356,16 +368,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Consultas do Dia
                 </CardTitle>
-                <Stethoscope className="w-4 h-4 text-emerald-500" />
+                <Stethoscope className="w-4 h-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-emerald-500">{clinicalToday.length}</div>
+                <div className="text-2xl font-semibold tabular-nums">{clinicalToday.length}</div>
                 <p className="text-xs text-muted-foreground mt-1">Consulta, retorno e cirurgia</p>
               </CardContent>
             </Card>
 
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('internacao')}
               role="button"
               tabIndex={0}
@@ -375,16 +387,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Pacientes Internados
                 </CardTitle>
-                <BedDouble className="w-4 h-4 text-rose-500" />
+                <BedDouble className="w-4 h-4 text-red-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-rose-500">{hospitalized.length}</div>
+                <div className="text-2xl font-semibold tabular-nums text-red-500">
+                  {hospitalized.length}
+                </div>
                 <p className="text-xs text-muted-foreground mt-1">Acompanhamento contínuo</p>
               </CardContent>
             </Card>
 
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('prontuario-clinico')}
               role="button"
               tabIndex={0}
@@ -397,13 +411,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <Syringe className="w-4 h-4 text-amber-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-amber-500">{dueVaccines.length}</div>
+                <div className="text-2xl font-semibold tabular-nums text-amber-500">
+                  {dueVaccines.length}
+                </div>
                 <p className="text-xs text-muted-foreground mt-1">Doses a vencer ou já vencidas</p>
               </CardContent>
             </Card>
 
             <Card
-              className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md bg-card"
+              className="cursor-pointer transition-all hover:shadow-md bg-card"
               onClick={() => onNavigate('prontuario-clinico')}
               role="button"
               tabIndex={0}
@@ -413,10 +429,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Exames Pendentes
                 </CardTitle>
-                <FileText className="w-4 h-4 text-blue-500" />
+                <FileText className="w-4 h-4 text-amber-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-500">{pendingExams.length}</div>
+                <div className="text-2xl font-semibold tabular-nums text-amber-500">
+                  {pendingExams.length}
+                </div>
                 <p className="text-xs text-muted-foreground mt-1">Aguardando resultado</p>
               </CardContent>
             </Card>
@@ -430,8 +448,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         <Card className="lg:col-span-2 border shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <div>
-              <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                <Clock className="w-5 h-5 text-primary" />
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Clock className="w-5 h-5 text-muted-foreground" />
                 Fila de Atendimento em Tempo Real
               </CardTitle>
               <CardDescription>
@@ -441,10 +459,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <Button
               variant="ghost"
               size="sm"
-              className="gap-1 text-xs text-primary"
+              className="gap-1 text-xs"
               onClick={() => onNavigate('atendimento')}
             >
-              Ver Painel Contextual <ArrowRight className="w-3.5 h-3.5" />
+              Abrir fila <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </CardHeader>
           <CardContent>
@@ -466,7 +484,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/40 px-2 rounded-md transition-colors"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-full bg-primary/10 text-primary mt-0.5">
+                      <div className="p-2 rounded-full bg-muted text-muted-foreground mt-0.5">
                         {apt.service.includes('banho') || apt.service.includes('tosa') ? (
                           <Scissors className="w-4 h-4" />
                         ) : apt.service === 'consulta' ? (
@@ -485,7 +503,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                           </span>
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
-                          <span className="font-medium text-primary">{apt.serviceLabel}</span>
+                          <span className="font-medium">{apt.serviceLabel}</span>
                           <span>•</span>
                           <span>Profissional: {apt.staffName}</span>
                           <span>•</span>
@@ -548,7 +566,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <Card className="border shadow-sm">
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-primary" />
+                <Building2 className="w-4 h-4 text-muted-foreground" />
                 Dados da Unidade Ativa
               </CardTitle>
             </CardHeader>
@@ -571,7 +589,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-muted-foreground">Serviços habilitados:</span>
-                <span className="font-medium text-primary">
+                <span className="font-medium text-foreground">
                   {allowedServices.length > 0
                     ? allowedServices
                         .map((id) => DEMO_SERVICES.find((s) => s.id === id)?.label ?? id)
@@ -587,7 +605,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground">
                 <AlertCircle className="w-4 h-4 text-amber-500" />
-                Módulos e Conexões
+                Pendências de Gestão
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-muted-foreground">

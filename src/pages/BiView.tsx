@@ -103,7 +103,7 @@ const OccupancySection: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <Timer className="h-4 w-4 text-primary" /> Ocupação por profissional
+              <Timer className="h-4 w-4 text-muted-foreground" /> Ocupação por profissional
             </CardTitle>
             <CardDescription className="text-xs">
               % da grade semanal (08–21h) ocupada com atendimentos — duração real de cada serviço.
@@ -177,8 +177,8 @@ const OccupancySection: React.FC = () => {
                     o.occupancyPercent >= 80
                       ? 'bg-emerald-500'
                       : o.occupancyPercent >= 40
-                        ? 'bg-sky-500'
-                        : 'bg-amber-500',
+                        ? 'bg-amber-500'
+                        : 'bg-red-500',
                   )}
                   style={{ width: `${Math.min(100, (o.occupancyPercent / maxPercent) * 100)}%` }}
                 />
@@ -217,7 +217,8 @@ const TicketSection: React.FC = () => {
       <Card>
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <Receipt className="h-4 w-4 text-primary" /> Ticket médio — {currentCompany.name}
+            <Receipt className="h-4 w-4 text-muted-foreground" /> Ticket médio —{' '}
+            {currentCompany.name}
           </CardTitle>
           <CardDescription className="text-xs">
             Cupons do PDV + receitas de atendimento do Financeiro.
@@ -248,7 +249,7 @@ const TicketSection: React.FC = () => {
         <Card>
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <Building2 className="h-4 w-4 text-primary" /> Por unidade
+              <Building2 className="h-4 w-4 text-muted-foreground" /> Por unidade
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -273,7 +274,7 @@ const TicketSection: React.FC = () => {
       <Card>
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <TrendingUp className="h-4 w-4 text-primary" /> Comparativo entre empresas
+            <TrendingUp className="h-4 w-4 text-muted-foreground" /> Comparativo entre empresas
           </CardTitle>
           <CardDescription className="text-xs">
             Ticket médio consolidado de cada empresa (PDV + atendimento).
@@ -346,7 +347,7 @@ const MixSection: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <PieChart className="h-4 w-4 text-primary" /> Mix de serviços
+              <PieChart className="h-4 w-4 text-muted-foreground" /> Mix de serviços
             </CardTitle>
             <CardDescription className="text-xs">
               Participação de cada serviço no total de agendamentos e na receita.
@@ -448,7 +449,7 @@ const UnitComparisonSection: React.FC = () => {
     <Card>
       <CardHeader className="pb-3 border-b border-border/50">
         <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <BarChart3 className="h-4 w-4 text-primary" /> Comparativo entre unidades —{' '}
+          <BarChart3 className="h-4 w-4 text-muted-foreground" /> Comparativo entre unidades —{' '}
           {currentCompany.name}
         </CardTitle>
         <CardDescription className="text-xs">
@@ -467,7 +468,7 @@ const UnitComparisonSection: React.FC = () => {
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-sky-500/80"
+                className="h-full rounded-full bg-primary/70"
                 style={{ width: `${(r.revenue / maxRevenue) * 100}%` }}
               />
             </div>
@@ -488,11 +489,9 @@ const BiView: React.FC = () => {
   return (
     <div className="space-y-4 p-4 md:p-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-          <Activity className="h-5 w-5 text-primary" />
-        </div>
+        <Activity className="h-5 w-5 text-muted-foreground" />
         <div>
-          <h1 className="text-xl font-semibold">BI consolidado</h1>
+          <h1 className="text-xl font-semibold tracking-tight">BI consolidado</h1>
           <p className="text-xs text-muted-foreground">
             Indicadores calculados sobre agenda, PDV e Financeiro — {currentCompany.name}
           </p>

@@ -101,8 +101,8 @@ export const ConfiguracoesView: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Settings className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Settings className="w-5 h-5 text-muted-foreground" />
             Configurações e Aparência
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -111,17 +111,17 @@ export const ConfiguracoesView: React.FC = () => {
           </p>
         </div>
 
-        <Badge variant="outline" className="text-xs font-mono text-primary border-primary/40">
+        <Badge variant="outline" className="text-xs font-mono">
           Usuário: {currentProfile.username} ({currentProfile.name})
         </Badge>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Seletor de Aparência (Critério de Aceite 5: Carbon Grid vs Editorial Ice com persistência) */}
-        <Card className="border shadow-sm border-primary/40">
+        <Card className="border shadow-sm">
           <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
             <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Palette className="w-4 h-4 text-primary" />
+              <Palette className="w-4 h-4 text-muted-foreground" />
               Seletor de Aparência e Temas
             </CardTitle>
             <CardDescription className="text-xs">
@@ -230,7 +230,7 @@ export const ConfiguracoesView: React.FC = () => {
             </RadioGroup>
 
             <div className="p-3 rounded-md bg-muted/40 border border-border/60 text-xs text-muted-foreground flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <Sparkles className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
               <span>
                 A preferência de tema é gravada em{' '}
                 <code className="font-mono text-foreground">localStorage</code> e permanece ativa
@@ -244,7 +244,7 @@ export const ConfiguracoesView: React.FC = () => {
         <Card className="border shadow-sm">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-primary" />
+              <Building2 className="w-4 h-4 text-muted-foreground" />
               Dados Cadastrais da Empresa
             </CardTitle>
             <CardDescription className="text-xs">
@@ -271,7 +271,9 @@ export const ConfiguracoesView: React.FC = () => {
             </div>
             <div className="flex justify-between py-1.5">
               <span className="text-muted-foreground">Serviços Habilitados:</span>
-              <span className="font-medium text-primary">{currentCompany.services.join(', ')}</span>
+              <span className="font-medium text-foreground">
+                {currentCompany.services.join(', ')}
+              </span>
             </div>
           </CardContent>
         </Card>
@@ -280,7 +282,7 @@ export const ConfiguracoesView: React.FC = () => {
         <Card className="border shadow-sm lg:col-span-2">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary" />
+              <Layers className="w-4 h-4 text-muted-foreground" />
               Módulos do Sistema e Situação de Integrações
             </CardTitle>
             <CardDescription className="text-xs">
@@ -365,10 +367,10 @@ export const ConfiguracoesView: React.FC = () => {
         </Card>
 
         {/* Matriz de Módulos por Segmento */}
-        <Card className="border shadow-sm lg:col-span-2 border-primary/40">
+        <Card className="border shadow-sm lg:col-span-2">
           <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
             <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary" />
+              <Layers className="w-4 h-4 text-muted-foreground" />
               Matriz de Módulos por Segmento
             </CardTitle>
             <CardDescription className="text-xs">
@@ -419,7 +421,7 @@ export const ConfiguracoesView: React.FC = () => {
         <Card className="border shadow-sm lg:col-span-2">
           <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
             <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary" />
+              <Layers className="w-4 h-4 text-muted-foreground" />
               Módulos da Empresa (Ligar/Desligar)
             </CardTitle>
             <CardDescription className="text-xs">
@@ -478,7 +480,7 @@ export const ConfiguracoesView: React.FC = () => {
         <Card className="border shadow-sm lg:col-span-2">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Download className="w-4 h-4 text-primary" />
+              <Download className="w-4 h-4 text-muted-foreground" />
               Exportação do Projeto
             </CardTitle>
             <CardDescription className="text-xs">
@@ -532,7 +534,7 @@ export const ConfiguracoesView: React.FC = () => {
                 </p>
               )}
               {downloadState === 'error' && (
-                <p className="text-amber-400 flex items-center gap-1.5">
+                <p className="text-red-400 flex items-center gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                   Não foi possível gerar o download nesta sessão. Tente novamente.
                 </p>

@@ -176,8 +176,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
       {/* Cabeçalho da Visão 360° */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Users className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Users className="w-5 h-5 text-muted-foreground" />
             Tutores e Pets — Visão 360°
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -187,12 +187,9 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
           </p>
         </div>
 
-        <Button
-          onClick={handleOpenRegister}
-          className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium"
-        >
+        <Button onClick={handleOpenRegister} className="gap-2 text-xs font-medium">
           <Plus className="w-4 h-4" />
-          Cadastrar Novo Tutor & Pet
+          Novo tutor e pet
         </Button>
       </div>
 
@@ -201,7 +198,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
         <Card className="border shadow-sm h-fit">
           <CardHeader className="pb-3 border-b border-border/50 space-y-2">
             <CardTitle className="text-sm font-semibold flex items-center justify-between">
-              <span>Diretório de Clientes</span>
+              <span>Tutores</span>
               <Badge variant="secondary" className="text-xs">
                 {tutors.length}
               </Badge>
@@ -251,7 +248,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                       <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1">
                         <Phone className="w-3 h-3" /> {tutor.phone}
                       </div>
-                      <div className="text-[10px] text-primary font-medium mt-1 flex items-center gap-1">
+                      <div className="text-[10px] text-muted-foreground font-medium mt-1 flex items-center gap-1">
                         <PawPrint className="w-3 h-3" />
                         {petList.map((p) => p.name).join(', ') || 'Nenhum pet'}
                       </div>
@@ -276,7 +273,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                 <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <CardTitle className="text-lg font-bold flex items-center gap-2">
+                      <CardTitle className="text-base font-semibold flex items-center gap-2">
                         <span>{activeTutor.name}</span>
                         {activeTutor.consentGranted && (
                           <Badge className="bg-emerald-600/20 text-emerald-400 border-emerald-500/40 text-[10px] font-mono gap-1">
@@ -296,8 +293,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                         className="text-xs gap-1.5"
                         onClick={onNavigateToAgenda}
                       >
-                        <Calendar className="w-3.5 h-3.5 text-primary" />
-                        Agendar Atendimento
+                        <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                        Agendar atendimento
                       </Button>
                     )}
                   </div>
@@ -306,23 +303,23 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                 <CardContent className="pt-4 space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <span className="font-semibold text-muted-foreground block">
-                        Canais de Contato:
+                      <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground block">
+                        Canais de contato
                       </span>
                       <p className="flex items-center gap-1.5 text-foreground font-medium">
-                        <Phone className="w-3.5 h-3.5 text-primary" /> {activeTutor.phone}
+                        <Phone className="w-3.5 h-3.5 text-muted-foreground" /> {activeTutor.phone}
                       </p>
                       <p className="flex items-center gap-1.5 text-muted-foreground">
-                        <Mail className="w-3.5 h-3.5 text-primary" /> {activeTutor.email}
+                        <Mail className="w-3.5 h-3.5 text-muted-foreground" /> {activeTutor.email}
                       </p>
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="font-semibold text-muted-foreground block">
-                        Endereço Cadastral:
+                      <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground block">
+                        Endereço cadastral
                       </span>
                       <p className="flex items-start gap-1.5 text-foreground">
-                        <MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                        <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                         {activeTutor.address}
                       </p>
                     </div>
@@ -330,7 +327,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
 
                   {activeTutor.notes && (
                     <div className="p-2.5 rounded bg-muted/30 border border-border/50 text-[11px] text-muted-foreground">
-                      <strong className="text-foreground">Observações de Atendimento:</strong>{' '}
+                      <strong className="text-foreground">Observações de atendimento:</strong>{' '}
                       {activeTutor.notes}
                     </div>
                   )}
@@ -355,8 +352,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
               <Card className="border shadow-sm">
                 <CardHeader className="pb-3 border-b border-border/50">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <PawPrint className="w-4 h-4 text-primary" />
-                    Pets Vinculados a este Tutor ({activeTutorPets.length})
+                    <PawPrint className="w-4 h-4 text-muted-foreground" />
+                    Pets do tutor ({activeTutorPets.length})
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4">
@@ -389,7 +386,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                               (BCS {pet.bcs}/9)
                             </p>
                             {petSections.includes('clinico') && (
-                              <p className="text-[11px] text-amber-400 font-medium">
+                              <p className="text-[11px] font-medium text-foreground">
                                 Alergias: {pet.allergies || 'Nenhuma'}
                               </p>
                             )}
@@ -413,14 +410,14 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                         <Button
                           size="sm"
                           variant="secondary"
-                          className="w-full text-xs gap-1.5 justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
+                          className="w-full text-xs gap-1.5 justify-center"
                           onClick={() => {
                             focusPetInRecord(pet.id)
                             onNavigateToPetRecord(pet.id)
                           }}
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          Acessar Prontuário Clínico &rarr;
+                          Abrir prontuário
                         </Button>
                       </div>
                     ))}
@@ -432,8 +429,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
               <Card className="border shadow-sm">
                 <CardHeader className="pb-3 border-b border-border/50">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-primary" />
-                    Histórico de Serviços do Tutor na {currentCompany.name}
+                    <Clock className="w-4 h-4 text-muted-foreground" />
+                    Histórico de atendimentos do tutor na {currentCompany.name}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-3">
@@ -447,14 +444,14 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                         <div key={apt.id} className="py-2.5 flex items-center justify-between">
                           <div>
                             <div className="font-semibold text-foreground flex items-center gap-1.5">
-                              <span>Pet: {apt.petName}</span>
+                              <span>{apt.petName}</span>
                               <span className="text-muted-foreground font-normal">
                                 • {apt.serviceLabel}
                               </span>
                             </div>
                             <div className="text-[11px] text-muted-foreground">
-                              Data: {apt.date.split('-').reverse().join('/')} às {apt.timeSlot} •
-                              Profissional: {apt.staffName}
+                              {apt.date.split('-').reverse().join('/')} às {apt.timeSlot} •{' '}
+                              {apt.staffName}
                             </div>
                           </div>
 
@@ -482,13 +479,13 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
         </div>
       </div>
 
-      {/* Modal de Cadastro Rápido Local (Tutor + Pet) */}
+      {/* Modal de cadastro rápido local (tutor + pet) */}
       <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
         <DialogContent className="sm:max-w-xl bg-card text-foreground max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2">
-              <Plus className="w-5 h-5 text-primary" />
-              Cadastro Rápido Local — Tutor & Pet
+              <Plus className="w-5 h-5 text-muted-foreground" />
+              Novo cadastro — tutor e pet
             </DialogTitle>
             <DialogDescription className="text-xs">
               Cadastre o tutor e o pet para agendamento imediato na unidade {currentCompany.name}.
@@ -498,8 +495,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
           <form onSubmit={handleSubmitRegister} className="space-y-4 py-2 text-xs">
             {/* Bloco do Tutor */}
             <div className="p-3 rounded-lg border border-border/70 bg-muted/10 space-y-3">
-              <span className="font-bold text-foreground text-xs flex items-center gap-1.5 text-primary">
-                <Users className="w-4 h-4" /> 1. Dados do Tutor
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                <Users className="w-4 h-4" /> Dados do tutor
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -568,8 +565,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
 
             {/* Bloco do Pet */}
             <div className="p-3 rounded-lg border border-border/70 bg-muted/10 space-y-3">
-              <span className="font-bold text-foreground text-xs flex items-center gap-1.5 text-primary">
-                <PawPrint className="w-4 h-4" /> 2. Dados do Pet
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                <PawPrint className="w-4 h-4" /> Dados do pet
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -683,12 +680,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
               <Button type="button" variant="outline" onClick={() => setIsRegisterOpen(false)}>
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              >
-                Salvar Cadastro Rápido
-              </Button>
+              <Button type="submit">Salvar cadastro</Button>
             </DialogFooter>
           </form>
         </DialogContent>

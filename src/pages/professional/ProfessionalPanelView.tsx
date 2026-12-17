@@ -271,10 +271,16 @@ export const ProfessionalPanelView: React.FC = () => {
       {/* Cabeçalho */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-lg font-bold flex items-center gap-2">
-            <Stethoscope className="w-5 h-5 text-primary" />
-            Painel do Profissional — {currentProfile.name}
-          </CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-base font-semibold flex items-center gap-2">
+              <Stethoscope className="w-5 h-5 text-muted-foreground" />
+              Painel do Profissional — {currentProfile.name}
+            </CardTitle>
+            <span className="text-[10px] text-muted-foreground tabular-nums">
+              Última atualização{' '}
+              {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          </div>
           <p className="text-xs text-muted-foreground">
             Registre procedimentos dos atendimentos, crie documentos com campos específicos por
             tipo, assine digitalmente e imprima com o modelo da empresa.
@@ -339,7 +345,7 @@ export const ProfessionalPanelView: React.FC = () => {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <FolderOpen className="w-4 h-4 text-primary" />
+            <FolderOpen className="w-4 h-4 text-muted-foreground" />
             Documentos ({petDocuments.length})
           </CardTitle>
         </CardHeader>
@@ -353,7 +359,7 @@ export const ProfessionalPanelView: React.FC = () => {
                   <span className="text-xs font-semibold">{doc.title}</span>
                   <div className="flex items-center gap-1.5">
                     {doc.signature && (
-                      <Badge className="text-[10px] gap-1 bg-green-600 hover:bg-green-600">
+                      <Badge className="text-[10px] gap-1 bg-emerald-600 text-white hover:bg-emerald-600">
                         <PenLine className="w-3 h-3" aria-hidden="true" />
                         Assinado
                       </Badge>
@@ -387,7 +393,7 @@ export const ProfessionalPanelView: React.FC = () => {
                 )}
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-[10px] text-muted-foreground">
-                    {doc.date} • {doc.authorName} ({doc.authorRole})
+                    {doc.date.split('-').reverse().join('/')} • {doc.authorName} ({doc.authorRole})
                   </span>
                   <div className="flex items-center gap-1">
                     <Button
@@ -449,7 +455,7 @@ export const ProfessionalPanelView: React.FC = () => {
                     <div key={a.id} className="rounded-md border p-2 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold">
-                          {a.date} às {a.timeSlot} • {a.serviceLabel}
+                          {a.date.split('-').reverse().join('/')} às {a.timeSlot} • {a.serviceLabel}
                         </span>
                         <Badge variant="outline" className="text-[10px]">
                           {a.status}
@@ -487,7 +493,8 @@ export const ProfessionalPanelView: React.FC = () => {
                 <RecordSection title={`Vacinas (${petVaccines.length})`}>
                   {petVaccines.map((v) => (
                     <p key={v.id} className="text-[11px]">
-                      {v.appliedAt} • {v.name} (reforço: {v.nextDueDate})
+                      {v.appliedAt.split('-').reverse().join('/')} • {v.name} (reforço:{' '}
+                      {v.nextDueDate.split('-').reverse().join('/')})
                     </p>
                   ))}
                 </RecordSection>
@@ -496,7 +503,7 @@ export const ProfessionalPanelView: React.FC = () => {
                 <RecordSection title={`Exames (${petExams.length})`}>
                   {petExams.map((ex) => (
                     <p key={ex.id} className="text-[11px]">
-                      {ex.date} • {ex.title} — {ex.resultsSummary}
+                      {ex.date.split('-').reverse().join('/')} • {ex.title} — {ex.resultsSummary}
                     </p>
                   ))}
                 </RecordSection>
@@ -505,7 +512,7 @@ export const ProfessionalPanelView: React.FC = () => {
                 <RecordSection title={`Prescrições (${petPrescriptions.length})`}>
                   {petPrescriptions.map((pr) => (
                     <p key={pr.id} className="text-[11px]">
-                      {pr.date} • {pr.medication} — {pr.instructions}
+                      {pr.date.split('-').reverse().join('/')} • {pr.medication} — {pr.instructions}
                     </p>
                   ))}
                 </RecordSection>
@@ -644,7 +651,9 @@ export const ProfessionalPanelView: React.FC = () => {
             {/* Campos específicos por tipo */}
             {docKind === 'raio-x' && (
               <fieldset className="space-y-3 rounded-md border p-3">
-                <legend className="px-1 text-xs font-bold">Dados do exame de imagem</legend>
+                <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Dados do exame de imagem
+                </legend>
                 <div className="space-y-1.5">
                   <Label htmlFor="doc-region" className="text-xs font-semibold">
                     Região corporal
@@ -698,7 +707,9 @@ export const ProfessionalPanelView: React.FC = () => {
 
             {docKind === 'laudo' && (
               <fieldset className="space-y-3 rounded-md border p-3">
-                <legend className="px-1 text-xs font-bold">Dados do laudo</legend>
+                <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Dados do laudo
+                </legend>
                 <div className="space-y-1.5">
                   <Label htmlFor="doc-lab-ref" className="text-xs font-semibold">
                     Exame laboratorial referenciado
@@ -752,7 +763,9 @@ export const ProfessionalPanelView: React.FC = () => {
 
             {docKind === 'encaminhamento' && (
               <fieldset className="space-y-3 rounded-md border p-3">
-                <legend className="px-1 text-xs font-bold">Dados do encaminhamento</legend>
+                <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Dados do encaminhamento
+                </legend>
                 <div className="space-y-1.5">
                   <Label htmlFor="doc-target" className="text-xs font-semibold">
                     Profissional / especialidade de destino
@@ -809,11 +822,15 @@ export const ProfessionalPanelView: React.FC = () => {
 
             {docKind === 'receita' && (
               <fieldset className="space-y-3 rounded-md border p-3">
-                <legend className="px-1 text-xs font-bold">Medicações prescritas</legend>
+                <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Medicações prescritas
+                </legend>
                 {fMedItems.map((item, idx) => (
                   <div key={idx} className="space-y-2 rounded-md border p-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold">Item {idx + 1}</span>
+                      <span className="text-[11px] font-semibold text-muted-foreground">
+                        Item {idx + 1}
+                      </span>
                       {fMedItems.length > 1 && (
                         <Button
                           type="button"
@@ -903,7 +920,9 @@ export const ProfessionalPanelView: React.FC = () => {
 
             {docKind === 'exame' && (
               <fieldset className="space-y-3 rounded-md border p-3">
-                <legend className="px-1 text-xs font-bold">Parâmetros do exame</legend>
+                <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Parâmetros do exame
+                </legend>
                 <div className="space-y-1.5">
                   <Label htmlFor="doc-exam-params" className="text-xs font-semibold">
                     Parâmetros / resultados
@@ -920,7 +939,7 @@ export const ProfessionalPanelView: React.FC = () => {
                 </div>
                 {examAnalysis.length > 0 && (
                   <div className="rounded-md bg-muted/50 p-2 text-[11px] space-y-0.5">
-                    <p className="font-bold">{summarizeExamAnalysis(examAnalysis)}</p>
+                    <p className="font-semibold">{summarizeExamAnalysis(examAnalysis)}</p>
                     {examAnalysis
                       .filter((a) => a.status !== 'dentro' && a.status !== 'desconhecido')
                       .map((a, i) => (
@@ -981,7 +1000,7 @@ export const ProfessionalPanelView: React.FC = () => {
 function RecordSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <h3 className={cn('text-xs font-bold uppercase tracking-wide text-muted-foreground')}>
+      <h3 className={cn('text-[11px] font-semibold uppercase tracking-wide text-muted-foreground')}>
         {title}
       </h3>
       <div className="space-y-1.5">{children}</div>

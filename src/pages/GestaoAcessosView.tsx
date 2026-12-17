@@ -119,23 +119,23 @@ export const GestaoAcessosView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <UserCog className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <UserCog className="w-5 h-5 text-muted-foreground" />
             Gestão de Acessos
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             {currentCompany.name} • credenciais individuais com perfis acumuláveis.
           </p>
         </div>
-        <Badge variant="outline" className="text-[11px] w-fit border-primary/50 text-primary">
+        <Badge variant="outline" className="text-[11px] w-fit">
           {isOwner ? 'Administrador da empresa' : 'Gerente'}
         </Badge>
       </div>
 
       {isOwner && (
-        <Card className="border border-amber-500/40 bg-amber-500/5 shadow-sm">
+        <Card className="border shadow-sm">
           <CardContent className="p-4 flex items-start gap-2.5 text-xs">
-            <Building2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <Building2 className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
             <span className="text-foreground/90">
               Em filiais, o acesso do gerente é liberado pelo administrador da empresa (você).
             </span>
@@ -143,9 +143,9 @@ export const GestaoAcessosView: React.FC = () => {
         </Card>
       )}
 
-      <Card className="border border-primary/30 bg-primary/5 shadow-sm">
+      <Card className="border shadow-sm">
         <CardContent className="p-4 flex items-start gap-2.5 text-xs">
-          <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+          <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
           <span className="text-foreground/90">
             <strong>Regra do bairro:</strong> numa empresa pequena, uma mesma pessoa pode acumular
             TODOS os perfis (recepção + financeiro + gerente etc.) em UM único login — o menu soma
@@ -158,7 +158,7 @@ export const GestaoAcessosView: React.FC = () => {
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-            <KeyRound className="w-4 h-4 text-primary" /> Nova credencial individual
+            <KeyRound className="w-4 h-4 text-muted-foreground" /> Nova credencial individual
           </CardTitle>
           <CardDescription className="text-xs">
             Vincule a credencial a uma pessoa da equipe e marque os perfis que ela acumula.
@@ -267,11 +267,7 @@ export const GestaoAcessosView: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {c.profileIds.map((pid) => (
-                    <Badge
-                      key={pid}
-                      variant="outline"
-                      className="text-[10px] border-primary/40 text-primary"
-                    >
+                    <Badge key={pid} variant="outline" className="text-[10px]">
                       {ACCUMULABLE_PROFILES.find((p) => p.id === pid)?.label ?? pid}
                     </Badge>
                   ))}
@@ -294,6 +290,7 @@ export const GestaoAcessosView: React.FC = () => {
                     variant="outline"
                     className="h-7 text-[10px] gap-1"
                     onClick={() => {
+                      if (!window.confirm(`Revogar credencial de ${c.personName}?`)) return
                       setIndividualCredentialActive(c.id, false)
                       toast.success(`Credencial de ${c.personName} revogada.`)
                     }}
@@ -352,6 +349,7 @@ export const GestaoAcessosView: React.FC = () => {
                       variant="outline"
                       className="h-7 text-[10px] gap-1"
                       onClick={() => {
+                        if (!window.confirm(`Revogar acesso de ${a.username}?`)) return
                         revokeAccess(a.profileId)
                         toast.success(`Acesso de ${a.username} revogado.`)
                       }}

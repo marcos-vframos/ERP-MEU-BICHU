@@ -185,8 +185,8 @@ const ShiftsSection: React.FC = () => {
           <CalendarClock className="h-4 w-4 text-primary" /> Escala de plantão — semana
         </CardTitle>
         <CardDescription className="text-xs">
-          Clique em uma célula para atribuir/remover o turno (Manhã 08–12h = 4h, Tarde 12–17h = 5h,
-          Noite 17–21h = 4h).
+          Turnos por célula (Manhã 08–12h = 4h, Tarde 12–17h = 5h, Noite 17–21h = 4h). Célula
+          pressionada = turno atribuído.
         </CardDescription>
       </CardHeader>
       <CardContent className="overflow-x-auto p-4">

@@ -70,10 +70,16 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
-        <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <LayoutDashboard className="w-5 h-5 text-primary" />
-          Painel Varejo Pet {isMultiStore ? '— Consolidado Multi-loja' : '— Loja Única'}
-        </h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <LayoutDashboard className="w-5 h-5 text-muted-foreground" />
+            Painel Varejo Pet {isMultiStore ? '— Consolidado Multi-loja' : '— Loja Única'}
+          </h1>
+          <span className="text-[10px] text-muted-foreground tabular-nums">
+            Última atualização{' '}
+            {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        </div>
         <p className="text-xs text-muted-foreground mt-0.5">
           {isMultiStore
             ? 'Vendas, estoque e faturamento consolidados de todas as lojas da rede.'
@@ -84,40 +90,44 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="border shadow-sm p-4">
           <CardDescription className="text-[11px] flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-primary" /> Faturamento{' '}
+            <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" /> Faturamento{' '}
             {isMultiStore ? 'da rede' : ''}
           </CardDescription>
-          <CardTitle className="text-lg font-bold mt-1">{brl(totalRevenue)}</CardTitle>
+          <CardTitle className="text-lg font-semibold mt-1 tabular-nums">
+            {brl(totalRevenue)}
+          </CardTitle>
           <p className="text-[10px] text-muted-foreground mt-0.5">
             {activeSales.length} venda(s) • ticket médio {brl(ticket)}
           </p>
         </Card>
         <Card className="border shadow-sm p-4">
           <CardDescription className="text-[11px] flex items-center gap-1.5">
-            <ShoppingCart className="w-3.5 h-3.5 text-primary" /> Itens vendidos
+            <ShoppingCart className="w-3.5 h-3.5 text-muted-foreground" /> Itens vendidos
           </CardDescription>
-          <CardTitle className="text-lg font-bold mt-1">{itemsSold}</CardTitle>
+          <CardTitle className="text-lg font-semibold mt-1 tabular-nums">{itemsSold}</CardTitle>
           <p className="text-[10px] text-muted-foreground mt-0.5">
             Descontos concedidos: {brl(totalDiscount)}
           </p>
         </Card>
         <Card className="border shadow-sm p-4">
           <CardDescription className="text-[11px] flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 text-amber-400" /> Alertas de recompra
+            <AlertCircle className="w-3.5 h-3.5 text-amber-500" /> Alertas de recompra
           </CardDescription>
-          <CardTitle className="text-lg font-bold mt-1">{lowStock.length}</CardTitle>
+          <CardTitle className="text-lg font-semibold mt-1 tabular-nums text-amber-500">
+            {lowStock.length}
+          </CardTitle>
           <p className="text-[10px] text-muted-foreground mt-0.5">SKUs no mínimo ou abaixo</p>
         </Card>
         <Card className="border shadow-sm p-4">
           <CardDescription className="text-[11px] flex items-center gap-1.5">
             {isMultiStore ? (
-              <ArrowLeftRight className="w-3.5 h-3.5 text-primary" />
+              <ArrowLeftRight className="w-3.5 h-3.5 text-muted-foreground" />
             ) : (
-              <ShoppingCart className="w-3.5 h-3.5 text-primary" />
+              <ShoppingCart className="w-3.5 h-3.5 text-muted-foreground" />
             )}
             {isMultiStore ? 'Transferências abertas' : 'Encomendas pendentes'}
           </CardDescription>
-          <CardTitle className="text-lg font-bold mt-1">
+          <CardTitle className="text-lg font-semibold mt-1 tabular-nums">
             {isMultiStore ? openTransfers.length : pendingOrders.length}
           </CardTitle>
           <p className="text-[10px] text-muted-foreground mt-0.5">
@@ -133,7 +143,7 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
           <Card className="border shadow-sm">
             <CardHeader className="pb-3 border-b border-border/50">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Store className="w-4 h-4 text-primary" /> Faturamento por Loja
+                <Store className="w-4 h-4 text-muted-foreground" /> Faturamento por Loja
               </CardTitle>
               <CardDescription className="text-xs">
                 Contribuição de cada loja no faturamento consolidado.
@@ -144,7 +154,7 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
                 <div key={r.store.id} className="space-y-1">
                   <div className="flex justify-between text-xs">
                     <span className="font-medium text-foreground">{r.store.name}</span>
-                    <span className="font-bold text-foreground">
+                    <span className="font-semibold text-foreground tabular-nums">
                       {brl(r.revenue)}{' '}
                       <span className="text-[10px] text-muted-foreground">
                         ({r.salesCount} vendas)
@@ -169,7 +179,7 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
           <Card className="border shadow-sm">
             <CardHeader className="pb-3 border-b border-border/50">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Store className="w-4 h-4 text-primary" /> Estoque por Loja
+                <Store className="w-4 h-4 text-muted-foreground" /> Estoque por Loja
               </CardTitle>
               <CardDescription className="text-xs">
                 SKUs ativos e unidades em saldo em cada loja.
@@ -201,7 +211,7 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
         <Card className="border shadow-sm">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <ShoppingCart className="w-4 h-4 text-primary" /> Vendas Recentes
+              <ShoppingCart className="w-4 h-4 text-muted-foreground" /> Vendas Recentes
             </CardTitle>
             <CardDescription className="text-xs">
               Últimos cupons fechados {isMultiStore ? 'em todas as lojas' : 'na loja'}.
@@ -220,7 +230,7 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
                     {s.tutorName ? ` • ${s.tutorName}` : ''}
                   </p>
                 </div>
-                <span className="font-bold text-foreground">{brl(s.total)}</span>
+                <span className="font-semibold text-foreground tabular-nums">{brl(s.total)}</span>
               </div>
             ))}
             {recentSales.length === 0 && (
@@ -232,7 +242,7 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
         <Card className="border shadow-sm">
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-400" /> Alertas de Recompra
+              <AlertCircle className="w-4 h-4 text-amber-500" /> Alertas de Recompra
             </CardTitle>
             <CardDescription className="text-xs">
               Produtos atingindo o estoque mínimo {isMultiStore ? 'por loja' : ''}.
@@ -249,7 +259,7 @@ export const PetShopDashboardView: React.FC<{ onNavigate?: (view: string) => voi
                   </div>
                   <Badge
                     variant="outline"
-                    className="text-[10px] border-amber-500/50 text-amber-400"
+                    className="text-[10px] border-amber-500/50 text-amber-500"
                   >
                     {e.quantity}/{e.minQuantity} {product?.unit} • {e.storeId.replace('store_', '')}
                   </Badge>

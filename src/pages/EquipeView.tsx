@@ -63,18 +63,15 @@ export const EquipeView: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Users className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Users className="w-5 h-5 text-muted-foreground" />
             Gerenciamento de Equipe
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Cargos, credenciais e situação de hoje — {currentCompany.name}.
           </p>
         </div>
-        <Badge
-          variant="outline"
-          className="text-[11px] gap-1.5 w-fit border-primary/50 text-primary"
-        >
+        <Badge variant="outline" className="text-[11px] gap-1.5 w-fit tabular-nums">
           <UsersRound className="w-3.5 h-3.5" />
           {activeCount} de {members.length} ativo(s) no filtro
         </Badge>

@@ -147,15 +147,15 @@ export const ProfessionalAreaView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Stethoscope className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <Stethoscope className="w-5 h-5 text-muted-foreground" />
             Área do Profissional
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             {currentProfile.name} • {currentProfile.roleLabel}
           </p>
         </div>
-        <Badge variant="outline" className="text-[11px] w-fit border-primary/50 text-primary">
+        <Badge variant="outline" className="text-[11px] w-fit">
           Acesso enxuto: prontuário, internação, retorno, receitas, conexões e Meu Bichu
         </Badge>
       </div>
@@ -176,7 +176,7 @@ export const ProfessionalAreaView: React.FC = () => {
             onClick={() => setTab(t.id)}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
               tab === t.id
-                ? 'border-primary bg-primary/10 text-primary'
+                ? 'border-primary bg-primary/10 text-foreground'
                 : 'border-border text-muted-foreground hover:bg-muted/60'
             }`}
           >
@@ -414,7 +414,7 @@ export const ProfessionalAreaView: React.FC = () => {
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/50">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-primary" /> Marcações do balcão (
+            <Smartphone className="w-4 h-4 text-muted-foreground" /> Marcações do balcão (
             {myAppointments.length})
           </CardTitle>
           <CardDescription className="text-xs">
@@ -434,7 +434,8 @@ export const ProfessionalAreaView: React.FC = () => {
                   {a.petName} — {a.serviceLabel}
                 </div>
                 <div className="text-[10px] text-muted-foreground">
-                  {a.date} às {a.timeSlot} • tutor {a.tutorName} • {a.durationMinutes} min
+                  {a.date.split('-').reverse().join('/')} às {a.timeSlot} • tutor {a.tutorName} •{' '}
+                  {a.durationMinutes} min
                 </div>
               </div>
               <Badge

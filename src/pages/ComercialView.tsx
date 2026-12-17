@@ -96,9 +96,9 @@ export const ComercialView: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-primary" />
-            Comercial, Catálogo e PDV Demonstrativo
+          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-muted-foreground" />
+            Comercial e PDV
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Ponto de venda com baixa de estoque, orçamentos, pedidos de venda e catálogo
@@ -106,12 +106,9 @@ export const ComercialView: React.FC = () => {
           </p>
         </div>
 
-        <Badge
-          variant="outline"
-          className="text-amber-400 border-amber-500/40 text-xs gap-1.5 py-1"
-        >
+        <Badge variant="outline" className="text-xs gap-1.5 py-1">
           <AlertCircle className="w-3.5 h-3.5" />
-          Módulo de Demonstração (Sem transações fiscais reais)
+          Demonstração — sem transações fiscais reais
         </Badge>
       </div>
 
@@ -199,7 +196,7 @@ export const ComercialView: React.FC = () => {
               <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
                 <CardTitle className="text-sm font-semibold flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <ShoppingCart className="w-4 h-4 text-primary" /> Carrinho do PDV
+                    <ShoppingCart className="w-4 h-4 text-muted-foreground" /> Carrinho do PDV
                   </span>
                   <Badge variant="secondary" className="text-xs">
                     {cart.reduce((acc, curr) => acc + curr.quantity, 0)} itens
@@ -213,7 +210,7 @@ export const ComercialView: React.FC = () => {
               <CardContent className="p-4 space-y-4">
                 {cart.length === 0 ? (
                   <div className="text-center py-8 text-xs text-muted-foreground">
-                    O carrinho está vazio. Clique em "+ Adicionar" nos produtos ao lado.
+                    Carrinho vazio. Adicione produtos na lista ao lado.
                   </div>
                 ) : (
                   <div className="divide-y divide-border/40 max-h-60 overflow-y-auto pr-1">
@@ -252,7 +249,7 @@ export const ComercialView: React.FC = () => {
                 )}
 
                 <div className="pt-3 border-t border-border/60 space-y-2">
-                  <div className="flex justify-between text-sm font-bold text-foreground">
+                  <div className="flex justify-between text-sm font-bold text-foreground tabular-nums">
                     <span>Total da Venda:</span>
                     <span>
                       {new Intl.NumberFormat('pt-BR', {
@@ -263,11 +260,11 @@ export const ComercialView: React.FC = () => {
                   </div>
 
                   <Button
-                    className="w-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+                    className="w-full text-xs font-semibold gap-2"
                     disabled={cart.length === 0}
                     onClick={handleFinishSale}
                   >
-                    <CreditCard className="w-4 h-4" /> Finalizar Venda (Simulada)
+                    <CreditCard className="w-4 h-4" /> Finalizar venda
                   </Button>
                 </div>
               </CardContent>
@@ -289,7 +286,7 @@ export const ComercialView: React.FC = () => {
                 <div key={ord.id} className="p-3.5 flex items-center justify-between text-xs">
                   <div>
                     <div className="font-bold text-foreground flex items-center gap-2">
-                      <span className="font-mono text-primary">{ord.id}</span>
+                      <span className="font-mono">{ord.id}</span>
                       <span>•</span>
                       <span>{ord.customer}</span>
                     </div>
@@ -299,7 +296,7 @@ export const ComercialView: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-foreground">
+                    <span className="font-bold text-foreground tabular-nums">
                       {new Intl.NumberFormat('pt-BR', {
                         style: 'currency',
                         currency: 'BRL',
@@ -362,7 +359,7 @@ export const ComercialView: React.FC = () => {
                             currency: 'BRL',
                           }).format(p.costPrice)}
                         </td>
-                        <td className="p-3 font-bold text-foreground">
+                        <td className="p-3 font-bold text-foreground tabular-nums">
                           {new Intl.NumberFormat('pt-BR', {
                             style: 'currency',
                             currency: 'BRL',
