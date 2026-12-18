@@ -42,6 +42,7 @@ import {
   DocumentSignature,
   ExamLineAnalysis,
   MeuBichuEventContext,
+  SERVICE_FALLBACK_PRICE,
 } from '@/types/petErp'
 import {
   buildExamAnalysis,
@@ -94,7 +95,6 @@ import {
   type IndividualCredential,
 } from '@/lib/accessControl'
 import { defaultModulesForCompany, modulesEnabled } from '@/lib/companyModules'
-import { priceForService } from '@/data/demoData'
 import { DEMO_INDIVIDUAL_CREDENTIALS } from '@/data/credentialData'
 import {
   type CommissionEntry,
@@ -1156,9 +1156,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       durationMinutes: data.durationMinutes,
       status: 'confirmed',
       notes: data.notes,
-      // Preço vem do catálogo de serviços (por empresa quando houver);
-      // fallback documentado para serviços sem preço cadastrado.
-      price: priceForService(currentCompany.id, data.service),
+      // Preço vem do catálogo de serviços (DEMO_SERVICES); fallback
+      // documentado (SERVICE_FALLBACK_PRICE) para serviços sem preço.
+      price: serviceDef?.price ?? SERVICE_FALLBACK_PRICE,
       historyLog: [
         `${new Date().toISOString().slice(0, 16).replace('T', ' ')} - Agendamento criado por ${currentProfile.name}`,
       ],
