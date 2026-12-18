@@ -54,7 +54,19 @@ Legenda da coluna **Estado**:
 
 ---
 
-## 4. Atualização CICLO 002 (v0.0.62)
+## 5. Atualização CICLO 003 — QA / ISSUE #4 (v0.0.63)
+
+- **Issue #4 ("67 avisos de lint")**: NÃO se reproduz na main atual. O QA desta rodada —
+  `pnpm lint` com o oxlint do lockfile (versão do lockfile, sem atualizar) — terminou com
+  **0 erros e 0 avisos, em 3 execuções consecutivas**, e typecheck + build de produção
+  ficaram limpos. Os avisos já haviam sido corrigidos na v0.0.62 (CICLO 002). O import não
+  usado relatado em `src/services/agenda/agendaApi.ts` (commit 2fa4c3b) também não existe
+  mais no estado atual. Detalhe completo em `src/docs/QA_ISSUE4.md` e no CICLO 003 do
+  `src/docs/PAINEL_EVOLUCAO.md`.
+- **Pendência**: o ChatGPT validar o QA na branch dele (commit 2fa4c3b) e confirmar se os
+  avisos vêm de lá.
+
+### Atualização CICLO 002 (v0.0.62)
 
 - **Lint**: oxlint sem avisos, typecheck e build de produção verdes no estado atual —
   os "67 avisos" da issue #4 não se reproduzem na main atual (resultado do QA executado

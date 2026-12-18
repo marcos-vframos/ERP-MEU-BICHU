@@ -4,6 +4,25 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 003 — QA / ISSUE #4 (v0.0.63, commit 9fadbf0)
+
+Registro do ciclo CICLO 003: revisão do QA referente à issue #4 ("67 avisos"), sem nenhuma
+mudança de código — apenas documentação:
+
+- **Lint**: `pnpm lint` com o oxlint do lockfile (oxlint ^1.71.0, sem atualizar a versão)
+  terminou com **0 erros e 0 avisos, em 3 execuções consecutivas** — resultado estável.
+- **Typecheck e build de produção**: ambos limpos, sem erros.
+- **Issue #4 — os 67 avisos NÃO se reproduzem na main atual**: eles já haviam sido corrigidos
+  na v0.0.62 (CICLO 002); nenhuma regressão foi observada desde então.
+- **Import não usado em `src/services/agenda/agendaApi.ts`** (relatado no commit 2fa4c3b):
+  também não existe mais no estado atual. O arquivo importa apenas `AgendamentoV1`,
+  `AgendaApiV1`, `ApiResultV1`, `ConflitoV1`, `ConsultarDisponibilidadePayloadV1`,
+  `CriarAgendamentoPayloadV1`, `DisponibilidadeV1` e `SlotV1` — todos usados
+  (`ApiResultV1` apenas como retorno inferido dos métodos do adapter).
+- **Detalhe completo**: `src/docs/QA_ISSUE4.md`.
+- **Pendência deste ciclo**: o ChatGPT validar o QA na branch dele (commit 2fa4c3b) e
+  confirmar se os avisos vêm de lá.
+
 ## CICLO 002 — Frontend (Skip): lint zerado + preparação API v1 de agenda (v0.0.62)
 
 Registro do ciclo de trabalho CICLO 002, conforme instruções do Marcos (sem deploy, sem
