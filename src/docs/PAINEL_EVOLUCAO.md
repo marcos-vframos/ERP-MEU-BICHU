@@ -28,8 +28,9 @@ usados + 8 de React Hooks) em 33 arquivos**, comparando hashes de 173 arquivos c
   mudança de lint only (remoção de um import de tipo não usado).
 - **Branch**: o ambiente do Skip comita direto na sequência principal do repo — **não roda em
   `dev/skip`**. Se o Marcos quiser o fluxo de branch, o SHA abaixo pode ser levado via PR.
-- **SHA do commit**: preenchido após o commit (ver relatório do ciclo 004 / histórico do repo).
-  A plataforma bumppa a versão automaticamente (v0.0.64 → v0.0.65+).
+- **SHA do commit**: **`27cfa3d`** (v0.0.65) — commit da correção de código deste ciclo. Este
+  registro documental entra em um commit de docs posterior (a plataforma bumppa a versão a
+  cada commit, v0.0.64 → v0.0.65+).
 
 ## CICLO 003 — QA / ISSUE #4 (v0.0.63, commit 9fadbf0)
 
