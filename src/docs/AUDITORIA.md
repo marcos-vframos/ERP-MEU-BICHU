@@ -51,3 +51,14 @@ Legenda da coluna **Estado**:
 | Gateway de WhatsApp / SMS                                 | Envio real de lembretes (hoje despacho simulado)                     |
 | Gateway de pagamento / Pix                                | Conciliação real de recebimentos (hoje código copia-e-cola local)    |
 | Serviço de assinatura digital (ICP-Brasil ou equivalente) | Validade jurídica das assinaturas de contratos e documentos clínicos |
+
+---
+
+## 4. Atualização CICLO 002 (v0.0.62)
+
+- **Lint**: oxlint sem avisos, typecheck e build de produção verdes no estado atual —
+  os "67 avisos" da issue #4 não se reproduzem na main atual (resultado do QA executado
+  nesta rodada; sem acesso à issue original).
+- **Preparação API v1 de agenda**: contrato tipado + pontos de encaixe criados em
+  `src/services/agenda/` (ver `src/docs/AGENDA_API_V1.md`), sem chamadas de rede e sem
+  alterar comportamento das telas.

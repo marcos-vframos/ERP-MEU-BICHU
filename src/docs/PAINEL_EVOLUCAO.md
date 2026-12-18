@@ -4,6 +4,30 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 002 — Frontend (Skip): lint zerado + preparação API v1 de agenda (v0.0.62)
+
+Registro do ciclo de trabalho CICLO 002, conforme instruções do Marcos (sem deploy, sem
+merge, sem tocar em backend/Supabase — reservados ao ChatGPT):
+
+- **Lint (issue #4, "67 avisos")**: o QA padrão do projeto (oxlint + typecheck + build de
+  produção) rodou **100% verde, sem avisos nem erros** no estado atual do código —
+  não há os 67 avisos registrados na issue no estado atual da main. Não temos acesso à
+  issue do GitHub; o resultado vale para o lint executado aqui.
+- **Preparação API v1 de agenda**: criada a camada de serviço isolada `src/services/agenda/`
+  com o contrato tipado da futura API v1 (`AgendaApiV1`, agendamento, slot, disponibilidade,
+  conflito) e pontos de encaixe (regra de conflito extraída como função pura +
+  `buildLocalAgendaAdapter` sobre estado local injetado). **Sem chamadas de rede reais e sem
+  simulação de integração** — detalhes em `src/docs/AGENDA_API_V1.md`.
+- **Comportamento preservado**: nenhuma tela, fluxo ou dado mudou de comportamento; a
+  mudança é aditiva (camada nova sem importadores) + documentação.
+- **Testes**: o projeto não tem suíte de testes configurada (`pnpm test` é um no-op) —
+  QA = lint oxlint + typecheck + build de produção, todos verdes.
+- **Pendências deste ciclo**: nada bloqueante. Pendências gerais seguem as listadas nas
+  fases abaixo (Fases 01/02/19 bloqueadas por dependência externa; lembretes de consultas
+  em desenvolvimento; limpeza de arquivos órfãos da auditoria).
+
+---
+
 Legenda: **Não iniciada** · **Em desenvolvimento** · **Implementada (demo)** · **Bloqueada por dependência externa**
 
 | Fase                                                | Escopo                                                    | Status                                | Observação                                                                                                                    |
