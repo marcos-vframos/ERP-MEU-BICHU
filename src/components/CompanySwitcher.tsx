@@ -43,17 +43,6 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({ variant = 'sid
     ? companies.filter((c) => allowedCompanyIds.includes(c.id))
     : companies
 
-  const handleSelectCompany = (companyId: string) => {
-    if (companyId === currentCompany.id) return
-    setCompany(companyId)
-    setOpen(false)
-  }
-
-  const handleSelectUnit = (unitId: string) => {
-    if (unitId === currentUnit.id) return
-    setUnit(unitId)
-  }
-
   const trigger =
     variant === 'sidebar' ? (
       <Button

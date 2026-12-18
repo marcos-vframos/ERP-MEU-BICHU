@@ -101,29 +101,12 @@ export const LoyaltyStateProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [scoredSaleIds, setScoredSaleIds] = useState<Set<string>>(new Set())
   const [scoredServiceIds, setScoredServiceIds] = useState<Set<string>>(new Set())
 
-  // Conta demo do tutor na empresa ativa (ou conta implícita zerada)
-  const rawAccountFor = useCallback(
-    (tutorId: string): LoyaltyAccount => {
-      const existing = allAccounts.find((a) => a.tutorId === tutorId && a.companyId === companyId)
-      if (existing) return existing
-      return {
-        id: `loy_${tutorId}`,
-        companyId,
-        tutorId,
-        points: 0,
-        createdAt: new Date().toISOString().slice(0, 10),
-      }
-    },
-    [allAccounts, companyId],
-  )
-
   /** Consolidado com ganhos retroativos e nível calculado */
   const accountForTutor = useCallback(
     (tutorId: string): ConsolidatedLoyaltyAccount | null => {
       const tutor = tutors.find((t) => t.id === tutorId)
       if (!tutor) return null
       const tutorPets = pets.filter((p) => p.tutorId === tutorId)
-      const petIds = new Set(tutorPets.map((p) => p.id))
       // Vendas do PDV desta empresa com o nome do tutor (histórico existente)
       const sales = RETAIL_SALES.filter(
         (s) => s.companyId === companyId && s.status === 'concluida' && s.tutorName,

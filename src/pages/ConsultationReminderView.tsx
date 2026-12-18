@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { useConsultationReminderState } from '@/contexts/ConsultationReminderContext'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -26,7 +26,7 @@ const formatDate = (iso: string) => {
 
 export const ConsultationReminderView: React.FC = () => {
   const { currentCompany } = useAppState()
-  const { queue, pending, records, isSent, markAsSent } = useConsultationReminderState()
+  const { queue, pending, records, markAsSent } = useConsultationReminderState()
   const [tab, setTab] = useState<'fila' | 'historico'>('fila')
 
   const handleMark = (appointmentId: string) => {

@@ -19,7 +19,6 @@ import {
   Building2,
   MapPin,
   ArrowRight,
-  UserCheck,
   Scissors,
   Stethoscope,
   ShoppingBag,

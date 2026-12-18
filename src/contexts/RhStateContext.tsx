@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react'
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { DEMO_SHIFTS, DEMO_TIME_CLOCK, HR_TODAY, timeClockWorkedMinutes } from '@/data/hrData'
 import {
@@ -107,11 +107,14 @@ export const RhStateProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }
 
   // Jornada prevista por dia: soma dos turnos atribuídos (padrão de 8h sem escala)
-  const expectedMinutesFor = (profileId: string, weekday: ShiftWeekday): number => {
-    const assigned = shifts.filter((s) => s.profileId === profileId && s.weekday === weekday)
-    if (assigned.length === 0) return STANDARD_DAY_MINUTES
-    return assigned.reduce((sum, s) => sum + SHIFT_HOURS[s.shift] * 60, 0)
-  }
+  const expectedMinutesFor = useCallback(
+    (profileId: string, weekday: ShiftWeekday): number => {
+      const assigned = shifts.filter((s) => s.profileId === profileId && s.weekday === weekday)
+      if (assigned.length === 0) return STANDARD_DAY_MINUTES
+      return assigned.reduce((sum, s) => sum + SHIFT_HOURS[s.shift] * 60, 0)
+    },
+    [shifts],
+  )
 
   // Banco de horas: últimos 7 dias (ponto registrado) vs. jornada prevista
   const hourBank = useMemo<HourBankLine[]>(() => {
@@ -150,7 +153,7 @@ export const RhStateProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       })
       .filter((line) => line.workedMinutes > 0 || line.expectedMinutes > 0)
-  }, [allClock, allShifts, companyId, demoProfiles, shifts])
+  }, [allClock, companyId, demoProfiles, expectedMinutesFor])
 
   return (
     <RhStateContext.Provider

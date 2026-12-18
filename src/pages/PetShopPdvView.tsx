@@ -2,13 +2,13 @@ import React, { useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { useRetailState, RetailCartItem } from '@/contexts/RetailStateContext'
 import type { RetailSalePaymentMethod } from '@/types/petErp'
-import { buildPixCopyPasteCode, type PixChargeRecord } from '@/types/pix'
+import { type PixChargeRecord } from '@/types/pix'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
 import {
   Select,
   SelectContent,

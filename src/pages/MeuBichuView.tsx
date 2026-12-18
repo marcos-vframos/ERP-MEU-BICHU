@@ -78,14 +78,15 @@ export const MeuBichuView: React.FC = () => {
   ).length
 
   const petName = (petId: string) => pets.find((p) => p.id === petId)?.name ?? 'Pet removido'
-  const tutorName = (tutorId: string) => tutors.find((t) => t.id === tutorId)?.name ?? '—'
 
   const links = useMemo(
     () =>
       meuBichuLinks
         .filter((l) => l.companyId === currentCompany.id)
-        .map((l) => ({ ...l, tutorName: tutorName(l.tutorId) })),
-    // tutorName depende apenas de tutors — estável na sessão demo
+        .map((l) => ({
+          ...l,
+          tutorName: tutors.find((t) => t.id === l.tutorId)?.name ?? '—',
+        })),
     [meuBichuLinks, currentCompany.id, tutors],
   )
 

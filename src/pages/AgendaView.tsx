@@ -26,8 +26,6 @@ import { getServicesForSegments } from '@/lib/segmentServices'
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react'
 
-const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-
 interface AgendaViewProps {
   onSelectAppointmentForCare?: (appointmentId: string) => void
 }

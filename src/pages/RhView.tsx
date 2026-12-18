@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react'
 import { CalendarClock, Clock, History, Save, Users } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -10,7 +9,6 @@ import { useAppState } from '@/contexts/AppStateContext'
 import { useRhState } from '@/contexts/RhStateContext'
 import { timeClockWorkedMinutes } from '@/data/hrData'
 import {
-  SHIFT_HOURS,
   SHIFT_LABELS,
   SHIFT_WEEKDAYS,
   WEEKDAY_LABELS,
@@ -249,7 +247,6 @@ const ShiftsSection: React.FC = () => {
 
 const HourBankSection: React.FC = () => {
   const { hourBank } = useRhState()
-  const [history] = useState(false)
 
   const totals = useMemo(
     () =>

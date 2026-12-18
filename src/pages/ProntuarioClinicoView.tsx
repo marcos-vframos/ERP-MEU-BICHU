@@ -35,7 +35,6 @@ import {
   Printer,
   Search,
   ShieldCheck,
-  Stethoscope,
   Syringe,
   Weight,
 } from 'lucide-react'
@@ -158,10 +157,6 @@ export const ProntuarioClinicoView: React.FC = () => {
   const [exSummary, setExSummary] = useState('')
   const [exStatus, setExStatus] = useState<'normal' | 'alterado' | 'pendente'>('normal')
 
-  // Prévia da análise regrada (exibida junto ao formulário e salvo nos cards)
-  const [previewAnalysis, setPreviewAnalysis] = useState<
-    ReturnType<typeof analyzeExamResults> | undefined
-  >(undefined)
   const [openedExamId, setOpenedExamId] = useState<string | null>(null)
   const [printRx, setPrintRx] = useState<PrescriptionRecord | null>(null)
 
@@ -349,18 +344,8 @@ export const ProntuarioClinicoView: React.FC = () => {
       setExLab('')
       setExSummary('')
       setExStatus('normal')
-      setPreviewAnalysis(undefined)
     }
   }
-
-  const dialogFooter = (onSubmit: () => void) => (
-    <DialogFooter>
-      <Button variant="outline" onClick={() => setAnamnesisOpen(false)}>
-        Cancelar
-      </Button>
-      <Button onClick={onSubmit}>Salvar registro</Button>
-    </DialogFooter>
-  )
 
   const examStatusBadge = (status: string) =>
     status === 'normal'

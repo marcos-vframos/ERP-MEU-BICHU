@@ -28,13 +28,11 @@ import {
   HospitalizationEvolution,
   ShiftPeriod,
   StockItem,
-  StockItemKind,
   TeamMemberStatusMap,
   MeuBichuConnectorType,
   MEU_BICHU_SCOPES_BY_CONNECTOR,
   MeuBichuLink,
   MeuBichuLinkStatus,
-  MeuBichuArea,
   MeuBichuEvent,
   MeuBichuEventKind,
   TreatmentRecord,
@@ -94,7 +92,7 @@ import {
   type CredentialLoginResult,
   type IndividualCredential,
 } from '@/lib/accessControl'
-import { defaultModulesForCompany, modulesEnabled } from '@/lib/companyModules'
+import { defaultModulesForCompany } from '@/lib/companyModules'
 import { DEMO_INDIVIDUAL_CREDENTIALS } from '@/data/credentialData'
 import {
   type CommissionEntry,

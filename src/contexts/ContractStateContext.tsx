@@ -61,7 +61,7 @@ const periodDateFor = (billingDay: number, ref: Date = new Date()): string => {
 }
 
 export const ContractStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentCompany, currentProfile, addFinanceEntry } = useAppState()
+  const { currentCompany, addFinanceEntry } = useAppState()
   const { toast } = useToast()
 
   const [contracts, setContracts] = useState<PetContract[]>(DEMO_CONTRACTS)

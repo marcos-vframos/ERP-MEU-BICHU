@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -39,7 +38,6 @@ export const InternacaoView: React.FC = () => {
     pets,
     tutors,
     currentCompany,
-    currentProfile,
     admitToBed,
     dischargeFromBed,
     addEvolution,

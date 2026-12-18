@@ -38,9 +38,8 @@ import {
   FINANCE_ACCOUNT,
   accessAccountLabel,
   credentialMenuViews,
-  findAccessAccount,
 } from '@/lib/accessControl'
-import { NAV_CATALOG, navItemById, type NavItemDef } from '@/lib/navCatalog'
+import { navItemById, type NavItemDef } from '@/lib/navCatalog'
 import { modulesEnabled } from '@/lib/companyModules'
 import {
   BedDouble,
@@ -172,9 +171,10 @@ const IndexPage: React.FC = () => {
    * Ex.: Neusa (Recepção+Financeiro+Gerente) vê as três áreas somadas.
    * Preserva os perfis demo antigos (sem credencial individual) como estão.
    */
-  const individualMenuViews = individualSession
-    ? credentialMenuViews(individualSession.profileIds)
-    : []
+  const individualMenuViews = useMemo(
+    () => (individualSession ? credentialMenuViews(individualSession.profileIds) : []),
+    [individualSession],
+  )
 
   const navItems = useMemo(() => {
     // Financeiro logado: menu exclusivo da área de valores
@@ -252,7 +252,6 @@ const IndexPage: React.FC = () => {
       ...fase5,
       ...items.slice(3),
     ]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     specialAccount,
     currentProfile.role,

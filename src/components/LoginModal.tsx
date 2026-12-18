@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LogIn, KeyRound, Lock, Check } from 'lucide-react'
 import { toast } from 'sonner'
-import { FINANCE_ACCOUNT, findAccessAccount } from '@/lib/accessControl'
+import { FINANCE_ACCOUNT } from '@/lib/accessControl'
 import type { DemoProfile } from '@/types/petErp'
 
 interface LoginModalProps {

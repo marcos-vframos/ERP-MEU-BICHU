@@ -22,12 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import type {
-  ClinicalDocument,
-  ClinicalDocumentKind,
-  DocumentFields,
-  PrescriptionItem,
-} from '@/types/petErp'
+import type { ClinicalDocumentKind, DocumentFields, PrescriptionItem } from '@/types/petErp'
 import {
   buildDocumentLines,
   PrintClinicalDocument,

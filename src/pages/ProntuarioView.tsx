@@ -30,11 +30,7 @@ import {
   Plus,
   ShieldCheck,
   ShieldAlert,
-  Calendar,
-  User,
-  PawPrint,
   Clock,
-  Sparkles,
 } from 'lucide-react'
 
 interface ProntuarioViewProps {

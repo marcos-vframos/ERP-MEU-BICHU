@@ -10,7 +10,6 @@ import {
   CatalogProduct,
   ServiceDefinition,
   ServiceType,
-  SERVICE_FALLBACK_PRICE,
   AnamnesisRecord,
   WeightEntry,
   PrescriptionRecord,

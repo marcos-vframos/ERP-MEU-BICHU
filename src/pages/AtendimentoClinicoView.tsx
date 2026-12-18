@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import {
   Select,
   SelectContent,
@@ -44,18 +44,6 @@ const STAGE_LABEL: Record<string, string> = {
   consulta: 'Em consulta',
   alta: 'Alta concedida',
   reinternacao: 'Reinternação',
-}
-
-const PRIORITY_BADGE: Record<string, string> = {
-  eletivo: 'border-sky-500/50 text-sky-400',
-  urgente: 'border-amber-500/50 text-amber-400',
-  emergencia: 'border-red-500/50 text-red-400',
-}
-
-const PRIORITY_LABEL: Record<string, string> = {
-  eletivo: 'Rotina (eletivo)',
-  urgente: 'Urgência',
-  emergencia: 'Emergência',
 }
 
 export const AtendimentoClinicoView: React.FC = () => {

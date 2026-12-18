@@ -1,12 +1,9 @@
 import React, { useMemo, useState } from 'react'
 import {
   BadgeCheck,
-  Cake,
   CalendarClock,
   Dog,
   LogIn,
-  MailCheck,
-  Package,
   PenLine,
   Plus,
   ScrollText,
@@ -15,7 +12,6 @@ import {
 import {
   CONTRACT_KIND_LABELS,
   CONTRACT_STATUS_LABELS,
-  type ContractCharge,
   type ContractKind,
   type ContractStatus,
   type PetContract,
@@ -46,7 +42,6 @@ import { cn } from '@/lib/utils'
 import { EmptyState } from '@/components/EmptyState'
 import { useAppState } from '@/contexts/AppStateContext'
 import { useContractState } from '@/contexts/ContractStateContext'
-import { useCrmState } from '@/contexts/CrmStateContext'
 
 const brl = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)

@@ -1,5 +1,4 @@
 import type { DocumentSignature } from './petErp'
-import type { PaymentMethod } from './finance'
 
 /* ------------------------------------------------------------------ */
 /* Fase 4 — Contratos e assinaturas digitais                           */

@@ -31,7 +31,7 @@ const Layout: React.FC<LayoutProps> = ({
   view,
   setView,
   navItems,
-  mobileMenuOpen,
+  _mobileMenuOpen,
   setMobileMenuOpen,
   mobileDrawerOpen,
   setMobileDrawerOpen,

@@ -27,7 +27,6 @@ export const ProfessionalAreaView: React.FC = () => {
     appointments,
     tutors,
     pets,
-    prescriptions,
     currentCompany,
     currentProfile,
     createAppointment,
@@ -50,11 +49,6 @@ export const ProfessionalAreaView: React.FC = () => {
         )
         .sort((a, b) => (a.date < b.date ? 1 : -1)),
     [appointments, currentCompany.id, currentProfile.id],
-  )
-
-  const myPrescriptions = useMemo(
-    () => prescriptions.filter((p) => p.authorName === currentProfile.name).slice(0, 8),
-    [prescriptions, currentProfile.name],
   )
 
   // Outros profissionais de saúde cadastrados no estabelecimento

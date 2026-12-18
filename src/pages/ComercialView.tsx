@@ -14,9 +14,7 @@ import {
   ShoppingCart,
   Plus,
   Trash2,
-  DollarSign,
   AlertCircle,
-  TrendingUp,
 } from 'lucide-react'
 import { toast } from 'sonner'
 

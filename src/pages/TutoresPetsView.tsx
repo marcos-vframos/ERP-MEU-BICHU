@@ -31,9 +31,7 @@ import {
   Calendar,
   FileText,
   ShieldCheck,
-  CheckCircle2,
   Clock,
-  ArrowRight,
   Search,
 } from 'lucide-react'
 import { getPetSectionsForSegments } from '@/lib/segmentServices'

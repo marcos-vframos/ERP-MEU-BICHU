@@ -17,7 +17,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
-  HelpCircle,
   Download,
   FileText,
   ListChecks,

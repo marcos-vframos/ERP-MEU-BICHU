@@ -35,7 +35,6 @@ export const GestaoAcessosView: React.FC = () => {
     accessGrants,
     grantAccess,
     revokeAccess,
-    generateAccess,
     demoProfiles,
     individualCredentials,
     createIndividualCredential,

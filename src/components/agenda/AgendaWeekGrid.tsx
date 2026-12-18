@@ -68,7 +68,7 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
   onSelectAppointment,
   onOpenBooking,
   onSelectDay,
-  getServiceColor,
+  _getServiceColor,
   getDotColor,
 }) => {
   // Mapa dia|slot -> célula da grade (início de bloco com rowSpan, ou coberta)

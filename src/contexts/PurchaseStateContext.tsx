@@ -64,7 +64,6 @@ export const PurchaseStateProvider: React.FC<{ children: React.ReactNode }> = ({
     retailStockEntries,
     retailStores,
     retailSales,
-    isMultiStore,
     currentStore,
     addRetailStock,
   } = useRetailStateSafe()
@@ -311,7 +310,7 @@ export const PurchaseStateProvider: React.FC<{ children: React.ReactNode }> = ({
       )
       return true
     },
-    [orders, stockItems, adjustStock, addRetailStock, patchOrder],
+    [orders, stockItems, adjustStock, addRetailStock, patchOrder, retailStores, currentStore?.id],
   )
 
   /* ---------------------------------------------------------------- */

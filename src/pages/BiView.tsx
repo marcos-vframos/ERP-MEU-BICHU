@@ -441,7 +441,7 @@ const UnitComparisonSection: React.FC = () => {
             : 0,
       }
     })
-  }, [currentCompany, companyAppointments, financeEntries])
+  }, [currentCompany, companyAppointments, financeEntries, retailSales])
 
   const maxRevenue = Math.max(1, ...rows.map((r) => r.revenue))
 
