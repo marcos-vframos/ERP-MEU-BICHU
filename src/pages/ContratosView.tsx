@@ -382,11 +382,10 @@ const ContractsPanel: React.FC = () => {
   const { contracts, ensureMonthlyCharges } = useContractState()
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  // Gera as cobranças do mês corrente para contratos ativos sem cobrança (idempotente)
+  // Gera as cobranças do mês corrente para contratos ativos sem cobrança (idempotente — se auto-corrige)
   React.useEffect(() => {
     ensureMonthlyCharges()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [ensureMonthlyCharges])
 
   return (
     <div className="space-y-4">

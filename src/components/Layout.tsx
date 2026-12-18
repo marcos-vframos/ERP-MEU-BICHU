@@ -15,7 +15,6 @@ interface LayoutProps {
   view?: string
   setView?: (view: string) => void
   navItems?: NavItem[]
-  mobileMenuOpen?: boolean
   setMobileMenuOpen?: (open: boolean) => void
   mobileDrawerOpen?: boolean
   setMobileDrawerOpen?: (open: boolean) => void
@@ -31,7 +30,6 @@ const Layout: React.FC<LayoutProps> = ({
   view,
   setView,
   navItems,
-  _mobileMenuOpen,
   setMobileMenuOpen,
   mobileDrawerOpen,
   setMobileDrawerOpen,

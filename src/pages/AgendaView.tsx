@@ -173,31 +173,6 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     }
   }
 
-  // Cores por serviço conforme especificação estrita:
-  // banho azul, tosa vermelho, ambos roxo, consulta verde, e demais com legenda
-  const getServiceColor = (service: string) => {
-    switch (service) {
-      case 'banho':
-        return 'bg-blue-600/20 text-blue-300 border-blue-500/60 hover:bg-blue-600/30'
-      case 'tosa':
-        return 'bg-rose-600/20 text-rose-300 border-rose-500/60 hover:bg-rose-600/30'
-      case 'banho_e_tosa':
-        return 'bg-purple-600/20 text-purple-300 border-purple-500/60 hover:bg-purple-600/30'
-      case 'consulta':
-        return 'bg-emerald-600/20 text-emerald-300 border-emerald-500/60 hover:bg-emerald-600/30'
-      case 'daycare':
-        return 'bg-amber-600/20 text-amber-300 border-amber-500/60 hover:bg-amber-500/30'
-      case 'hospedagem':
-        return 'bg-cyan-600/20 text-cyan-300 border-cyan-500/60 hover:bg-cyan-600/30'
-      case 'passeio':
-        return 'bg-teal-600/20 text-teal-300 border-teal-500/60 hover:bg-teal-600/30'
-      case 'adestramento':
-        return 'bg-orange-600/20 text-orange-300 border-orange-500/60 hover:bg-orange-600/30'
-      default:
-        return 'bg-primary/20 text-primary border-primary/50'
-    }
-  }
-
   // Ponto colorido da legenda/bloco (cor sólida do serviço)
   const getDotColor = (service: string) => {
     switch (service) {
@@ -375,7 +350,6 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
             onSelectAppointment={(id) => onSelectAppointmentForCare?.(id)}
             onOpenBooking={handleOpenBooking}
             onSelectDay={setSelectedDate}
-            getServiceColor={getServiceColor}
             getDotColor={getDotColor}
           />
         </CardContent>

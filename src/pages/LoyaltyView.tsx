@@ -38,11 +38,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({ canEditRule }) => {
     scoreHistoryOnce,
   } = useLoyaltyState()
 
-  // Pontua o histórico existente uma única vez (idempotente)
+  // Pontua o histórico existente uma única vez (idempotente — se auto-corrige)
   React.useEffect(() => {
     scoreHistoryOnce()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [scoreHistoryOnce])
 
   const [selectedTutorId, setSelectedTutorId] = useState<string>(ranking[0]?.account.tutorId ?? '')
   const [redeemForTutor, setRedeemForTutor] = useState<string | null>(null)

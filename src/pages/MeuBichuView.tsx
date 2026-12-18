@@ -78,6 +78,7 @@ export const MeuBichuView: React.FC = () => {
   ).length
 
   const petName = (petId: string) => pets.find((p) => p.id === petId)?.name ?? 'Pet removido'
+  const tutorName = (tutorId: string) => tutors.find((t) => t.id === tutorId)?.name ?? '—'
 
   const links = useMemo(
     () =>
@@ -85,9 +86,9 @@ export const MeuBichuView: React.FC = () => {
         .filter((l) => l.companyId === currentCompany.id)
         .map((l) => ({
           ...l,
-          tutorName: tutors.find((t) => t.id === l.tutorId)?.name ?? '—',
+          tutorName: tutorName(l.tutorId),
         })),
-    [meuBichuLinks, currentCompany.id, tutors],
+    [meuBichuLinks, currentCompany.id, tutors, tutorName],
   )
 
   return (

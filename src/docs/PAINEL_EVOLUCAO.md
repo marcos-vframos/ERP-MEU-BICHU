@@ -4,6 +4,47 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 005 — Correção definitiva da issue #4: 67 avisos (Skip)
+
+Fecha a issue #4 ("QA base v0.0.61 — corrigir 67 avisos de lint antes de integrar
+engenharia"). A rodada anterior (commit v0.0.67, 57c0d66) corrigiu **64 ocorrências de
+`no-unused-vars` em 32 arquivos de `src/`** (imports, variáveis locais e props mortas
+removidas — não renomeadas com `_`, pois o oxlint do projeto segue a convenção de remover
+código morto), mas o QA travou no typecheck com 3 erros. Este ciclo corrige exatamente esses
+3 pontos + os `eslint-disable` remanescentes:
+
+- **`src/components/Layout.tsx`** — a prop `mobileMenuOpen` saiu da interface `LayoutProps`
+  e o parâmetro `_mobileMenuOpen` da desestruturação (o componente só usa `setMobileMenuOpen`,
+  que segue usado pelo botão de menu mobile). **`src/pages/Index.tsx`** deixou de passar
+  `mobileMenuOpen={...}` (nenhum caller usava a prop de leitura; o estado `mobileMenuOpen`
+  permanece em Index para o `setMobileMenuOpen`).
+- **`src/components/agenda/AgendaWeekGrid.tsx`** — prop `getServiceColor` removida da
+  interface + desestruturação (o componente nunca a usava); **`src/pages/AgendaView.tsx`**
+  deixou de passá-la e o helper `getServiceColor` local foi removido (ficou órfão).
+  **Limitação assumida**: as props foram **removidas das interfaces** em vez de apenas
+  renomeadas com `_` — as interfaces agora refletem o contrato realmente consumido.
+- **`src/pages/MeuBichuView.tsx`** — o helper `tutorName` foi recriado junto ao `petName`
+  (era usado no JSX, linha ~274) e o `useMemo` de `links` passou a usá-lo com dependências
+  completas `[meuBichuLinks, currentCompany.id, tutors, tutorName]` — sem disable.
+- **`src/pages/Index.tsx`** — o `eslint-disable-next-line react-hooks/exhaustive-deps`
+  preexistente do `useMemo` de `navItems` foi **removido**: as dependências completas
+  (`individualMenuViews` incluído) já estavam corretas após a rodada anterior. O disable do
+  `useEffect` de reset de view também saiu: as deps `[currentProfile.id, currentCompany.id,
+specialAccount, gatedNavItems, view]` cobrem tudo que o efeito lê (o efeito é idempotente:
+  reexecutar com `view` na lista só reconfirma a view atual, sem loop — ambos os `setView`
+  já vinham de mudanças de perfil/empresa/acesso).
+- **`src/pages/ContratosView.tsx` / `src/pages/LoyaltyView.tsx`** — os dois
+  `eslint-disable react-hooks/exhaustive-deps` restantes do projeto foram removidos: ambos
+  os efeitos chamam funções idempotentes do contexto (`ensureMonthlyCharges`,
+  `scoreHistoryOnce`) e agora declaram a função como dependência (efeito "se auto-corrige",
+  sem regra silenciada). Os 4 `react-refresh/only-export-components` restantes
+  (contexts) ficam: suprimem um falso positivo estrutural do padrão
+  `Context + useContext` em um único arquivo, não um aviso de código morto.
+- **QA real deste ciclo**: lint (oxlint 1.71.0 do lockfile) **0 erros / 0 avisos**,
+  typecheck **limpo**, build de produção **limpo** — três execuções do QA durante o ciclo,
+  todas verdes na última. Nenhuma funcionalidade de interface alterada (menu mobile,
+  grade da agenda, Meu Bichu e Afiliar seguem idênticos).
+
 ## CICLO 004 — Correção definitiva do QA (Skip)
 
 Ciclo aberto pelo Marcos após o ChatGPT relatar **68 avisos (60 de variáveis/imports não

@@ -269,7 +269,6 @@ const IndexPage: React.FC = () => {
       navItems.filter((item) =>
         modulesEnabled(navItemById(item.id)?.modules, companyModuleToggles),
       ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [navItems, companyModuleToggles],
   )
   const gatedNavItems = moduleGatedNavItems
@@ -289,8 +288,7 @@ const IndexPage: React.FC = () => {
     if (!gatedNavItems.some((i) => i.id === view)) {
       setView('dashboard')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentProfile.id, currentCompany.id, specialAccount])
+  }, [currentProfile.id, currentCompany.id, specialAccount, gatedNavItems, view])
 
   const renderView = () => {
     switch (view) {
@@ -426,7 +424,6 @@ const IndexPage: React.FC = () => {
       view={view}
       setView={setView}
       navItems={gatedNavItems}
-      mobileMenuOpen={mobileMenuOpen}
       setMobileMenuOpen={setMobileMenuOpen}
       mobileDrawerOpen={mobileDrawerOpen}
       setMobileDrawerOpen={setMobileDrawerOpen}
