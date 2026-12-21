@@ -4,6 +4,69 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 010 — Reauditoria do ChatGPT sobre o adapter HTTP da agenda (PR #5, comentário 7916232247)
+
+Reauditoria com 13 pontos do ChatGPT sobre o adapter HTTP da agenda v1 (base v0.0.71).
+Escopo do Marcos: apenas frontend/serviços — NADA de `supabase/`, migrações, backend, nem
+dos documentos conflitantes do ChatGPT (`AGENDA_BACKEND_V1.md` etc., branch `dev/chatgpt`).
+O modo demonstração (`buildLocalAgendaAdapter`) segue como ÚNICO caminho ativo: nenhuma
+tela instancia o adapter HTTP real e não há fallback demo↔real.
+
+- **Arquivos alterados**:
+  - `src/services/agenda/__tests__/httpAgendaApi.harness.ts` — import `ApiResultV1` REMOVIDO
+    (linha 28, ponto 1 da reauditoria — o arquivo compila sem ele); teste 409 REESCrito
+    (ponto 8): conflito VISÍVEL (`checkConflito`) → 200 + `success:true` + `ConflitoV1[]`
+    com a janela em minutos; conflito BLOQUEADO (`createAgendamento` sobreposto) → 409 +
+    `success:false` + **sem data**; colisão de chave idempotente (409 com mensagem própria)
+    preservada sem virar conflito de horário; falso positivo do teste JWT corrigido
+    (ponto 9): a chamada INTERNA legítima é verificada AGORA com `Authorization: Bearer …`
+    presente (o teste anterior acusava JWT indevido por contagem de fetch malfeita);
+    NOVOS casos: rejeição de reserva sem chave válida (ausente/vazia/não-string/>200 —
+    sem fetch e sem leitura de token), duas intenções distintas → chaves distintas,
+    HTTPS obrigatório com HTTP só em loopback (6 URLs rejeitadas + 3 loopback aceitas),
+    whitelist das 5 rotas oficiais + `redirect: "error"` capturado do fetch simulado,
+    validadores profundos (12 variações inválidas do fixture, UMA resposta por campo)
+    e coerência da disponibilidade (9 casos inválidos + slots válidos).
+  - `src/services/agenda/httpAgendaApi.ts` — (2) `createAgendamento` rejeita payload sem
+    `idempotencyKey` válida ANTES de qualquer requisição (`AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE`;
+    nem token é lido, nem fetch disparado — o contrato AGENDA_BACKEND_V1 exige chave sempre);
+    (3) `withIdempotencyKey` conservada por intenção (nunca regenera chave já presente);
+    (4) `isValidBaseUrl` exige HTTPS absoluto — HTTP aceito SOMENTE em laboratório loopback
+    (`localhost`, `127.0.0.0/8`, `::1`), sem credenciais, query, hash e com porta 0–65535;
+    (5) `request` restrito às CINCO ROTAS OFICIAIS (whitelist método+caminho exatos;
+    query só no GET de listagem) na MESMA origem da baseUrl, com `redirect: 'error'`
+    enviado ao fetch; JWT só é obtido/enviado DEPOIS da validação de rota e origem.
+  - `src/services/agenda/validators.ts` — (6) validadores profundos: IDs exigidos como UUID
+    (formato canônico 8-4-4-4-12), datas validadas como ISO `YYYY-MM-DD` REAL (rejeita
+    `2026-02-30`), horários `HH:MM` 00–23/00–59, `service` e `status` contra os enums do
+    contrato, duração inteira > 0 (rejeita fracionada/negativa/zero) e preço ≥ 0;
+    (7) `getDisponibilidade` valida a COERÊNCIA da resposta com o payload solicitado:
+    `staffId`, `unitId` e `date` iguais aos enviados, todo slot dentro da janela
+    `opensAt`–`closesAt` (com a duração solicitada), sem sobreposição de slots e com
+    campos coerentes por slot — divergência → falha fechada
+    (`AGENDA_API_COHERENCE_MESSAGE`).
+- **Testes do harness**: 21 casos (7 base do CICLO 007 + 8 do CICLO 009 + 6 novos do
+  CICLO 010). Comando (a partir da raiz do projeto):
+
+  ```
+  npx tsx src/services/agenda/__tests__/run-agenda-tests.ts
+  ```
+
+- **O que foi executado neste ciclo (resultados REAIS deste ambiente)**: pipeline de QA
+  do painel — lint (oxlint) **0 erros / 0 avisos**, typecheck (`tsc`) limpo e build de
+  produção (`vite build`) limpo, na rodada final. Nenhuma regra de lint silenciada.
+  Commit: SHA registrado abaixo (v0.0.72).
+- **O que NÃO pôde ser executado neste ambiente**: o harness NÃO foi executado aqui
+  (painel sem shell/`tsx` — os 21 casos rodam só com `npx tsx` na máquina do Marcos ou em
+  CI). Resultado honesto: **"NÃO EXECUTADO NESTE AMBIENTE"** — não há afirmação de
+  "21/21 aprovados" sem execução real (ponto 13 da reauditoria). Os registros antigos
+  ("8/8" do v0.0.70, "15/15" implícito do v0.0.71) permanecem sem valor de prova.
+- **Pendências deste ciclo**: executar o harness no ambiente do Marcos/CI e registrar o
+  resultado real dos 21 casos; validação cruzada dos validadores (UUID, data real,
+  coerência de disponibilidade) contra o `AGENDA_BACKEND_V1.md` do ChatGPT; conectar as
+  telas ao adapter real somente após homologação autorizada por Marcos, com
+  `VITE_AGENDA_API_BASE_URL` definida.
+
 ## CICLO 009 — Correções da auditoria do ChatGPT sobre o adapter HTTP da agenda (PR #5)
 
 Correção dos oito defeitos reproduzidos pela auditoria do ChatGPT registrada no PR #5 do
