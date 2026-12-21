@@ -114,3 +114,11 @@ Regras de convivência:
 - Backend de agenda isolado em `backend/`, migrações `supabase/migrations/`, testes de banco `tests/backend-db/`. O contrato `AgendaApiV1` integral é preservado; veja `src/docs/AGENDA_BACKEND_V1.md`.
 - Não publicar os RPCs nem conectar as telas ao ambiente real antes de revisão do PR e autorização do Marcos. JWT Supabase/Auth, RLS e permissão por unidade no servidor; modo demo sempre explícito, sem fallback silencioso; nenhuma chave privilegiada no cliente.
 - QA obrigatório: lint estrito, typecheck app/node, build, testes Node e PostgreSQL nativo com concorrência; registrar o status honesto de homologação.
+
+
+## 7. Decisão de engenharia — ciclo 013 (21/12/2026)
+
+- Marcos autorizou usar exclusivamente o Supabase ERP-MEU-BICHU `eddsdxfoassauccpzbie` como homologação gratuita. Não criar projetos/serviços pagos; não tocar no Meu Bichu principal, Loyola's ou produção. Sem merge na main.
+- Quatro migrações aplicadas via ferramenta de migração Supabase; o histórico remoto usa timestamps de aplicação distintos dos nomes locais. Conferir mapeamento em `src/docs/HOMOLOGACAO_AGENDA.md`; não rodar `db push` automaticamente.
+- Real gateway `/functions/v1/erp-agenda` autorizado somente nesse projeto; funções de agenda requerem Bearer original e autorização real em PostgREST. Health público não verifica banco. CORS por origem exata; localhost:5173 permitido em homologação. Segredos nunca em código.
+- Skip fica responsável pela interface e adapter; ChatGPT preserva esse escopo. O trabalho passa a focar aceite ponta a ponta em homologação, não em auditorias repetidas sem progresso. Nunca aprovar produção a partir de testes demo.

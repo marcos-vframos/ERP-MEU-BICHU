@@ -82,3 +82,13 @@ Legenda da coluna **Estado**:
 - API de agenda: cinco endpoints HTTP e cinco RPCs v1, migrações versionadas, teste de isolamento por empresa/unidade, MFA administrativo, sessão revogada, autorização, conflito transacional e idempotência. Ver `AGENDA_BACKEND_V1.md`.
 - Sem alteração em UI, sem dados reais, sem aplicação de migrações no Supabase. Testes de PostgreSQL usam Auth/JWT em fixtures; gateway HTTP usa upstream fixture; integração real, advisors e restore ainda pendentes. Não declarar fases 01, 02 ou 03 concluídas.
 - **Testes reexecutados nos arquivos versionados:** PGlite 16/16 fundação, 28/28 núcleo e 19/19 contrato; PostgreSQL nativo 17.12 33/33 núcleo + 20/20 contrato incluindo concorrência; Node HTTP 21/21 no runner (20 subtestes e agregador), com fixture PostgREST.
+
+
+## CICLO 013 — evidências da homologação gratuita
+
+- Projeto vazio autorizado, migrações versionadas aplicadas; ver mapeamento e testes em [HOMOLOGACAO_AGENDA.md](./HOMOLOGACAO_AGENDA.md).
+- RLS habilitada nas 13 tabelas públicas e quatro privadas; advisors de segurança: 4 INFO sobre ausência de políticas nas tabelas privadas (negação intencional), sem alerta de segurança reportado. Advisors de desempenho: 8 INFO de FK sem índice e 7 de índices sem uso (banco recém-criado); revisar após carga representativa.
+- 19/19 testes API Node + Auth/PostgREST reais. Gateway gratuito disponível; teste remoto no relatório. Não confundir estes testes com aprovação do ERP completo.
+- Revogação de sessão, segregação de duas empresas, concorrência e idempotência testadas. MFA AAL2, proteção contra tentativas de login, restauração de backup, escala, CRUD restante e outros módulos ainda não homologados.
+- A função temporária de bootstrap Auth foi desativada substituindo-a por resposta 410, verificada. Sem credenciais/tokens no Git. Os usuários e dados do ambiente são fictícios.
+- Adapter Skip e interface continuam pendentes; reauditoria CICLO 012 no PR #5 permanece o registro de divergências do harness e dos validadores. Nenhuma alteração nas telas ou contextos.
