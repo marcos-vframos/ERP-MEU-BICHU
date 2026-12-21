@@ -1,5 +1,9 @@
 import { AGENDA_CONFLICT_MESSAGE } from './agendaApi'
-import { AGENDA_API_CONTENT_MESSAGE, validateContentForMethod } from './validators'
+import {
+  AGENDA_API_CONTENT_MESSAGE,
+  validateContentForMethod,
+  type SolicitacaoDisponibilidade,
+} from './validators'
 import type {
   AgendamentoV1,
   AgendaApiV1,
@@ -9,32 +13,38 @@ import type {
 } from './types'
 
 /**
- * Adapter HTTP da API v1 de agenda (CICLOS 007, 009 e 010).
+ * Adapter HTTP da API v1 de agenda (CICLOS 007, 009, 010 e 011).
  *
- * Regras da auditoria do PR #5 implementadas aqui (CICLO 009 + reauditoria
- * CICLO 010 — comentário 7916232247):
+ * Regras da auditoria do PR #5 implementadas aqui (CICLO 009 + reauditorias
+ * CICLO 010 — comentário 7916232247 — e CICLO 011 — comentário 7918885549):
  * 1. SEM header `Idempotency-Key`: a chave viaja APENAS no JSON do payload.
  * 2. UMA chave por intenção: `withIdempotencyKey(payload)` gera a chave uma
  *    vez; o chamador conserva o objeto retornado e o reenvia em TODOS os
  *    retries da mesma operação (o adapter nunca regenera a chave de um
- *    payload que já a traz).
- * 3. `createAgendamento` REJEITA payload sem `idempotencyKey` válida
- *    (ausente, vazia, não-string ou maior que 200 caracteres) ANTES de
- *    qualquer requisição — nem token é lido, nem fetch disparado. O contrato
- *    `AGENDA_BACKEND_V1` exige chave sempre.
- * 4. baseUrl exige HTTPS absoluto; HTTP é aceito SOMENTE em laboratório
+ *    payload que já a traz — e só respeita chave VÁLIDA).
+ * 3. Toda criação de reserva EXIGE `idempotencyKey` válida (string com
+ *    trim() não vazio, até 200 caracteres) ANTES de qualquer requisição —
+ *    nem token é lido, nem fetch disparado. O contrato `AGENDA_BACKEND_V1`
+ *    exige chave sempre.
+ * 4. `request` está ENCAPSULADA (CICLO 011): não existe na superfície pública
+ *    do adapter — nenhum caminho de código faz fetch da agenda por fora da
+ *    validação de idempotência e da whitelist de rotas.
+ * 5. O método lógico da API (validação de conteúdo por método) é DEDUZIDO
+ *    exclusivamente da whitelist método+rota — não é mais parâmetro opcional
+ *    do chamador.
+ * 6. baseUrl exige HTTPS absoluto; HTTP é aceito SOMENTE em laboratório
  *    loopback (localhost/127.0.0.0/8, ::1, portas válidas 1–65535). Sem
  *    credenciais, query ou hash na baseUrl.
- * 5. `request` restrito às CINCO ROTAS OFICIAIS (método + caminho fixos) e
- *    URL final obrigatoriamente na origem da baseUrl — com `redirect: 'error'`
- *    para bloquear redirecionamentos. Em qualquer bloqueio, o JWT NUNCA é
- *    enviado (a validação acontece antes de obter o token).
- * 6. Status HTTP de erro (4xx/5xx) NUNCA vira sucesso, mesmo com envelope
+ * 7. URL final obrigatoriamente na origem da baseUrl e rota oficial fixa —
+ *    com `redirect: 'error'` para bloquear redirecionamentos. Em qualquer
+ *    bloqueio, o JWT NUNCA é enviado (a validação acontece antes de obter o
+ *    token).
+ * 8. Status HTTP de erro (4xx/5xx) NUNCA vira sucesso, mesmo com envelope
  *    de sucesso no corpo.
- * 7. Conteúdo retornado validado POR MÉTODO (validators.ts): envelope de
+ * 9. Conteúdo retornado validado POR MÉTODO (validators.ts): envelope de
  *    sucesso com `data` divergente do esperado → falha fechada.
- * 8. Exceções de `getSessionToken` e de `response.text()` são convertidas
- *    em falha fechada do `ApiResultV1` (nunca propagam).
+ * 10. Exceções de `getSessionToken` e de `response.text()` são convertidas
+ *     em falha fechada do `ApiResultV1` (nunca propagam).
  *
  * Sem homologação configurada, o adapter NÃO é usado automaticamente: o
  * modo demonstração (`buildLocalAgendaAdapter`) segue ativo e nenhuma tela
@@ -66,19 +76,23 @@ export const AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE =
 /** Métodos da API que exigem validação de conteúdo (union de validators.ts). */
 type AgendaApiMethod = Parameters<typeof validateContentForMethod>[0]
 
-/** Opções internas do request: método lógico da API (para validação por método). */
-type RequestOptions = { body?: unknown; apiMethod?: AgendaApiMethod }
+/** Opções internas do request: apenas o corpo (o método lógico vem da rota). */
+type RequestOptions = { body?: unknown }
 
 /**
- * Rotas oficiais da API v1 da agenda: whitelist fixa método + caminho. Qualquer
- * outro destino — mesmo na mesma origem — é bloqueado (item 3 da reauditoria).
+ * Rotas oficiais da API v1 da agenda: whitelist fixa método + caminho + método
+ * lógico correspondente. Qualquer outro destino — mesmo na mesma origem — é
+ * bloqueado, e o método lógico NUNCA é informado pelo chamador (CICLO 011:
+ * derivado exclusivamente daqui).
  */
-const OFFICIAL_ROUTES: readonly { method: 'GET' | 'POST'; path: string }[] = [
-  { method: 'GET', path: '/v1/agenda/appointments' },
-  { method: 'POST', path: '/v1/agenda/appointments' },
-  { method: 'POST', path: '/v1/agenda/appointments/status' },
-  { method: 'POST', path: '/v1/agenda/availability' },
-  { method: 'POST', path: '/v1/agenda/conflicts' },
+type OfficialRoute = { method: 'GET' | 'POST'; path: string; apiMethod: AgendaApiMethod }
+
+const OFFICIAL_ROUTES: readonly OfficialRoute[] = [
+  { method: 'GET', path: '/v1/agenda/appointments', apiMethod: 'listAgendamentos' },
+  { method: 'POST', path: '/v1/agenda/appointments', apiMethod: 'createAgendamento' },
+  { method: 'POST', path: '/v1/agenda/appointments/status', apiMethod: 'updateStatus' },
+  { method: 'POST', path: '/v1/agenda/availability', apiMethod: 'getDisponibilidade' },
+  { method: 'POST', path: '/v1/agenda/conflicts', apiMethod: 'checkConflito' },
 ]
 
 export type HttpAgendaApiDeps = {
@@ -90,45 +104,48 @@ export type HttpAgendaApiDeps = {
   fetchImpl?: typeof fetch
 }
 
-export type HttpAgendaApiV1 = AgendaApiV1 & {
-  /**
-   * Executa uma requisição interna — SOMENTE nas cinco rotas oficiais
-   * (método + caminho fixos) e na MESMA origem da baseUrl configurada. Qualquer
-   * outro destino → falha fechada, SEM enviar o JWT. Exposto para uso
-   * interno/testes.
-   */
-  request: <T>(
-    method: 'GET' | 'POST',
-    path: string,
-    options?: RequestOptions,
-  ) => Promise<ApiResultV1<T>>
-}
+/**
+ * Contrato público do adapter HTTP: exatamente os CINCO métodos oficiais da
+ * `AgendaApiV1`. `request` NÃO é exposta (CICLO 011) — não há caminho de fetch
+ * por fora da validação de idempotência e da whitelist de rotas.
+ */
+export type HttpAgendaApiV1 = AgendaApiV1
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Chave de idempotência no JSON do payload (NUNCA em header). */
-export function withIdempotencyKey<T extends object>(payload: T): T & { idempotencyKey: string } {
-  const withKey = payload as T & { idempotencyKey?: string }
-  if (typeof withKey.idempotencyKey === 'string' && withKey.idempotencyKey.length > 0) {
-    return withKey as T & { idempotencyKey: string }
-  }
-  return {
-    ...payload,
-    idempotencyKey:
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  }
+function generateIdempotencyKey(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
 /**
- * Chave de idempotência válida: string não-vazia de até 200 caracteres
- * (limite do contrato AGENDA_BACKEND_V1).
+ * Chave de idempotência no JSON do payload (NUNCA em header). UMA chave por
+ * intenção: se o payload JÁ traz uma chave VÁLIDA, ela é conservada EXATA
+ * (retries da mesma operação reenviam a mesma chave); se não traz — ou traz
+ * uma chave INVÁLIDA (ausente, não-string, vazia, só espaços, acima de 200) —
+ * uma nova é gerada (CICLO 011: o helper só respeita chave válida).
+ */
+export function withIdempotencyKey<T extends object>(payload: T): T & { idempotencyKey: string } {
+  const withKey = payload as T & { idempotencyKey?: unknown }
+  if (isValidIdempotencyKey(withKey.idempotencyKey)) {
+    return withKey as T & { idempotencyKey: string }
+  }
+  return { ...payload, idempotencyKey: generateIdempotencyKey() }
+}
+
+/**
+ * Chave de idempotência válida (CICLO 011): string com trim() NÃO vazio —
+ * chaves compostas só por espaços são rejeitadas (o backend responde 400) —
+ * de até 200 caracteres (limite do contrato AGENDA_BACKEND_V1). A chave é
+ * enviada EXATA (sem trim), apenas validada pelo valor aparado.
  */
 export function isValidIdempotencyKey(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= 200
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  return trimmed.length > 0 && value.length <= 200
 }
 
 /**
@@ -173,11 +190,12 @@ function sameOrigin(finalUrl: string, baseUrl: string): boolean {
 
 /**
  * Whitelist fixa das rotas oficiais: método + caminho EXATOS (sem query, sem
- * hash, sem caminho extra). O item 3 da reauditoria exige que `request` só
- * aceite as cinco rotas oficiais — qualquer outro caminho é bloqueado.
+ * hash, sem caminho extra). `request` só aceita as cinco rotas oficiais —
+ * qualquer outro caminho é bloqueado — e o método lógico da API vem EXCLU-
+ * SIVAMENTE daqui (nunca do chamador).
  */
-function isOfficialRoute(method: 'GET' | 'POST', finalUrl: URL): boolean {
-  return OFFICIAL_ROUTES.some((route) => {
+function resolveOfficialRoute(method: 'GET' | 'POST', finalUrl: URL): OfficialRoute | undefined {
+  return OFFICIAL_ROUTES.find((route) => {
     if (route.method !== method) return false
     try {
       const routeUrl = new URL(route.path, finalUrl.origin)
@@ -200,6 +218,19 @@ function safeParse(raw: string): unknown {
   }
 }
 
+function isRecordBody(body: unknown): body is SolicitacaoDisponibilidade {
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    'staffId' in body &&
+    'unitId' in body &&
+    'date' in body &&
+    'durationMinutes' in body &&
+    'opensAt' in body &&
+    'closesAt' in body
+  )
+}
+
 function ok<T>(data: T, message: string): ApiResultV1<T> {
   return { success: true, message, data }
 }
@@ -215,18 +246,24 @@ function fail<T>(message: string): ApiResultV1<T> {
 export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
   const { baseUrl, getSessionToken, fetchImpl = fetch } = deps
 
+  /**
+   * Requisição PRIVATA (encapsulada): só é alcançável pelos cinco métodos
+   * oficiais abaixo. Valida, nesta ordem, ANTES de qualquer efeito:
+   * baseUrl → origem → rota oficial → (criação) chave de idempotência.
+   * O token só é obtido DEPOIS dessas validações.
+   */
   const request = async <T>(
     method: 'GET' | 'POST',
     path: string,
     options: RequestOptions = {},
   ): Promise<ApiResultV1<T>> => {
-    // (4) baseUrl validada ANTES de qualquer requisição ou leitura de sessão.
+    // baseUrl validada ANTES de qualquer requisição ou leitura de sessão.
     if (!isValidBaseUrl(baseUrl)) {
       return fail<T>(AGENDA_API_INVALID_BASE_URL_MESSAGE)
     }
 
-    // (5) Resolve o destino final ANTES de obter o token: se não for rota
-    // oficial na MESMA origem da baseUrl, falha fechada SEM enviar o JWT.
+    // Resolve o destino final ANTES de obter o token: se não for rota oficial
+    // na MESMA origem da baseUrl, falha fechada SEM enviar o JWT.
     let finalUrl: URL
     try {
       finalUrl = new URL(path, baseUrl)
@@ -236,11 +273,22 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
     if (!sameOrigin(finalUrl.toString(), baseUrl)) {
       return fail<T>(AGENDA_API_FOREIGN_ORIGIN_MESSAGE)
     }
-    if (!isOfficialRoute(method, finalUrl)) {
+    const route = resolveOfficialRoute(method, finalUrl)
+    if (!route) {
       return fail<T>(AGENDA_API_FOREIGN_ORIGIN_MESSAGE)
     }
 
-    // (8) Exceção de getSessionToken → falha fechada (nunca propaga).
+    // (3) Criação de reserva: a chave de idempotência é OBRIGATÓRIA e validada
+    // AQUI — dentro do único caminho que faz fetch — ANTES de obter o token e
+    // de disparar a requisição (nem token é lido, nem fetch chamado).
+    if (route.apiMethod === 'createAgendamento') {
+      const body = options.body as { idempotencyKey?: unknown } | undefined
+      if (!body || !isValidIdempotencyKey(body.idempotencyKey)) {
+        return fail<AgendamentoV1>(AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE) as ApiResultV1<T>
+      }
+    }
+
+    // Exceção de getSessionToken → falha fechada (nunca propaga).
     let token: string | null = null
     try {
       token = await getSessionToken()
@@ -258,8 +306,8 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
       const response = await fetchImpl(finalUrl.toString(), {
         method,
         headers,
-        // (5) redirect: 'error' — redirecionamentos são BLOQUEADOS (a URL
-        // final deixaria de ser a origem/rota validada).
+        // redirect: 'error' — redirecionamentos são BLOQUEADOS (a URL final
+        // deixaria de ser a origem/rota validada).
         redirect: 'error',
         body:
           options.body !== undefined && method === 'POST'
@@ -267,7 +315,7 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
             : undefined,
       })
 
-      // (8) Exceção de response.text() → falha fechada (nunca propaga).
+      // Exceção de response.text() → falha fechada (nunca propaga).
       let raw: string
       try {
         raw = await response.text()
@@ -275,7 +323,7 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
         return fail<T>(AGENDA_API_UNAVAILABLE_MESSAGE)
       }
 
-      // (6) Status HTTP de erro NUNCA é sucesso, mesmo com envelope true.
+      // Status HTTP de erro NUNCA é sucesso, mesmo com envelope true.
       if (!response.ok) {
         const bodyOnHttpError = safeParse(raw)
         const msgFromBody =
@@ -310,17 +358,23 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
         return fail<T>(envelope.message || AGENDA_API_UNAVAILABLE_MESSAGE)
       }
 
-      // (7) Validação de conteúdo POR MÉTODO (validators.ts). A consulta de
-      // disponibilidade valida TAMBÉM a coerência com o payload ENVIADO
-      // (item 5 da reauditoria: staffId/unitId/date e janela de slots).
+      // Validação de conteúdo POR MÉTODO (validators.ts) — o método lógico é
+      // o DEDUZIDO da rota oficial (nunca informado pelo chamador). A consulta
+      // de disponibilidade valida TAMBÉM a coerência com o payload ENVIADO
+      // (staffId/unitId/date, janela, quantidade/sequência/alinhamento e
+      // duração EXATA dos slots — CICLO 011).
+      const solicitacao =
+        route.apiMethod === 'getDisponibilidade' && isRecordBody(options.body)
+          ? options.body
+          : undefined
       const validated = validateContentForMethod<T>(
-        options.apiMethod,
+        route.apiMethod,
         {
           success: true,
           message: envelope.message,
           data: envelope.data,
         },
-        method === 'POST' && isRecordBody(options.body) ? (options.body as never) : undefined,
+        solicitacao,
       )
       if (!validated.success && validated.message === AGENDA_API_CONTENT_MESSAGE) {
         return fail<T>(AGENDA_API_CONTENT_MESSAGE)
@@ -331,16 +385,6 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
       return fail<T>(AGENDA_API_UNAVAILABLE_MESSAGE)
     }
   }
-
-  const isRecordBody = (body: unknown): boolean =>
-    typeof body === 'object' &&
-    body !== null &&
-    'staffId' in body &&
-    'unitId' in body &&
-    'date' in body &&
-    'durationMinutes' in body &&
-    'opensAt' in body &&
-    'closesAt' in body
 
   const buildQuery = (filters?: Record<string, string | undefined>): string => {
     if (!filters) return ''
@@ -353,38 +397,22 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
   }
 
   const api: HttpAgendaApiV1 = {
-    request,
     listAgendamentos: (filters) =>
-      request<AgendamentoV1[]>('GET', `/v1/agenda/appointments${buildQuery(filters)}`, {
-        apiMethod: 'listAgendamentos',
-      }),
+      request<AgendamentoV1[]>('GET', `/v1/agenda/appointments${buildQuery(filters)}`),
     createAgendamento: (payload) => {
-      // (3) A chave de idempotência é OBRIGATÓRIA: ausente/vazia/inválida é
-      // rejeitada ANTES de qualquer requisição (nem token é lido, nem fetch
-      // disparado). O contrato AGENDA_BACKEND_V1 exige chave sempre.
-      if (!isValidIdempotencyKey(payload?.idempotencyKey)) {
+      // Falha rápida na superfície pública (mesma regra aplicada dentro do
+      // request): chave ausente/inválida nunca chega a token ou fetch.
+      if (!payload || !isValidIdempotencyKey(payload.idempotencyKey)) {
         return Promise.resolve(fail<AgendamentoV1>(AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE))
       }
-      return request<AgendamentoV1>('POST', '/v1/agenda/appointments', {
-        apiMethod: 'createAgendamento',
-        body: payload,
-      })
+      return request<AgendamentoV1>('POST', '/v1/agenda/appointments', { body: payload })
     },
     updateStatus: (payload) =>
-      request<undefined>('POST', '/v1/agenda/appointments/status', {
-        apiMethod: 'updateStatus',
-        body: payload,
-      }),
+      request<undefined>('POST', '/v1/agenda/appointments/status', { body: payload }),
     getDisponibilidade: (payload) =>
-      request<DisponibilidadeV1>('POST', '/v1/agenda/availability', {
-        apiMethod: 'getDisponibilidade',
-        body: payload,
-      }),
+      request<DisponibilidadeV1>('POST', '/v1/agenda/availability', { body: payload }),
     checkConflito: (payload) =>
-      request<ConflitoV1[]>('POST', '/v1/agenda/conflicts', {
-        apiMethod: 'checkConflito',
-        body: payload,
-      }),
+      request<ConflitoV1[]>('POST', '/v1/agenda/conflicts', { body: payload }),
   }
 
   return api
