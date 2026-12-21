@@ -50,3 +50,8 @@
 - Nenhuma tela, fluxo ou dado mudou de comportamento (aditivo, sem importadores).
 - Tipos extraídos dos tipos reais de domínio — não há campos paralelos inventados
   (regra AGENTS.md, seção 5).
+
+
+## Atualização — Ciclo 007 (ChatGPT)
+
+O texto anterior descreve a preparação do frontend no CICLO 002. Agora a API foi implementada e testada localmente no backend, proposta em branch separada; **ainda não publicada nem conectada às telas**. O contrato TypeScript permanece inalterado. Ver [Agenda API v1 — backend](./AGENDA_BACKEND_V1.md) para os cinco endpoints, autenticação, payloads, idempotência e testes. Somente após homologação autorizada e provisionamento real de UUIDs, a Skip pode conectar o adapter e telas; continuar distinguindo modo demo de modo real.

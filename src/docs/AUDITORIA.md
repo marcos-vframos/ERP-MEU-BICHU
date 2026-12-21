@@ -74,3 +74,11 @@ Legenda da coluna **Estado**:
 - **Preparação API v1 de agenda**: contrato tipado + pontos de encaixe criados em
   `src/services/agenda/` (ver `src/docs/AGENDA_API_V1.md`), sem chamadas de rede e sem
   alterar comportamento das telas.
+
+
+## Atualização CICLO 007 — QA e backend de agenda (21/12/2026)
+
+- **Issue #4 encerrada**: main `f9a99c43fe07bdb7273a2cd7424e52506a4cfa92` v0.0.69, idêntica em código a `2247d9a`; 173 hashes textuais conferidos, instalação frozen, oxlint 1.71.0 (142 arquivos analisados) 0 erros/0 avisos com --deny-warnings, typecheck app/node aprovado, build aprovado com alerta de chunk >500kB. Evidência: comentário 7913144734.
+- API de agenda: cinco endpoints HTTP e cinco RPCs v1, migrações versionadas, teste de isolamento por empresa/unidade, MFA administrativo, sessão revogada, autorização, conflito transacional e idempotência. Ver `AGENDA_BACKEND_V1.md`.
+- Sem alteração em UI, sem dados reais, sem aplicação de migrações no Supabase. Testes de PostgreSQL usam Auth/JWT em fixtures; gateway HTTP usa upstream fixture; integração real, advisors e restore ainda pendentes. Não declarar fases 01, 02 ou 03 concluídas.
+- **Testes reexecutados nos arquivos versionados:** PGlite 16/16 fundação, 28/28 núcleo e 19/19 contrato; PostgreSQL nativo 17.12 33/33 núcleo + 20/20 contrato incluindo concorrência; Node HTTP 21/21 no runner (20 subtestes e agregador), com fixture PostgREST.

@@ -195,3 +195,12 @@ Legenda: **Não iniciada** · **Em desenvolvimento** · **Implementada (demo)** 
 - **Fase 02** — sem backend, autenticação é apenas client-side com credenciais demo.
 - **Fase 19** — WhatsApp, gateway de pagamento e envio real de PIX exigem contas e chaves de
   serviços externos; a camada de despacho está pronta para plugar quando existirem.
+
+
+## CICLO 007 — Liberação do QA e backend AgendaApiV1 (ChatGPT)
+
+- **QA base**: v0.0.69, main `f9a99c4` — issue #4 encerrada após validação independente de 173 arquivos; lint 0/0 (142 arquivos), typechecks e build aprovados. Aviso de tamanho de chunk permanece.
+- **Fases 01/02** — estrutura inicial de empresas/unidades/vínculos, autorização RLS, 18 perfis, controle de sessão/AAL2 e escopo por módulo/ação implementados **em laboratório**; Supabase Auth real, provisionamento, auditorias de acesso/login, backups e demais módulos ainda bloqueados.
+- **Fase 03** — implementados em backend cinco endpoints e RPCs de AgendaApiV1, com reserva concorrente, capacidade, reagendamento, idempotência, autorização e auditabilidade. PostgreSQL 17.12 e HTTP local testados; frontend continua demo. Pendente revisão do PR, homologação autorizada e adapter HTTP da Skip.
+- **Fase 19** — serviços externos e integrações reais continuam bloqueados. Status das demais fases preservado.
+- **Documentação técnica:** `AGENDA_BACKEND_V1.md`. Não houve merge, deploy, aplicação Supabase ou alteração visual neste ciclo.

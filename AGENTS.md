@@ -106,3 +106,11 @@ Regras de convivência:
   não remover essa inclusão ao mexer em `src/lib/sourceSnapshot.ts` / `ConfiguracoesView.tsx`.
 - **Não escrever `.env` na mão** e não versionar segredos; variáveis de ambiente do backend
   ficam na configuração da plataforma.
+
+
+## 6. Decisão de engenharia — ciclo 007 (21/12/2026)
+
+- Issue #4 encerrada após lint estrito 0/0 validado independentemente na v0.0.69.
+- Backend de agenda isolado em `backend/`, migrações `supabase/migrations/`, testes de banco `tests/backend-db/`. O contrato `AgendaApiV1` integral é preservado; veja `src/docs/AGENDA_BACKEND_V1.md`.
+- Não publicar os RPCs nem conectar as telas ao ambiente real antes de revisão do PR e autorização do Marcos. JWT Supabase/Auth, RLS e permissão por unidade no servidor; modo demo sempre explícito, sem fallback silencioso; nenhuma chave privilegiada no cliente.
+- QA obrigatório: lint estrito, typecheck app/node, build, testes Node e PostgreSQL nativo com concorrência; registrar o status honesto de homologação.
