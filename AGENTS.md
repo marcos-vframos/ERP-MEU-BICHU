@@ -98,6 +98,15 @@ Regras de convivência:
   (`hasModule` / `toggleCompanyModule`) — nunca com `if` de nome de empresa espalhado.
 - **Menu/navegação:** itens de menu centralizados em `src/lib/navCatalog.ts`; a sessão mostra
   a união dos itens permitidos pelos perfis da credencial (`src/lib/accessControl.ts`).
+- **Estado de IAs (CICLO 015):** o **Skip encerra suas intervenções** neste repositório e o
+  **ChatGPT assume integralmente o desenvolvimento** (front, serviços, backend e o que mais
+  for necessário), sob direção do Marcos (Proprietário). A divisão por foco da seção 3 deixa
+  de valer; as REGRAS DE COEXISTÊNCIA (seção 3, itens 1–7) continuam valendo integralmente:
+  GitHub como fonte oficial, não sobrescrever trabalho alheio, verificar código recente antes
+  de alterar, migrações versionadas com RLS, em conflito perguntar ao Marcos, sem produção
+  sem validação. Histórico de ambos os lados preservado em `src/docs/PAINEL_EVOLUCAO.md` e
+  `src/docs/AUDITORIA.md` — nunca substituído. Guia completo de transição:
+  `TRANSFERENCIA_CHATGPT.md` (raiz).
 - **Preços de serviço:** a fonte é o catálogo de serviços (`DEMO_SERVICES`, campo `price`);
   fallback documentado `SERVICE_FALLBACK_PRICE` (`src/types/petErp.ts`).
 - **Matriz de segmentos:** serviços e seções de cadastro por segmento via

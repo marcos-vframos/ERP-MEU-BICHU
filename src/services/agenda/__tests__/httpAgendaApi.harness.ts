@@ -666,16 +666,48 @@ async function testHttpsObrigatorioLoopback(): Promise<void> {
 async function testRotasOficiaisEredirect(): Promise<void> {
   let fetchCalls = 0
   let seenRedirect = ''
-  const deps = makeDeps(() => {
-    fetchCalls += 1
-    return jsonResponse(200, { success: true, message: 'ok', data: [] })
-  })
+  // O mock responde POR ROTA com o conteúdo do método lógico dela — a
+  // validação de conteúdo é POR MÉTODO (CICLO 011): um único `data: []`
+  // uniforme falharia em create (exige AgendamentoV1), status (exige data
+  // ausente) e availability (exige DisponibilidadeV1 coerente com a janela).
   const api = buildHttpAgendaApi({
-    ...deps,
+    baseUrl: BASE_URL,
+    getSessionToken: async () => 'fake-jwt-token',
     fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
       seenRedirect = String(init?.redirect ?? 'default')
       fetchCalls += 1
-      return jsonResponse(200, { success: true, message: 'ok', data: [] })
+      const u = String(url)
+      if (u.endsWith('/v1/agenda/appointments/status')) {
+        return jsonResponse(200, { success: true, message: 'ok' })
+      }
+      if (u.endsWith('/v1/agenda/appointments')) {
+        return jsonResponse(200, { success: true, message: 'ok', data: [FAKE_APPOINTMENT] })
+      }
+      if (u.endsWith('/v1/agenda/availability')) {
+        // Grade COMPLETA da janela curta enviada pelo teste (09:00–09:30,
+        // duração 30 → exatamente 1 slot alinhado a opensAt).
+        return jsonResponse(200, {
+          success: true,
+          message: 'ok',
+          data: {
+            staffId: UUID.staff,
+            unitId: UUID.unit,
+            date: '2026-12-21',
+            slots: [
+              {
+                date: '2026-12-21',
+                startTime: '09:00',
+                durationMinutes: 30,
+                staffId: UUID.staff,
+                unitId: UUID.unit,
+                status: 'livre',
+              },
+            ],
+          },
+        })
+      }
+      // conflicts: ConflitoV1[] (lista vazia é válida para a rota).
+      return jsonResponse(200, { success: true, message: 'ok', data: [FAKE_CONFLICT] })
     }) as unknown as typeof fetch,
   })
   // Rotas NÃO oficiais (mesma origem, caminhos arbitrários) → bloqueadas.
@@ -704,7 +736,9 @@ async function testRotasOficiaisEredirect(): Promise<void> {
   })
   assertEqual(resStatus.success, true, 'rotas-oficiais (POST status): OK')
   const resAvail = await api.request('POST', '/v1/agenda/availability', {
-    body: AVAILABILITY_PAYLOAD,
+    // Janela curta (09:00–09:30, duração 30): o mock responde exatamente 1 slot
+    // — a grade COMPLETA esperada para essa janela (coerência por solicitação).
+    body: { ...AVAILABILITY_PAYLOAD, opensAt: '09:00', closesAt: '09:30' },
   })
   assertEqual(resAvail.success, true, 'rotas-oficiais (POST availability): OK')
   const resConf = await api.request('POST', '/v1/agenda/conflicts', { body: CONFLICT_PAYLOAD })
@@ -1038,8 +1072,8 @@ async function testChaveSoEspacos(): Promise<void> {
 /**
  * Divergência 5 (correção 4): a disponibilidade tem EXATAMENTE a duração
  * solicitada por slot, com a QUANTIDADE esperada (floor((close-open)/duração)),
- * ALINHADA a opensAt e em SEQUÊNCIA sem lacunas — slots faltantes, desalinhados
- * ou com duração divergente são rejeitados.
+ *    ALINHADA a opensAt e em SEQUÊNCIA sem lacunas — slots faltantes, desalinhados
+ *    ou com duração divergente são rejeitados.
  */
 async function testSlotsQuantidadeSequenciaAlinhamento(): Promise<void> {
   const slot = (start: string): Record<string, unknown> => ({
