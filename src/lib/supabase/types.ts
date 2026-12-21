@@ -1,11 +1,17 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: '17.2'
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
@@ -70,32 +76,47 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_appointments_company_id_unit_id_service_id_lane_no_fkey'
-            columns: ['company_id', 'unit_id', 'service_id', 'lane_no']
+            foreignKeyName: "erp_appointments_company_id_unit_id_service_id_lane_no_fkey"
+            columns: ["company_id", "unit_id", "service_id", "lane_no"]
             isOneToOne: false
-            referencedRelation: 'erp_service_lanes'
-            referencedColumns: ['company_id', 'unit_id', 'service_id', 'lane_no']
+            referencedRelation: "erp_service_lanes"
+            referencedColumns: [
+              "company_id",
+              "unit_id",
+              "service_id",
+              "lane_no",
+            ]
           },
           {
-            foreignKeyName: 'erp_appointments_company_id_unit_id_service_id_resource_id_fkey'
-            columns: ['company_id', 'unit_id', 'service_id', 'resource_id']
+            foreignKeyName: "erp_appointments_company_id_unit_id_service_id_resource_id_fkey"
+            columns: ["company_id", "unit_id", "service_id", "resource_id"]
             isOneToOne: false
-            referencedRelation: 'erp_service_resources'
-            referencedColumns: ['company_id', 'unit_id', 'service_id', 'resource_id']
+            referencedRelation: "erp_service_resources"
+            referencedColumns: [
+              "company_id",
+              "unit_id",
+              "service_id",
+              "resource_id",
+            ]
           },
           {
-            foreignKeyName: 'erp_appointments_company_id_unit_id_service_id_staff_id_fkey'
-            columns: ['company_id', 'unit_id', 'service_id', 'staff_id']
+            foreignKeyName: "erp_appointments_company_id_unit_id_service_id_staff_id_fkey"
+            columns: ["company_id", "unit_id", "service_id", "staff_id"]
             isOneToOne: false
-            referencedRelation: 'erp_staff_services'
-            referencedColumns: ['company_id', 'unit_id', 'service_id', 'staff_id']
+            referencedRelation: "erp_staff_services"
+            referencedColumns: [
+              "company_id",
+              "unit_id",
+              "service_id",
+              "staff_id",
+            ]
           },
           {
-            foreignKeyName: 'erp_appointments_company_id_unit_id_tutor_id_pet_id_fkey'
-            columns: ['company_id', 'unit_id', 'tutor_id', 'pet_id']
+            foreignKeyName: "erp_appointments_company_id_unit_id_tutor_id_pet_id_fkey"
+            columns: ["company_id", "unit_id", "tutor_id", "pet_id"]
             isOneToOne: false
-            referencedRelation: 'erp_pets'
-            referencedColumns: ['company_id', 'unit_id', 'tutor_id', 'id']
+            referencedRelation: "erp_pets"
+            referencedColumns: ["company_id", "unit_id", "tutor_id", "id"]
           },
         ]
       }
@@ -155,18 +176,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_memberships_company_id_fkey'
-            columns: ['company_id']
+            foreignKeyName: "erp_memberships_company_id_fkey"
+            columns: ["company_id"]
             isOneToOne: false
-            referencedRelation: 'erp_companies'
-            referencedColumns: ['id']
+            referencedRelation: "erp_companies"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'membership_unit_tenant'
-            columns: ['company_id', 'unit_id']
+            foreignKeyName: "membership_unit_tenant"
+            columns: ["company_id", "unit_id"]
             isOneToOne: false
-            referencedRelation: 'erp_units'
-            referencedColumns: ['company_id', 'id']
+            referencedRelation: "erp_units"
+            referencedColumns: ["company_id", "id"]
           },
         ]
       }
@@ -201,11 +222,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_pets_company_id_unit_id_tutor_id_fkey'
-            columns: ['company_id', 'unit_id', 'tutor_id']
+            foreignKeyName: "erp_pets_company_id_unit_id_tutor_id_fkey"
+            columns: ["company_id", "unit_id", "tutor_id"]
             isOneToOne: false
-            referencedRelation: 'erp_tutors'
-            referencedColumns: ['company_id', 'unit_id', 'id']
+            referencedRelation: "erp_tutors"
+            referencedColumns: ["company_id", "unit_id", "id"]
           },
         ]
       }
@@ -234,11 +255,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_resources_company_id_unit_id_fkey'
-            columns: ['company_id', 'unit_id']
+            foreignKeyName: "erp_resources_company_id_unit_id_fkey"
+            columns: ["company_id", "unit_id"]
             isOneToOne: false
-            referencedRelation: 'erp_units'
-            referencedColumns: ['company_id', 'id']
+            referencedRelation: "erp_units"
+            referencedColumns: ["company_id", "id"]
           },
         ]
       }
@@ -267,11 +288,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_service_lanes_company_id_unit_id_service_id_fkey'
-            columns: ['company_id', 'unit_id', 'service_id']
+            foreignKeyName: "erp_service_lanes_company_id_unit_id_service_id_fkey"
+            columns: ["company_id", "unit_id", "service_id"]
             isOneToOne: false
-            referencedRelation: 'erp_services'
-            referencedColumns: ['company_id', 'unit_id', 'id']
+            referencedRelation: "erp_services"
+            referencedColumns: ["company_id", "unit_id", "id"]
           },
         ]
       }
@@ -297,18 +318,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_service_resources_company_id_unit_id_resource_id_fkey'
-            columns: ['company_id', 'unit_id', 'resource_id']
+            foreignKeyName: "erp_service_resources_company_id_unit_id_resource_id_fkey"
+            columns: ["company_id", "unit_id", "resource_id"]
             isOneToOne: false
-            referencedRelation: 'erp_resources'
-            referencedColumns: ['company_id', 'unit_id', 'id']
+            referencedRelation: "erp_resources"
+            referencedColumns: ["company_id", "unit_id", "id"]
           },
           {
-            foreignKeyName: 'erp_service_resources_company_id_unit_id_service_id_fkey'
-            columns: ['company_id', 'unit_id', 'service_id']
+            foreignKeyName: "erp_service_resources_company_id_unit_id_service_id_fkey"
+            columns: ["company_id", "unit_id", "service_id"]
             isOneToOne: false
-            referencedRelation: 'erp_services'
-            referencedColumns: ['company_id', 'unit_id', 'id']
+            referencedRelation: "erp_services"
+            referencedColumns: ["company_id", "unit_id", "id"]
           },
         ]
       }
@@ -352,11 +373,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_services_company_id_unit_id_fkey'
-            columns: ['company_id', 'unit_id']
+            foreignKeyName: "erp_services_company_id_unit_id_fkey"
+            columns: ["company_id", "unit_id"]
             isOneToOne: false
-            referencedRelation: 'erp_units'
-            referencedColumns: ['company_id', 'id']
+            referencedRelation: "erp_units"
+            referencedColumns: ["company_id", "id"]
           },
         ]
       }
@@ -385,11 +406,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_staff_company_id_fkey'
-            columns: ['company_id']
+            foreignKeyName: "erp_staff_company_id_fkey"
+            columns: ["company_id"]
             isOneToOne: false
-            referencedRelation: 'erp_companies'
-            referencedColumns: ['id']
+            referencedRelation: "erp_companies"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -415,18 +436,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_staff_services_company_id_unit_id_service_id_fkey'
-            columns: ['company_id', 'unit_id', 'service_id']
+            foreignKeyName: "erp_staff_services_company_id_unit_id_service_id_fkey"
+            columns: ["company_id", "unit_id", "service_id"]
             isOneToOne: false
-            referencedRelation: 'erp_services'
-            referencedColumns: ['company_id', 'unit_id', 'id']
+            referencedRelation: "erp_services"
+            referencedColumns: ["company_id", "unit_id", "id"]
           },
           {
-            foreignKeyName: 'erp_staff_services_company_id_unit_id_staff_id_fkey'
-            columns: ['company_id', 'unit_id', 'staff_id']
+            foreignKeyName: "erp_staff_services_company_id_unit_id_staff_id_fkey"
+            columns: ["company_id", "unit_id", "staff_id"]
             isOneToOne: false
-            referencedRelation: 'erp_staff_units'
-            referencedColumns: ['company_id', 'unit_id', 'staff_id']
+            referencedRelation: "erp_staff_units"
+            referencedColumns: ["company_id", "unit_id", "staff_id"]
           },
         ]
       }
@@ -452,18 +473,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_staff_units_company_id_staff_id_fkey'
-            columns: ['company_id', 'staff_id']
+            foreignKeyName: "erp_staff_units_company_id_staff_id_fkey"
+            columns: ["company_id", "staff_id"]
             isOneToOne: false
-            referencedRelation: 'erp_staff'
-            referencedColumns: ['company_id', 'id']
+            referencedRelation: "erp_staff"
+            referencedColumns: ["company_id", "id"]
           },
           {
-            foreignKeyName: 'erp_staff_units_company_id_unit_id_fkey'
-            columns: ['company_id', 'unit_id']
+            foreignKeyName: "erp_staff_units_company_id_unit_id_fkey"
+            columns: ["company_id", "unit_id"]
             isOneToOne: false
-            referencedRelation: 'erp_units'
-            referencedColumns: ['company_id', 'id']
+            referencedRelation: "erp_units"
+            referencedColumns: ["company_id", "id"]
           },
         ]
       }
@@ -495,11 +516,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_tutors_company_id_unit_id_fkey'
-            columns: ['company_id', 'unit_id']
+            foreignKeyName: "erp_tutors_company_id_unit_id_fkey"
+            columns: ["company_id", "unit_id"]
             isOneToOne: false
-            referencedRelation: 'erp_units'
-            referencedColumns: ['company_id', 'id']
+            referencedRelation: "erp_units"
+            referencedColumns: ["company_id", "id"]
           },
         ]
       }
@@ -534,11 +555,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'erp_units_company_id_fkey'
-            columns: ['company_id']
+            foreignKeyName: "erp_units_company_id_fkey"
+            columns: ["company_id"]
             isOneToOne: false
-            referencedRelation: 'erp_companies'
-            referencedColumns: ['id']
+            referencedRelation: "erp_companies"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -631,8 +652,8 @@ export type Database = {
           unit_id: string
         }
         SetofOptions: {
-          from: '*'
-          to: 'erp_appointments'
+          from: "*"
+          to: "erp_appointments"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -671,8 +692,8 @@ export type Database = {
           unit_id: string
         }
         SetofOptions: {
-          from: '*'
-          to: 'erp_appointments'
+          from: "*"
+          to: "erp_appointments"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -687,31 +708,33 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
-    : never = never,
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
-    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -720,23 +743,23 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema['Tables']
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
-    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -745,23 +768,23 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema['Tables']
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
-    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -770,36 +793,36 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema['Enums']
+    | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
-    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema['CompositeTypes']
+    | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
-    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
@@ -807,3 +830,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
