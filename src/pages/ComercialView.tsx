@@ -19,7 +19,7 @@ import {
 import { toast } from 'sonner'
 
 export const ComercialView: React.FC = () => {
-  const { products, currentCompany, currentProfile } = useAppState()
+  const { products, currentProfile } = useAppState()
 
   const [searchTerm, setSearchTerm] = useState('')
   const [cart, setCart] = useState<

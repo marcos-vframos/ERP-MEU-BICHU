@@ -4,6 +4,53 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 006 — Correção final: 7 avisos de lint (issue #4, comentário 7852136103)
+
+Fecha as últimas 7 ocorrências apontadas pelo ChatGPT na main validada **f818633 (v0.0.68)**,
+reproduzidas com o oxlint 1.71.0 do lockfile. O que foi feito em cada arquivo:
+
+- **`src/pages/ComercialView.tsx` (22:21)** — `Variable 'currentCompany' is declared but
+never used`: a variável foi **removida da desestruturação** de `useAppState()` (linha 22).
+  Nada mais mudou no arquivo — `products` e `currentProfile` seguem usados.
+- **`src/pages/Index.tsx` (86:10)** — `Variable 'mobileMenuOpen' is declared but never used`:
+  o estado foi **removido**, pois seu valor não é lido em nenhum ponto do Index. O menu
+  mobile **não depende dele**: a gaveta é controlada por `mobileDrawerOpen` /
+  `setMobileDrawerOpen` (o `Sheet` do Layout), e o botão de menu do Layout chama o setter
+  com `?.` — parar de passar `setMobileMenuOpen` não altera nenhum caminho visível. A prop
+  `setMobileMenuOpen` permanece opcional na interface do Layout (outros usos possíveis, e
+  remover a prop é escopo além dos 7 avisos).
+- **`src/pages/Index.tsx` (232:13)** — `useMemo` com 13 dependências faltando: os catálogos
+  estáticos de navegação (`coreNavItems`, `clinicalNavItems`, `petShopNavItems`,
+  `petShopMultiStoreNavItems`, `comprasNavItem`, `contratosNavItem`, `crmNavItem`,
+  `biNavItem`, `rhNavItem`, `fase5OwnerItems`, `financeiroNavItems`, `managerNavItems`,
+  `balcaoNavItems`) **saíram do componente para escopo de módulo** (antes do `IndexPage`,
+  com os mesmos comentários de seção) — não dependem de estado, então o `useMemo` de
+  `navItems` fica com as dependências completas restantes: `specialAccount`,
+  `currentProfile.role`, `currentProfile.profession`, `currentProfile.licenseNumber`,
+  `hasSegment`, `isMultiStoreRetail`, `individualSession`, `individualMenuViews`.
+- **`src/pages/Index.tsx` (255:6)** — `useMemo` com dependências desnecessárias
+  `currentCompany.id` e `currentProfile.id`: **removidas da lista**. O reset de view ao
+  trocar de perfil/empresa **não vem daqui** — ele acontece no `useEffect` seguinte, cujas
+  dependências (`currentProfile.id`, `currentCompany.id`, `specialAccount`, `gatedNavItems`,
+  `view`) continuam intactas; o memo de `navItems` nunca leu esses dois valores, então o
+  comportamento é idêntico.
+- **`src/pages/MeuBichuView.tsx` (91:5 / 91:48)** — `useMemo` com dependência desnecessária
+  `tutors` e "depends on 'tutorName', which changes every render": a busca do tutor agora
+  acontece **dentro do memo** (`tutors.find((t) => t.id === l.tutorId)?.name ?? '—'`), com
+  dependências estáveis `[meuBichuLinks, currentCompany.id, tutors]`. O helper `tutorName`
+  **não foi removido**: ele continua usado no JSX da lista de eventos ("tutor: ...", linha
+  ~275) — foi exatamente isso que quebrou a tela no Ciclo 005, e aqui o nome do tutor segue
+  aparecendo nos dois lugares (vínculos e eventos).
+
+- **QA real deste ciclo**: lint (oxlint 1.71.0 do lockfile, todo `src/`, com
+  `--deny-warnings` na cabeça) **0 erros / 0 avisos**, typecheck **limpo**, build de
+  produção **limpo**. **Observação**: a validação é lint+typecheck+build porque o projeto
+  **não tem suíte de testes** — o comportamento das telas não é exercitado automatedamente;
+  o menu mobile e o Meu Bichu foram conferidos por leitura do fluxo (Sheet/drawer e JSX),
+  não por teste automatizado. Nenhuma regra silenciada, nenhuma config de lint criada ou
+  excluída, nenhum backend/Supabase/migração tocado.
+- **SHA do commit**: ver histórico do repo — commit deste ciclo (v0.0.69+).
+
 ## CICLO 005 — Correção definitiva da issue #4: 67 avisos (Skip)
 
 Fecha a issue #4 ("QA base v0.0.61 — corrigir 67 avisos de lint antes de integrar

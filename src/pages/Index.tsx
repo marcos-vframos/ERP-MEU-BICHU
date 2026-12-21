@@ -71,6 +71,80 @@ import {
   UserRoundCog,
 } from 'lucide-react'
 
+// --- Catálogos ESTÁTICOS de navegação (escopo de módulo: não dependem do estado) ---
+
+// Módulos do núcleo comum (todos os segmentos)
+const coreNavItems = [
+  { id: 'dashboard', label: 'Área de Trabalho', icon: LayoutDashboard },
+  { id: 'agenda', label: 'Agenda', icon: Calendar },
+  { id: 'atendimento', label: 'Atendimento', icon: ClipboardList },
+  { id: 'tutores-pets', label: 'Tutores e Pets', icon: Users },
+  { id: 'comercial', label: 'Comercial', icon: ShoppingBag },
+  { id: 'configuracoes', label: 'Configurações', icon: Settings },
+]
+
+// Módulos do segmento Clínica Veterinária (aparecem só com o segmento ativo)
+const clinicalNavItems = [
+  { id: 'atendimento-clinico', label: 'Atendimento Clínico', icon: HeartPulse },
+  { id: 'painel-profissional', label: 'Painel do Profissional', icon: NotebookPen },
+  { id: 'prontuario-clinico', label: 'Prontuário Clínico', icon: Stethoscope },
+  { id: 'internacao', label: 'Internação', icon: BedDouble },
+  { id: 'estoque', label: 'Estoque', icon: Boxes },
+  { id: 'equipe', label: 'Equipe', icon: UsersRound },
+  { id: 'meu-bichu', label: 'Integração Meu Bichu', icon: Smartphone },
+]
+
+// Módulos do segmento Pet Shop (loja única e shopping multi-loja)
+const petShopNavItems = [
+  { id: 'petshop-painel', label: 'Painel Varejo', icon: LayoutGrid },
+  { id: 'petshop-pdv', label: 'PDV', icon: ShoppingCart },
+  { id: 'petshop-catalogo', label: 'Catálogo & Estoque', icon: Package },
+  { id: 'petshop-encomendas', label: 'Encomendas', icon: ClipboardList },
+  { id: 'petshop-promocoes', label: 'Promoções', icon: Percent },
+]
+
+// Transferências só existem na variante multi-loja (shopping pet)
+const petShopMultiStoreNavItems = [
+  { id: 'petshop-transferencias', label: 'Transferências', icon: ArrowLeftRight },
+]
+
+// Compras (Fase 3): gerente/proprietário da clínica e do varejo — Balcão não vê
+const comprasNavItem = { id: 'compras', label: 'Compras', icon: Truck }
+
+// Contratos + CRM (Fase 4): gerente/proprietário com segmento clínica ou petshop
+const contratosNavItem = { id: 'contratos', label: 'Contratos', icon: ScrollText }
+const crmNavItem = { id: 'crm', label: 'CRM', icon: Megaphone }
+
+// BI + RH (Fase 5): áreas de NÚCLEO, exclusivas de proprietário/gerente
+const biNavItem = { id: 'bi', label: 'BI', icon: BarChart3 }
+const rhNavItem = { id: 'rh', label: 'RH', icon: UserRoundCog }
+const fase5OwnerItems = [biNavItem, rhNavItem]
+
+// Acesso Financeiro (login dedicado): UMA view no menu
+const financeiroNavItems = [
+  { id: 'financeiro', label: 'Financeiro', icon: Wallet },
+  { id: 'gestao-acessos', label: 'Gestão de Acessos', icon: UserCog },
+]
+
+// Acesso do Gerente: gestão de acessos + dashboard da operação
+const managerNavItems = [
+  { id: 'gestao-acessos', label: 'Gestão de Acessos', icon: UserCog },
+  { id: 'dashboard', label: 'Área de Trabalho', icon: LayoutDashboard },
+]
+
+// Acesso enxuto do Balcão (perfil reception): itens de menu EXCLUSIVOS.
+// Marcação de consulta, confirmação de retorno, histórico de visitas e de
+// procedimentos solicitados, agenda, controle de estoque e comercial.
+const balcaoNavItems = [
+  { id: 'atendimento', label: 'Marcação de Consulta', icon: ClipboardList },
+  { id: 'balcao-retornos', label: 'Confirmação de Retorno', icon: NotebookPen },
+  { id: 'balcao-historico', label: 'Histórico de Visitas', icon: ClipboardList },
+  { id: 'agenda', label: 'Agenda', icon: Calendar },
+  { id: 'estoque', label: 'Controle de Estoque', icon: Boxes },
+  { id: 'comercial', label: 'Comercial', icon: ShoppingBag },
+  { id: 'agendamento-online', label: 'Agendamento Online', icon: Smartphone },
+]
+
 const IndexPage: React.FC = () => {
   const {
     currentCompany,
@@ -83,85 +157,12 @@ const IndexPage: React.FC = () => {
   } = useAppState()
 
   const [view, setView] = useState<string>(() => ACCESS_HOME_VIEW[currentProfile.id] ?? 'dashboard')
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   // Conta de acesso dedicada logada (Financeiro). null = sessão de perfil demo.
   const [specialAccount, setSpecialAccount] = useState<string | null>(
     currentProfile.id === FINANCE_ACCOUNT.profileId ? FINANCE_ACCOUNT.profileId : null,
   )
-
-  // --- Módulos do núcleo comum (todos os segmentos) ---
-  const coreNavItems = [
-    { id: 'dashboard', label: 'Área de Trabalho', icon: LayoutDashboard },
-    { id: 'agenda', label: 'Agenda', icon: Calendar },
-    { id: 'atendimento', label: 'Atendimento', icon: ClipboardList },
-    { id: 'tutores-pets', label: 'Tutores e Pets', icon: Users },
-    { id: 'comercial', label: 'Comercial', icon: ShoppingBag },
-    { id: 'configuracoes', label: 'Configurações', icon: Settings },
-  ]
-
-  // --- Módulos do segmento Clínica Veterinária (aparecem só com o segmento ativo) ---
-  const clinicalNavItems = [
-    { id: 'atendimento-clinico', label: 'Atendimento Clínico', icon: HeartPulse },
-    { id: 'painel-profissional', label: 'Painel do Profissional', icon: NotebookPen },
-    { id: 'prontuario-clinico', label: 'Prontuário Clínico', icon: Stethoscope },
-    { id: 'internacao', label: 'Internação', icon: BedDouble },
-    { id: 'estoque', label: 'Estoque', icon: Boxes },
-    { id: 'equipe', label: 'Equipe', icon: UsersRound },
-    { id: 'meu-bichu', label: 'Integração Meu Bichu', icon: Smartphone },
-  ]
-
-  // --- Módulos do segmento Pet Shop (loja única e shopping multi-loja) ---
-  const petShopNavItems = [
-    { id: 'petshop-painel', label: 'Painel Varejo', icon: LayoutGrid },
-    { id: 'petshop-pdv', label: 'PDV', icon: ShoppingCart },
-    { id: 'petshop-catalogo', label: 'Catálogo & Estoque', icon: Package },
-    { id: 'petshop-encomendas', label: 'Encomendas', icon: ClipboardList },
-    { id: 'petshop-promocoes', label: 'Promoções', icon: Percent },
-  ]
-
-  // Transferências só existem na variante multi-loja (shopping pet)
-  const petShopMultiStoreNavItems = [
-    { id: 'petshop-transferencias', label: 'Transferências', icon: ArrowLeftRight },
-  ]
-
-  // Compras (Fase 3): gerente/proprietário da clínica e do varejo — Balcão não vê
-  const comprasNavItem = { id: 'compras', label: 'Compras', icon: Truck }
-
-  // Contratos + CRM (Fase 4): gerente/proprietário com segmento clínica ou petshop
-  const contratosNavItem = { id: 'contratos', label: 'Contratos', icon: ScrollText }
-  const crmNavItem = { id: 'crm', label: 'CRM', icon: Megaphone }
-
-  // BI + RH (Fase 5): áreas de NÚCLEO, exclusivas de proprietário/gerente
-  const biNavItem = { id: 'bi', label: 'BI', icon: BarChart3 }
-  const rhNavItem = { id: 'rh', label: 'RH', icon: UserRoundCog }
-  const fase5OwnerItems = [biNavItem, rhNavItem]
-
-  // --- Acesso Financeiro (login dedicado): UMA view no menu ---
-  const financeiroNavItems = [
-    { id: 'financeiro', label: 'Financeiro', icon: Wallet },
-    { id: 'gestao-acessos', label: 'Gestão de Acessos', icon: UserCog },
-  ]
-
-  // --- Acesso do Gerente: gestão de acessos + dashboard da operação ---
-  const managerNavItems = [
-    { id: 'gestao-acessos', label: 'Gestão de Acessos', icon: UserCog },
-    { id: 'dashboard', label: 'Área de Trabalho', icon: LayoutDashboard },
-  ]
-
-  // --- Acesso enxuto do Balcão (perfil reception): itens de menu EXCLUSIVOS ---
-  // Marcação de consulta, confirmação de retorno, histórico de visitas e de
-  // procedimentos solicitados, agenda, controle de estoque e comercial.
-  const balcaoNavItems = [
-    { id: 'atendimento', label: 'Marcação de Consulta', icon: ClipboardList },
-    { id: 'balcao-retornos', label: 'Confirmação de Retorno', icon: NotebookPen },
-    { id: 'balcao-historico', label: 'Histórico de Visitas', icon: ClipboardList },
-    { id: 'agenda', label: 'Agenda', icon: Calendar },
-    { id: 'estoque', label: 'Controle de Estoque', icon: Boxes },
-    { id: 'comercial', label: 'Comercial', icon: ShoppingBag },
-    { id: 'agendamento-online', label: 'Agendamento Online', icon: Smartphone },
-  ]
 
   const isMultiStoreRetail = currentCompany.retailMultiStore === true && hasSegment('petshop')
 
@@ -255,8 +256,8 @@ const IndexPage: React.FC = () => {
   }, [
     specialAccount,
     currentProfile.role,
-    currentProfile.id,
-    currentCompany.id,
+    currentProfile.profession,
+    currentProfile.licenseNumber,
     hasSegment,
     isMultiStoreRetail,
     individualSession,
@@ -424,7 +425,6 @@ const IndexPage: React.FC = () => {
       view={view}
       setView={setView}
       navItems={gatedNavItems}
-      setMobileMenuOpen={setMobileMenuOpen}
       mobileDrawerOpen={mobileDrawerOpen}
       setMobileDrawerOpen={setMobileDrawerOpen}
       navHeader={

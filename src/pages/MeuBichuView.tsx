@@ -80,15 +80,17 @@ export const MeuBichuView: React.FC = () => {
   const petName = (petId: string) => pets.find((p) => p.id === petId)?.name ?? 'Pet removido'
   const tutorName = (tutorId: string) => tutors.find((t) => t.id === tutorId)?.name ?? '—'
 
+  // A busca do tutor acontece DENTRO do memo (dependência estável: o array `tutors`
+  // do estado). O helper tutorName fica fora do memo porque também é usado no JSX.
   const links = useMemo(
     () =>
       meuBichuLinks
         .filter((l) => l.companyId === currentCompany.id)
         .map((l) => ({
           ...l,
-          tutorName: tutorName(l.tutorId),
+          tutorName: tutors.find((t) => t.id === l.tutorId)?.name ?? '—',
         })),
-    [meuBichuLinks, currentCompany.id, tutors, tutorName],
+    [meuBichuLinks, currentCompany.id, tutors],
   )
 
   return (
