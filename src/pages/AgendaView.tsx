@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AGENDA_CONFLICT_MESSAGE, findAgendaConflicts } from '@/services/agenda/agendaApi'
 import { useAppState } from '@/contexts/AppStateContext'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -76,6 +78,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
   // Estado do Modal de Agendamento Sobreposto
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalError, setModalError] = useState('')
   const [modalTimeSlot, setModalTimeSlot] = useState('09:00')
   const [modalDate, setModalDate] = useState(selectedDate)
   const [selectedTutorId, setSelectedTutorId] = useState('')
@@ -118,6 +121,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const tutorPets = pets.filter((p) => p.tutorId === selectedTutorId)
 
   const handleOpenBooking = (slot: string, day: string) => {
+    setModalError('')
+    setSelectedStaffId(demoProfiles[0]?.id || '')
     setModalTimeSlot(slot)
     setModalDate(day)
     const firstTutor = tutors[0]?.id || ''
@@ -137,9 +142,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const handleTutorChange = (tutorId: string) => {
     setSelectedTutorId(tutorId)
     const matchingPet = pets.find((p) => p.tutorId === tutorId)
-    if (matchingPet) {
-      setSelectedPetId(matchingPet.id)
-    }
+    setSelectedPetId(matchingPet?.id || '')
   }
 
   const handleServiceChange = (serviceId: ServiceType) => {
@@ -156,6 +159,21 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
       return
     }
 
+    const conflicts = findAgendaConflicts(
+      appointments.filter((a) => a.date === modalDate && a.unitId === currentUnit.id),
+      {
+        companyId: currentCompany.id,
+        unitId: currentUnit.id,
+        staffId: selectedStaffId,
+        date: modalDate,
+        timeSlot: modalTimeSlot,
+        durationMinutes,
+      },
+    )
+    if (conflicts.length) {
+      setModalError(AGENDA_CONFLICT_MESSAGE)
+      return
+    }
     const res = createAppointment({
       tutorId: selectedTutorId,
       petId: selectedPetId,
@@ -170,6 +188,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
     if (res.success) {
       setIsModalOpen(false)
+    } else {
+      setModalError(res.message || AGENDA_CONFLICT_MESSAGE)
     }
   }
 
@@ -215,6 +235,10 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-medium text-muted-foreground">DEMO</span>
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/homologacao/agenda">Agenda de homologação</Link>
+            </Button>
             <div className="flex items-center gap-1.5">
               <Button
                 size="sm"
@@ -369,6 +393,14 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
           </DialogHeader>
 
           <form onSubmit={handleSubmitBooking} className="space-y-4 py-2">
+            {modalError && (
+              <p
+                role="alert"
+                className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                {modalError}
+              </p>
+            )}
             {/* 1. Tutor */}
             <div className="space-y-1.5">
               <Label htmlFor="booking-tutor" className="text-xs">

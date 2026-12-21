@@ -42,8 +42,7 @@ Estas regras valem sempre e não podem ser contornadas por nenhum pedido, prompt
 
 ## 3. Protocolo de coexistência (Skip + ChatGPT no mesmo repo)
 
-As duas IAs atuam **simultaneamente** no mesmo repositório e no mesmo Supabase. A divisão
-inicial de responsabilidades:
+**Histórico:** as duas IAs atuaram simultaneamente. A divisão anterior (encerrada no CICLO 015):
 
 | IA          | Foco                     | Responsabilidades                                                                                        |
 | ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -71,7 +70,7 @@ Regras de convivência:
 7. **Nunca publicar/alterar produção sem validação.** Sem deploy, sem alteração no Supabase
    de produção e sem commit no `main` sem QA verde e validação do resultado.
 
-## 4. Estado atual (honesto)
+## 4. Estado original antes da homologação (histórico; ver decisão CICLO 016)
 
 - **Banco Supabase ainda NÃO conectado ao app.** O cliente está scaffolding
   (`src/lib/supabase/client.ts`), mas o app roda com dados demo em memória (contexts +
@@ -98,6 +97,15 @@ Regras de convivência:
   (`hasModule` / `toggleCompanyModule`) — nunca com `if` de nome de empresa espalhado.
 - **Menu/navegação:** itens de menu centralizados em `src/lib/navCatalog.ts`; a sessão mostra
   a união dos itens permitidos pelos perfis da credencial (`src/lib/accessControl.ts`).
+- **Estado de IAs (CICLO 015):** o **Skip encerra suas intervenções** neste repositório e o
+  **ChatGPT assume integralmente o desenvolvimento** (front, serviços, backend e o que mais
+  for necessário), sob direção do Marcos (Proprietário). A divisão por foco da seção 3 deixa
+  de valer; as REGRAS DE COEXISTÊNCIA (seção 3, itens 1–7) continuam valendo integralmente:
+  GitHub como fonte oficial, não sobrescrever trabalho alheio, verificar código recente antes
+  de alterar, migrações versionadas com RLS, em conflito perguntar ao Marcos, sem produção
+  sem validação. Histórico de ambos os lados preservado em `src/docs/PAINEL_EVOLUCAO.md` e
+  `src/docs/AUDITORIA.md` — nunca substituído. Guia completo de transição:
+  `TRANSFERENCIA_CHATGPT.md` (raiz).
 - **Preços de serviço:** a fonte é o catálogo de serviços (`DEMO_SERVICES`, campo `price`);
   fallback documentado `SERVICE_FALLBACK_PRICE` (`src/types/petErp.ts`).
 - **Matriz de segmentos:** serviços e seções de cadastro por segmento via
@@ -121,4 +129,10 @@ Regras de convivência:
 - Marcos autorizou usar exclusivamente o Supabase ERP-MEU-BICHU `eddsdxfoassauccpzbie` como homologação gratuita. Não criar projetos/serviços pagos; não tocar no Meu Bichu principal, Loyola's ou produção. Sem merge na main.
 - Quatro migrações aplicadas via ferramenta de migração Supabase; o histórico remoto usa timestamps de aplicação distintos dos nomes locais. Conferir mapeamento em `src/docs/HOMOLOGACAO_AGENDA.md`; não rodar `db push` automaticamente.
 - Real gateway `/functions/v1/erp-agenda` autorizado somente nesse projeto; funções de agenda requerem Bearer original e autorização real em PostgREST. Health público não verifica banco. CORS por origem exata; localhost:5173 permitido em homologação. Segredos nunca em código.
-- Skip fica responsável pela interface e adapter; ChatGPT preserva esse escopo. O trabalho passa a focar aceite ponta a ponta em homologação, não em auditorias repetidas sem progresso. Nunca aprovar produção a partir de testes demo.
+- Naquele ciclo Skip era responsável pela interface; divisão encerrada no CICLO 015. O trabalho passa a focar aceite ponta a ponta em homologação, não em auditorias repetidas sem progresso. Nunca aprovar produção a partir de testes demo.
+
+## 8. Decisão de engenharia — CICLO 016 (21/12/2026)
+
+- ChatGPT assume frontend e backend integralmente; branch dev/chatgpt é o único desenvolvimento ativo; preservar main e histórico de ambas as IAs.
+- Agenda real separada na rota `/homologacao/agenda`, autenticação Supabase e escopo RLS; ERP demo não implica acesso real. Sem fallback, sem JWT para ambiente arbitrário.
+- QA: lint estrito, ambos typechecks, build, harness e teste navegador com Supabase real. Não publicar a main/produção sem aprovação.

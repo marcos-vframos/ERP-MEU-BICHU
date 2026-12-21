@@ -57,8 +57,7 @@ interface PlacedBlock {
  * Geometria sempre válida (sem deslocamento lateral):
  * - início encaixado no quadro de 1h anterior mais próximo;
  * - rowSpan limitado ao último quadro da grade;
- * - blocos que começariam DENTRO de um bloco já posicionado são absorvidos
- *   (mesmo slot) ou ocultados — a coluna nunca perde células.
+ * - atendimentos simultâneos são agrupados sem ocultar registros.
  */
 export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
   weekDays,
@@ -78,45 +77,28 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
         (apt) => apt.date === day && !NON_BLOCKING_STATUS.includes(apt.status),
       )
 
-      // Converte cada atendimento para intervalo de índices de slot
-      const blocks = active.map((apt) => {
-        const startMin = slotToMinutes(apt.timeSlot)
-        // Encaixa o início no quadro de 1h igual ou anterior (grade de 08:00 às 21:00)
-        let startIdx = 0
-        for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
-          if (slotToMinutes(TIME_SLOTS[i]) <= startMin) {
-            startIdx = i
-            break
-          }
-        }
-        const rawSpan = Math.max(1, Math.ceil(apt.durationMinutes / 60))
-        // Limite ao último quadro da grade (nunca estoura a tabela)
-        const endIdx = Math.min(startIdx + rawSpan, TIME_SLOTS.length)
-        return { apt, startIdx, endIdx }
+      // Clip against the visible 08:00–22:00 interval. Partial hours
+      // occupy every intersected slot (08:30 + 60 min reaches the 09h cell).
+      const blocks = active.flatMap((apt) => {
+        const start = slotToMinutes(apt.timeSlot)
+        const end = start + apt.durationMinutes
+        const startIdx = Math.max(0, Math.floor((start - 480) / 60))
+        const endIdx = Math.min(TIME_SLOTS.length, Math.ceil((end - 480) / 60))
+        return endIdx > startIdx ? [{ apt, startIdx, endIdx }] : []
       })
-
-      // Mais longos primeiro em empate de horário (dono do rowSpan)
       blocks.sort((a, b) => a.startIdx - b.startIdx || b.endIdx - a.endIdx)
-
       const placed: PlacedBlock[] = []
-
-      blocks.forEach((block) => {
-        // Colisão com bloco já posicionado no MESMO slot inicial: empilha na célula
-        const sameStart = placed.find(
-          (p) => p.startIdx === block.startIdx && block.startIdx < p.endIdx,
-        )
-        if (sameStart) {
-          sameStart.apts.push(block.apt)
-          sameStart.endIdx = Math.max(sameStart.endIdx, block.endIdx)
-          return
+      for (const block of blocks) {
+        const previous = placed.at(-1)
+        // A day column may contain parallel professionals. Merge overlapping
+        // visual intervals without dropping any appointment or growing sideways.
+        if (previous && block.startIdx < previous.endIdx) {
+          previous.apts.push(block.apt)
+          previous.endIdx = Math.max(previous.endIdx, block.endIdx)
+        } else {
+          placed.push({ apts: [block.apt], startIdx: block.startIdx, endIdx: block.endIdx })
         }
-        // Começo DENTRO de um bloco já posicionado (horário já consumido):
-        // sem célula própria — o slot permanece ocupado pelo bloco maior.
-        const inside = placed.some((p) => block.startIdx > p.startIdx && block.startIdx < p.endIdx)
-        if (inside) return
-
-        placed.push({ apts: [block.apt], startIdx: block.startIdx, endIdx: block.endIdx })
-      })
+      }
 
       placed.forEach((group) => {
         map.set(`${day}|${TIME_SLOTS[group.startIdx]}`, {
@@ -135,7 +117,7 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
 
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full min-w-[880px] border-collapse">
+      <table className="w-full min-w-[880px] table-fixed border-collapse">
         <thead>
           <tr className="border-b border-border/60 bg-muted/40">
             <th
@@ -185,7 +167,7 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
           {TIME_SLOTS.map((slot, slotIdx) => (
             <tr
               key={slot}
-              className={`border-b border-border/40 ${slotIdx === TIME_SLOTS.length - 1 ? 'border-b-0' : ''}`}
+              className={`h-14 border-b border-border/40 ${slotIdx === TIME_SLOTS.length - 1 ? 'border-b-0' : ''}`}
             >
               <th
                 scope="row"
@@ -209,15 +191,15 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                         day === selectedDate ? 'bg-primary/[0.04]' : ''
                       }`}
                     >
-                      <div className="flex flex-col gap-1 h-full">
+                      <div className="absolute inset-1 flex flex-col gap-1 overflow-y-auto">
                         {cell.apts.map((apt) => (
                           <button
                             key={apt.id}
                             type="button"
-                            className="w-full h-full text-left p-1.5 rounded-md border text-[11px] leading-tight transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-start"
+                            className="w-full flex-1 min-h-[44px] shrink-0 text-left p-1.5 rounded-md border text-[11px] leading-tight transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-start"
                             onClick={() => onSelectAppointment(apt.id)}
-                            aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, duração ${apt.durationMinutes} minutos, ocupa ${cell.span} quadro(s) de horário`}
-                            title={`Abrir painel de atendimento • ocupa ${cell.span} quadro(s) de horário`}
+                            aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, duração ${apt.durationMinutes} minutos, ocupa ${Math.ceil(((slotToMinutes(apt.timeSlot) % 60) + apt.durationMinutes) / 60)} quadro(s) de horário`}
+                            title={`Abrir painel de atendimento • ocupa ${Math.ceil(((slotToMinutes(apt.timeSlot) % 60) + apt.durationMinutes) / 60)} quadro(s) de horário`}
                           >
                             <span className="flex items-center gap-1 font-medium text-foreground">
                               <span
@@ -226,7 +208,9 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                               />
                               <span className="truncate">{apt.petName}</span>
                             </span>
-                            <span className="block truncate opacity-80">{apt.serviceLabel}</span>
+                            <span className="block truncate opacity-80">
+                              {apt.timeSlot} · {apt.serviceLabel}
+                            </span>
                             <span className="flex items-center gap-1 opacity-75">
                               <span className="truncate">{apt.staffName}</span>
                               <span className="shrink-0">• {apt.durationMinutes} min</span>

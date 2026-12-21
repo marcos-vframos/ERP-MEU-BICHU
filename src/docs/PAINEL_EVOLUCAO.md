@@ -4,6 +4,57 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 016 — Centralização e primeira operação da agenda ponta a ponta
+
+- Handoff Skip v0.0.79, main `259e2f79`, recebido. ChatGPT agora desenvolve todas as camadas; documentos históricos reconciliados preservando conteúdo.
+- A agenda real foi implementada em rota própria `/homologacao/agenda`, com login/logout Supabase, seleção de empresa/unidade autorizada por membership/RLS, catálogo filtrado, reserva estrita, disponibilidade, conflito e ações de status. Modo demo continua independente. Sem dados reais de clientes.
+- QA frontend: oxlint 0/0, typechecks app/node e build verdes; harness 28 casos, 166 asserts, zero falhas; backend HTTP 22/22.
+- Navegador Chromium com Vite local e relay HTTPS real (rede direta do navegador bloqueada pelo ambiente): login, unidade A, disponibilidade/conflito, criação de reserva de 120 min, rowspan 2 e altura visual 105px versus 57px da linha, recarga, 409 na tentativa duplicada, início/conclusão e logout aprovados. Modo claro/escuro. Registros fictícios em homologação. API remota real, nenhuma resposta simulada nesses testes.
+- Ainda falta publicar a interface revisada no domínio autorizado e validar acesso externo; link Skip entregue na transferência não contém as mudanças deste PR. Não houve merge, alteração em produção ou contratação. Demais módulos permanecem demo.
+
+## CICLO 015 — Transferência integral do desenvolvimento ao ChatGPT
+
+CICLO 015 encerra as intervenções do **Skip** no repositório `marcos-vframos/ERP-MEU-BICHU`:
+a partir deste ciclo, o **ChatGPT assume integralmente o desenvolvimento** (front, serviços e
+o que mais for necessário), sob direção do Marcos (Proprietário). O histórico abaixo dos
+ciclos 011, 010, 009 e 007 é preservado SEM alteração — de ambos os lados, nunca substituído.
+O guia completo de transição está em `TRANSFERENCIA_CHATGPT.md` (raiz do repositório).
+
+- **Base deste ciclo**: v0.0.78 (commit `c2d8e15`), QA verde. Versão resultante: **v0.0.79**.
+- **Correções deste ciclo** (auditoria do ChatGPT no PR #5, comentário 7924438081):
+  - `src/services/agenda/__tests__/httpAgendaApi.harness.ts` — caso
+    `testRotasOficiaisEredirect`: o mock único `data: []` para as cinco rotas oficiais
+    contradizia a validação de conteúdo POR MÉTODO do adapter (create exige `AgendamentoV1`,
+    status exige `data` ausente, availability exige `DisponibilidadeV1` coerente com a janela
+    solicitada) e fazia 3 asserções do caso falharem; corrigido com resposta POR ROTA (como
+    `testMetodoDerivadoDaRota` já faz), com grade completa da janela curta (09:00–09:30,
+    1 slot alinhado a opensAt). **Sem silenciar regras de lint, sem desativar validações e
+    sem excluir arquivos da análise** — o adapter/validadores NÃO foram enfraquecidos.
+- **Validação final da integração real (verificada, não reescrita)**: as 5 rotas oficiais
+  sobre `https://eddsdxfoassauccpzbie.supabase.co/functions/v1/erp-agenda` (whitelist em
+  `httpAgendaApi.ts`); JWT real de `supabase.auth.getSession()` via `getSupabaseSessionToken`
+  (`agendaMode.tsx`) — sessão ausente bloqueia (`AGENDA_API_SESSION_MESSAGE`) e logout volta
+  ao modo DEMO; disponibilidade validada por coerência (grade completa); 409 exibido como
+  erro real, sem fallback silencioso demo↔real; idempotência por intenção (`withIdempotencyKey`,
+  chave conservada em retries, chave só de espaços rejeitada antes de token/fetch);
+  persistência pós-recarga por re-listagem do backend; blocos de 120 min = 2 slots verticais
+  preservados em `AgendaWeekGrid`.
+- **Testes do harness (26 casos)**: ESCRITOS E COMPILANDO; **NÃO EXECUTADOS NESTE AMBIENTE**
+  (painel sem shell/`tsx`) — jamais declarados como aprovados sem execução real. Comando
+  (a partir da raiz do projeto):
+
+  ```
+  npx tsx src/services/agenda/__tests__/run-agenda-tests.ts
+  ```
+
+- **QA executado neste ciclo (resultados REAIS)**: lint (oxlint do lockfile) **0 erros /
+  0 avisos**, typecheck (`tsc`) limpo e build de produção (`vite build`) limpo, antes do
+  commit. Nenhuma regra de lint silenciada; nada em `supabase/`, migrações ou backend do
+  ChatGPT; sem merge e sem deploy.
+- **Transferência**: ver `TRANSFERENCIA_CHATGPT.md` na raiz (arquitetura, o que funciona de
+  verdade vs. demo vs. incompleto, bugs conhecidos, variáveis de ambiente, endereço de
+  homologação, como rodar QA/harness e regras de coexistência).
+
 ## CICLO 013 — Homologação real da agenda (ChatGPT, 21/12/2026)
 
 Marcos autorizou expressamente reconciliar os documentos e dedicar o projeto Supabase ERP-MEU-BICHU `eddsdxfoassauccpzbie` à homologação gratuita, inicialmente vazio. Nenhum outro projeto, produção ou serviço pago foi alterado.
@@ -14,6 +65,52 @@ Marcos autorizou expressamente reconciliar os documentos e dedicar o projeto Sup
 - **Interfaces:** o ERP ainda utiliza modo demo; Skip deve corrigir as divergências pendentes da reauditoria (PR #5), aceitar o prefixo fixo do gateway HTTPS, implementar login Auth e ligar o contexto à API com UUIDs reais de homologação. Sem fallback silencioso. A homologação foi autorizada; a produção não.
 - **Fases 01/02:** base de persistência e autorização da agenda funcionando em homologação; ainda faltam CRUDs dos demais módulos, MFA administrativo real, auditoria de login, backups/restore e política de sessões operacional. **Agenda:** backend real disponível, aceite visual e teste ponta a ponta pendentes. Demais funções do ERP ainda demo; fiscal, pagamentos, Connect e integrações externas não validados.
 - **Git:** reconciliação autorizada dos dois documentos; preservação do histórico Skip e ChatGPT e do código frontend da main. PR #5 continua separado, sem merge na main.
+
+## CICLO 011 — Fechamento das correções da reauditoria (PR #5, comentário 7918885549)
+
+Fechamento do CICLO 011 sobre o adapter HTTP da agenda v1 (base v0.0.74, commit 5617fb0).
+Escopo: apenas frontend/serviços — nada de `supabase/`, migrações, backend nem dos
+documentos conflitantes do ChatGPT (`dev/chatgpt`). Os cinco métodos oficiais da agenda,
+o modo demonstração (`buildLocalAgendaAdapter`) e todas as funcionalidades existentes
+foram preservados.
+
+- **Correções deste ciclo**:
+  - `src/services/agenda/__tests__/httpAgendaApi.harness.ts` — linha 425 (erro de
+    TypeScript): o harness passava `apiMethod` num objeto literal que não declara a
+    propriedade (`AgendaRequestOptionsV1` só aceita `body` — o método lógico é derivado
+    da rota, nunca informado pelo chamador); corrigido REMOVENDO o campo das chamadas de
+    teste (não redeclarado no tipo, o que reintroduziria a divergência auditada).
+    Linha 650: expectativa da contagem de fetch corrigida para os TRÊS fetches válidos
+    (só as URLs de loopback aceitas disparam requisição). Casos das SEIS divergências
+    presentes e coerentes com a correção 4 (grade completa da disponibilidade):
+    (a) `request` encapsulada sem contorno da idempotência — POST direto sem chave falha
+    antes de token/fetch; (b) método lógico deduzido da rota oficial (cada rota validada
+    pelo seu método, conteúdo errado rejeitado); (c) chave exigida em toda criação antes
+    de token ou fetch; (d) chave só de espaços (inclusive tab/newline) rejeitada antes de
+    token/fetch; (e) UUID v7 aceito e comparação case-insensitive (solicitação uppercase
+    × resposta lowercase); (f) slots com duração exata + QUANTIDADE esperada
+    (`floor((closesAt−opensAt)/duração)`), ALINHAMENTO a `opensAt` e SEQUÊNCIA sem
+    lacunas/sobreposições — grade completa é a exigência da correção 4.
+  - `src/services/agenda/validators.ts` — `isCoerenteComSolicitacao` elevada à regra da
+    GRADE COMPLETA: quantidade exata esperada, cada slot `i` começando exatamente em
+    `opensAt + i·duração` (alinha, sem lacuna, sem repetição, sem sobreposição, dentro
+    da janela) e duração exata por slot. Casos de testes antigos com grades parciais
+    foram ajustados para janelas cuja resposta é a grade completa esperada.
+- **Testes do harness**: 26 casos (7 base do CICLO 007 + 8 do CICLO 009 + 6 do CICLO 010
+  - 5 do CICLO 011). Comando (a partir da raiz do projeto):
+
+  ```
+  npx tsx src/services/agenda/__tests__/run-agenda-tests.ts
+  ```
+
+- **O que foi executado neste ciclo (resultados REAIS deste ambiente)**: pipeline de QA
+  do painel — lint (oxlint) 0 erros / 0 avisos, typecheck (`tsc`) limpo e build de
+  produção (`vite build`) limpo. Os 26 casos do harness estão ESCRITOS E COMPILANDO,
+  NÃO EXECUTADOS NESTE AMBIENTE (painel sem shell/`tsx`) — executar com o comando
+  acima na máquina do Marcos ou em CI antes de declarar qualquer "N/N aprovados".
+- **Pendências deste ciclo**: executar o harness no ambiente do Marcos/CI e registrar o
+  resultado real dos 26 casos; conectar as telas ao adapter real somente após
+  homologação autorizada por Marcos, com `VITE_AGENDA_API_BASE_URL` definida.
 
 ## CICLO 010 — Reauditoria do ChatGPT sobre o adapter HTTP da agenda (PR #5, comentário 7916232247)
 

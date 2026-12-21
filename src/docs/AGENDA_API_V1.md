@@ -1,8 +1,5 @@
 # Contrato da API v1 de Agenda — adapter HTTP (CICLOS 007 e 009)
 
-> **Atualização CICLO 013 (21/12/2026):** banco/Auth e API de agenda estão disponíveis em homologação gratuita. Gateway público HTTPS: `https://eddsdxfoassauccpzbie.supabase.co/functions/v1/erp-agenda` (base com prefixo obrigatório; concatenar as cinco rotas `/v1/agenda/...` sem descartá-lo; autenticação Bearer e CORS restrito). O frontend permanece demo, com integração autorizada somente em homologação. Ver [HOMOLOGACAO_AGENDA.md](./HOMOLOGACAO_AGENDA.md). As seções abaixo preservam registros históricos e não devem ser interpretadas como status atual.
-
-
 > **Estado honesto:** o adapter HTTP da API v1 de agenda está **implementado e testado com
 > RESPOSTAS CONTROLADAS** (fetch simulado) — **aguardando homologação autorizada** e,
 > portanto, **NÃO representa integração real**. Nenhuma tela o importa; sem ambiente de
@@ -154,8 +151,13 @@ dados. A ocupação visual proporcional à duração dos blocos da grade da agen
   vs. `buildHttpAgendaApi` (real, inativo até homologação autorizada).
 - Nenhuma regra de lint silenciada; QA obrigatório antes do commit.
 
----
 
 ## Atualização — Ciclo 007 (ChatGPT)
 
 O texto anterior descreve a preparação do frontend no CICLO 002. Agora a API foi implementada e testada localmente no backend, proposta em branch separada; **ainda não publicada nem conectada às telas**. O contrato TypeScript permanece inalterado. Ver [Agenda API v1 — backend](./AGENDA_BACKEND_V1.md) para os cinco endpoints, autenticação, payloads, idempotência e testes. Somente após homologação autorizada e provisionamento real de UUIDs, a Skip pode conectar o adapter e telas; continuar distinguindo modo demo de modo real.
+
+
+## CICLO 016 — integração de agenda real
+
+O ERP mantém demonstração isolada. O botão "Agenda de homologação" abre `/homologacao/agenda`: login Supabase real e acesso limitado às unidades autorizadas; nenhuma sessão demo acessa o banco. 
+A base do gateway é fixada ao projeto de homologação; rotas são concatenadas ao prefixo sem descartá-lo. O formulário envia somente o payload documentado e conserva a chave por intenção enquanto o formulário permanece aberto. O catálogo não possui fallback: seleciona unidade ativa explícita e apenas dados autorizados por RLS. A API responde status, disponibilidade e conflito. Ver `HOMOLOGACAO_AGENDA.md`.

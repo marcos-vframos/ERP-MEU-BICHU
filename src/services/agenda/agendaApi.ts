@@ -21,9 +21,16 @@
  * implementação por injeção, sem mudar de comportamento.
  */
 
+import {
+  AGENDA_API_FOREIGN_ORIGIN_MESSAGE,
+  AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE,
+  isValidIdempotencyKey,
+} from './httpAgendaApi'
 import type {
   AgendamentoV1,
   AgendaApiV1,
+  ApiResultV1,
+  AtualizarStatusPayloadV1,
   ConflitoV1,
   ConsultarDisponibilidadePayloadV1,
   CriarAgendamentoPayloadV1,
@@ -36,6 +43,13 @@ export const LOCAL_AGENDA_SOURCE = 'local-demo (AppStateContext + src/data)' as 
 
 /** Fonte futura, ainda inexistente — documenta o alvo sem declará-la pronta */
 export const REMOTE_AGENDA_SOURCE_V1 = 'API v1 de agenda (não implementada)' as const
+
+/** Rotas oficiais da agenda (mesmas do adapter HTTP) */
+const LIST_PATH = '/v1/agenda/appointments'
+const CREATE_PATH = '/v1/agenda/appointments'
+const STATUS_PATH = '/v1/agenda/appointments/status'
+const AVAILABILITY_PATH = '/v1/agenda/availability'
+const CONFLICTS_PATH = '/v1/agenda/conflicts'
 
 /** Converte "HH:mm" em minutos do dia (regra pura, sem dependência) */
 export function slotToMinutes(slot: string): number {
@@ -98,6 +112,10 @@ export const AGENDA_CONFLICT_MESSAGE =
  * `getAppointments` injeta o estado atual (leitura viva do contexto);
  * `create` e `updateStatus` delegam às ações do contexto — na prática, o
  * contexto continua sendo a fonte da verdade até a API v1 existir.
+ *
+ * CICLO 011: `request` (agora parte do contrato `AgendaApiV1`) roteia para as
+ * MESMAS operações locais, com a MESMA whitelist de rotas e a MESMA exigência
+ * de idempotência da criação — sem rede, sem token, sem fetch.
  */
 export interface LocalAgendaAdapterDeps {
   getAppointments: () => AgendamentoV1[]
@@ -114,7 +132,42 @@ export interface LocalAgendaAdapterDeps {
 }
 
 export function buildLocalAgendaAdapter(deps: LocalAgendaAdapterDeps): AgendaApiV1 {
-  return {
+  const api: AgendaApiV1 = {
+    // CICLO 011: `request` faz parte do contrato — no modo demo ela roteia
+    // para as MESMAS operações locais (sem rede), com a MESMA whitelist de
+    // rotas e a MESMA exigência de idempotência da criação.
+    request: async <T>(method, path, options) => {
+      const body = (options?.body ?? undefined) as unknown
+      if (method === 'GET' && path === LIST_PATH) {
+        const res = await api.listAgendamentos()
+        return res as ApiResultV1<T>
+      }
+      if (method === 'POST' && path === CREATE_PATH) {
+        if (
+          typeof body !== 'object' ||
+          body === null ||
+          !isValidIdempotencyKey((body as { idempotencyKey?: unknown })['idempotencyKey'])
+        ) {
+          return { success: false, message: AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE }
+        }
+        const res = await api.createAgendamento(body as CriarAgendamentoPayloadV1)
+        return res as ApiResultV1<T>
+      }
+      if (method === 'POST' && path === STATUS_PATH) {
+        const res = await api.updateStatus(body as AtualizarStatusPayloadV1)
+        return res as ApiResultV1<T>
+      }
+      if (method === 'POST' && path === AVAILABILITY_PATH) {
+        const res = await api.getDisponibilidade(body as ConsultarDisponibilidadePayloadV1)
+        return res as ApiResultV1<T>
+      }
+      if (method === 'POST' && path === CONFLICTS_PATH) {
+        const res = await api.checkConflito(body as Parameters<AgendaApiV1['checkConflito']>[0])
+        return res as ApiResultV1<T>
+      }
+      return { success: false, message: AGENDA_API_FOREIGN_ORIGIN_MESSAGE }
+    },
+
     async listAgendamentos(filtros) {
       let items = deps.getAppointments()
       if (filtros?.companyId) items = items.filter((a) => a.companyId === filtros.companyId)
@@ -150,6 +203,7 @@ export function buildLocalAgendaAdapter(deps: LocalAgendaAdapterDeps): AgendaApi
       return { success: true, message: 'ok', data: conflicts }
     },
   }
+  return api
 }
 
 /**

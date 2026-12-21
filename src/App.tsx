@@ -11,6 +11,7 @@ import { ContractStateProvider } from '@/contexts/ContractStateContext'
 import { CrmStateProvider } from '@/contexts/CrmStateContext'
 import { RhStateProvider } from '@/contexts/RhStateContext'
 import { OnlineBookingStateProvider } from '@/contexts/OnlineBookingStateContext'
+import { HomologAgendaView } from '@/pages/HomologAgendaView'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 
@@ -30,6 +31,7 @@ const App = () => (
                       <BrowserRouter>
                         <Routes>
                           <Route path="/" element={<Index />} />
+                          <Route path="/homologacao/agenda" element={<HomologAgendaView />} />
                           <Route path="*" element={<NotFound />} />
                         </Routes>
                       </BrowserRouter>

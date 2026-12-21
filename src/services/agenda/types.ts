@@ -102,8 +102,45 @@ export interface ApiResultV1<T = undefined> {
   data?: T
 }
 
-/** Contrato da API v1 de Agenda — a ser implementado pelo adapter HTTP futuramente */
+/** Métodos lógicos da API v1 — a validação de conteúdo é POR MÉTODO (validators.ts) */
+export type AgendaApiMethodV1 =
+  | 'listAgendamentos'
+  | 'createAgendamento'
+  | 'updateStatus'
+  | 'getDisponibilidade'
+  | 'checkConflito'
+
+/**
+ * Opções do `request` encapsulado (CICLO 011): apenas o corpo — o método
+ * lógico da API NUNCA é informado pelo chamador, é derivado da rota oficial.
+ */
+export interface AgendaRequestOptionsV1 {
+  body?: unknown
+}
+
+/**
+ * Contrato da API v1 de Agenda.
+ *
+ * `request` está EXPOSTA no contrato (CICLO 011): o único caminho de fetch da
+ * agenda passa por ela, e o tipo abaixo FIXA as garantias que toda
+ * implementação (HTTP e demo) precisa cumprir — whitelist de rotas, método
+ * lógico derivado da rota e idempotência validada antes de token/fetch.
+ */
 export interface AgendaApiV1 {
+  /**
+   * Requisição ENCAPSULADA (CICLO 011): único caminho que faz fetch da agenda.
+   * Aceita APENAS rotas da whitelist método+caminho (as CINCO rotas oficiais),
+   * na origem da baseUrl configurada; o método lógico é DERIVADO da rota HTTP
+   * (nunca parâmetro do chamador) e a criação (`POST /v1/agenda/appointments`)
+   * valida a `idempotencyKey` ANTES de obter token ou chamar fetch — o que
+   * impede o contorno da idempotência por fora dos métodos oficiais.
+   */
+  request<T = undefined>(
+    method: 'GET' | 'POST',
+    path: string,
+    options?: AgendaRequestOptionsV1,
+  ): Promise<ApiResultV1<T>>
+
   /** Lista agendamentos (filtros opcionais por empresa/unidade/data/profissional) */
   listAgendamentos(filtros?: {
     companyId?: string

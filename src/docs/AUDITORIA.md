@@ -66,6 +66,28 @@ Legenda da coluna **Estado**:
 - **Pendência**: o ChatGPT validar o QA na branch dele (commit 2fa4c3b) e confirmar se os
   avisos vêm de lá.
 
+## 6. Atualização CICLO 015 — Transferência ao ChatGPT (v0.0.79)
+
+Com este ciclo o **Skip encerra suas intervenções** no repositório e o **ChatGPT assume
+integralmente o desenvolvimento**. O histórico acima (Fase 00, CICLOS 002/003 e matrizes)
+fica preservado sem alteração.
+
+- **Base**: v0.0.78 (commit `c2d8e15`), QA verde. Versão resultante: **v0.0.79**.
+- **Auditoria do ChatGPT (PR #5, comentário 7924438081) — ponto corrigido**:
+  `testRotasOficiaisEredirect` no harness (`src/services/agenda/__tests__/httpAgendaApi.harness.ts`)
+  mockava `data: []` uniforme para as cinco rotas oficiais, contradizendo a validação de
+  conteúdo POR MÉTODO do adapter (create exige `AgendamentoV1`, status exige `data` ausente,
+  availability exige `DisponibilidadeV1` coerente com a janela). Corrigido com resposta POR
+  ROTA — sem silenciar regras de lint e sem desativar/ENFRAQUECER validações do adapter.
+- **Integração real conferida**: 5 rotas oficiais sobre
+  `https://eddsdxfoassauccpzbie.supabase.co/functions/v1/erp-agenda`; JWT real via
+  `supabase.auth.getSession()`; 409 sem fallback silencioso; idempotência por intenção
+  (`withIdempotencyKey`); logout volta ao DEMO; blocos de 120 min = 2 slots verticais.
+- **Harness (26 casos)**: escrito e compilando; **NÃO EXECUTADO neste ambiente** (sem shell
+  para `npx tsx`) — não declarado aprovado. Comando: `npx tsx src/services/agenda/__tests__/run-agenda-tests.ts`.
+- **QA deste ciclo (real)**: lint 0 erros/0 avisos, typecheck e build de produção limpos,
+  antes do commit. Nada em `supabase/`, sem merge, sem deploy.
+
 ### Atualização CICLO 002 (v0.0.62)
 
 - **Lint**: oxlint sem avisos, typecheck e build de produção verdes no estado atual —
@@ -92,3 +114,9 @@ Legenda da coluna **Estado**:
 - Revogação de sessão, segregação de duas empresas, concorrência e idempotência testadas. MFA AAL2, proteção contra tentativas de login, restauração de backup, escala, CRUD restante e outros módulos ainda não homologados.
 - A função temporária de bootstrap Auth foi desativada substituindo-a por resposta 410, verificada. Sem credenciais/tokens no Git. Os usuários e dados do ambiente são fictícios.
 - Adapter Skip e interface continuam pendentes; reauditoria CICLO 012 no PR #5 permanece o registro de divergências do harness e dos validadores. Nenhuma alteração nas telas ou contextos.
+
+
+## CICLO 016 — aceite funcional da agenda em laboratório real
+
+Corrigidos os bloqueios do PR #5 comentário 7924438081: prefixo Edge preservado, whitelist fixa, payload exato, intenção idempotente, autenticação real, catálogo e listagem por empresa/unidade, status/disponibilidade/conflito, eliminação do fallback demo. Grade exibe 120 min em dois quadros contíguos; sobreposições entre profissionais não ocultam registros. 
+Harness 28 casos, 166 asserts aprovadas. Navegador Chromium executou a interface local contra Supabase real via relay HTTPS do executor, sem mocks de API; fluxo completo validado, incluindo 409 e logout. Temporário bootstrap reencerrado em 410. A autenticação integral dos outros módulos e a publicação externa da interface não foram validadas. Sem produção.
