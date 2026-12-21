@@ -1,4 +1,4 @@
-# Contrato da API v1 de Agenda — adapter HTTP (CICLO 007)
+# Contrato da API v1 de Agenda — adapter HTTP (CICLOS 007 e 009)
 
 > **Estado honesto:** o adapter HTTP da API v1 de agenda está **implementado e testado com
 > RESPOSTAS CONTROLADAS** (fetch simulado) — **aguardando homologação autorizada** e,
@@ -9,7 +9,7 @@
 >
 > Responsabilidades: backend da API v1 — **ChatGPT** (branch `dev/chatgpt`, PR #5, commit
 > `542cdca`; contrato publicado em `src/docs/AGENDA_BACKEND_V1.md` **naquela branch**).
-> Adapter HTTP frontend — **Skip** (CICLO 007). Protocolo de coexistência: `AGENTS.md`.
+> Adapter HTTP frontend — **Skip** (CICLOS 007 e 009). Protocolo de coexistência: `AGENTS.md`.
 
 ## O que existe em `src/services/agenda/`
 
@@ -22,8 +22,15 @@
   constante de mensagem de conflito (`AGENDA_CONFLICT_MESSAGE`, reutilizada pelo adapter
   HTTP — texto nunca duplicado) e `buildLocalAgendaAdapter` (**modo demonstração**,
   permanece como caminho ativo).
-- **`httpAgendaApi.ts`** (CICLO 007, novo) — `HttpAgendaApiV1` / `buildHttpAgendaApi(deps)`:
+- **`httpAgendaApi.ts`** — `HttpAgendaApiV1` / `buildHttpAgendaApi(deps)`:
   implementação HTTP de `AgendaApiV1`, com dependências injetáveis (`HttpAgendaApiDeps`).
+- **`validators.ts`** (CICLO 009, novo) — validação de conteúdo **por método**:
+  `validateContentForMethod(método, result)` confere que o `data` de um envelope de
+  sucesso corresponde ao esperado para aquele método (lista de `AgendamentoV1`,
+  `AgendamentoV1`, `data` ausente no `updateStatus`, `DisponibilidadeV1`, `ConflitoV1[]`;
+  divergente → falha fechada `AGENDA_API_CONTENT_MESSAGE`).
+- **`__tests__/httpAgendaApi.harness.ts`** + **`__tests__/run-agenda-tests.ts`** — harness
+  de respostas controladas (detalhes abaixo).
 
 ## Endpoints consumidos pelo `HttpAgendaApiV1`
 
@@ -35,29 +42,47 @@
 | POST   | `/v1/agenda/availability`        | `getDisponibilidade(payload)`                |
 | POST   | `/v1/agenda/conflicts`           | `checkConflito(payload)`                     |
 
-Regras implementadas (do contrato `AGENDA_BACKEND_V1.md`):
+Regras implementadas (CICLO 007 + correções da auditoria no CICLO 009, PR #5):
 
-- **JWT em toda chamada** — `Authorization: Bearer <access_token>` da sessão Supabase Auth
-  (obtido via supabase-js existente, `supabase.auth.getSession()`). Sem sessão: falha
+- **baseUrl validada antes de qualquer requisição** — `isValidBaseUrl` exige URL absoluta
+  `http`/`https`; baseUrl ausente/vazia/malformada → falha fechada
+  (`AGENDA_API_INVALID_BASE_URL_MESSAGE`) sem chamar fetch (checagem no início do
+  `request`, antes de obter token ou disparar rede).
+- **Rotas internas APENAS** — `request` aceita caminho relativo (resolvido contra a
+  baseUrl) ou URL absoluta da MESMA origem da baseUrl; URL final em origem diferente →
+  requisição bloqueada (`AGENDA_API_FOREIGN_ORIGIN_MESSAGE`) e **o JWT NUNCA é enviado**
+  (o token só é obtido/enviado depois da checagem de origem).
+- **JWT nas rotas internas** — `Authorization: Bearer <access_token>` da sessão Supabase
+  Auth (obtido via supabase-js existente, `supabase.auth.getSession()`). Sem sessão: falha
   explícita `AGENDA_API_SESSION_MESSAGE` ("Sessão expirada — faça login novamente"), sem
   fallback silencioso para mock. Nunca `service_role`, nunca chave hardcoded.
+- **Exceções convertidas em falha fechada** — falha lançada por `getSessionToken` ou por
+  `response.text()` NÃO propaga: vira `ApiResultV1` de falha
+  (`AGENDA_API_UNAVAILABLE_MESSAGE`), sem exceção não tratada.
+- **Status HTTP de erro NUNCA é sucesso** — com `response.ok === false` (400/403/409/500
+  etc.) o resultado é SEMPRE `success: false`, mesmo que o corpo traga
+  `{ success: true }` (o corpo pode contribuir com a mensagem; em 409 sem mensagem
+  específica vale `AGENDA_CONFLICT_MESSAGE`).
 - **POSTs** com `Content-Type: application/json` e os payloads tipados existentes.
-- **Envelope `ApiResultV1<T>`** (`{ success, message, data? }`) lido **mesmo quando
-  `response.ok === false`** (409/403 etc. trazem o envelope). Resposta não-JSON ou
+- **Envelope `ApiResultV1<T>`** (`{ success, message, data? }`): resposta não-JSON ou
   envelope sem `success`/`message` tipáveis → **falha fechada**; rede caída → **falha
   fechada**; nunca sucesso apresentado em falha de rede.
+- **Validação de conteúdo POR MÉTODO** — sucesso (2xx + envelope true) com `data`
+  divergente do esperado para o método (lista de `AgendamentoV1`, `AgendamentoV1` com
+  id, `DisponibilidadeV1` com slots, `ConflitoV1[]`) → falha fechada.
 - **Conflito (409)** — mensagem reutilizada de `AGENDA_CONFLICT_MESSAGE` ("Conflito de
   horário: Este profissional já possui atendimento reservado nesta vaga.") + `ConflitoV1[]`
   - janela em minutos quando o servidor retorna.
-- **Idempotência** — `createAgendamento` gera UMA chave por intenção (quando o payload não
-  traz) e o chamador a CONSERVA em retries da mesma operação: o retry reenvia a MESMA
-  chave e a repetição devolve o estado atual, sem nova reserva. A chave também vai no
-  header `Idempotency-Key`.
+- **Idempotência SEM header** — a chave NÃO vai mais no header `Idempotency-Key` (removido
+  na auditoria): viaja APENAS no JSON do payload (`idempotencyKey`). UMA chave por
+  intenção: gere com `withIdempotencyKey(payload)` uma vez e conserve o objeto retornado,
+  reenviando-o em TODOS os retries da mesma operação — o adapter nunca regenera a chave
+  de um payload que já a traz.
 
 ## Modo de uso (quando a homologação for autorizada por Marcos)
 
 ```ts
-import { buildHttpAgendaApi } from '@/services/agenda/httpAgendaApi'
+import { buildHttpAgendaApi, withIdempotencyKey } from '@/services/agenda/httpAgendaApi'
 import { supabase } from '@/lib/supabase/client'
 
 // A URL base entra por env var quando o ambiente existir — NUNCA hardcoded.
@@ -68,7 +93,11 @@ const api = buildHttpAgendaApi({
     return data.session?.access_token ?? null
   },
 })
-const res = await api.createAgendamento(payload)
+// Intenção única: a MESMA chave de idempotência em todos os retries.
+const intent = withIdempotencyKey(payload)
+const res = await api.createAgendamento(intent)
+// retry da mesma operação:
+const retry = await api.createAgendamento(intent)
 ```
 
 **Sem `baseUrl` de homologação configurada, NÃO usar o adapter automaticamente** — o modo
@@ -78,18 +107,37 @@ dados. A ocupação visual proporcional à duração dos blocos da grade da agen
 
 ## Testes do adapter (respostas controladas — NÃO é integração real)
 
+- **Execução (comando exato, a partir da raiz do projeto):**
+
+  ```
+  npx tsx src/services/agenda/__tests__/run-agenda-tests.ts
+  ```
+
+  O package.json é protegido (só o Marcos edita) — o comando NÃO é script npm; vive aqui,
+  no comentário do topo do harness e no `PAINEL_EVOLUCAO.md`.
+
 - **`src/services/agenda/__tests__/httpAgendaApi.harness.ts`** — harness leve em
-  TypeScript puro (o projeto não tem suíte de testes ativa; nada no app importa este
-  arquivo, então ele fica fora do build de produção). Execução: **`npm run test:agenda`**.
-- Cobre, com `fetch` simulado injetado em `HttpAgendaApiDeps.fetchImpl`:
+  TypeScript puro (sem vitest/jest; nada no app importa este arquivo, então ele fica fora
+  do build de produção). Headers são lidos **em minúsculas** (`new Headers(...).entries()`
+  normalizado) e o corpo é comparado pelas **chaves reais do JSON** (`Object.keys`),
+  nunca por string crua.
+- Cobre, com `fetch` simulado injetado em `HttpAgendaApiDeps.fetchImpl` (15 casos):
   1. envelope de sucesso (200 + `ApiResultV1`);
   2. envelope 409 com conflito (mensagem exata + `ConflitoV1[]` + janela do servidor);
   3. resposta não-JSON → falha fechada;
   4. rede caída (fetch lança) → falha fechada;
   5. sessão ausente → falha de sessão explícita (fetch nem é chamado);
-  6. retry conservando a MESMA `idempotencyKey`;
-  7. GET omitindo filtros vazios;
-  8. envelope inválido (200 sem `success`/`message`) → falha fechada.
+  6. GET omitindo filtros vazios;
+  7. envelope inválido (200 sem `success`/`message`) → falha fechada;
+  8. **sem header `Idempotency-Key`** — a chave só no JSON do payload;
+  9. **retry conservando a MESMA chave** de idempotência (chave por intenção);
+  10. **baseUrl inválida** → falha antes de qualquer requisição (fetch nunca chamado);
+  11. **JWT nunca enviado a origem externa** (URL fora da baseUrl → bloqueada, sem token);
+  12. **erro HTTP nunca é sucesso** (400/403/409/500/502 com envelope `{success:true}` →
+      `success:false`);
+  13. **conteúdo divergente por método** → falha fechada;
+  14. **exceção de `getSessionToken`** → falha fechada, sem propagação;
+  15. **exceção de `response.text()`** → falha fechada, sem propagação.
 - **Isto é teste do ADAPTER, não integração real**: valida o comportamento do cliente
   HTTP contra respostas fabricadas. Nenhuma chamada ao Supabase, nenhuma migração,
   nenhum endereço público — o backend do ChatGPT (branch `dev/chatgpt`) permanece
