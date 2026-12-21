@@ -27,13 +27,14 @@ import { ServiceType } from '@/types/petErp'
 import { getServicesForSegments } from '@/lib/segmentServices'
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
 import { AGENDA_MODE_LABELS, useAgendaMode, type AgendaMode } from '@/services/agenda/agendaMode'
+import { useHomologCatalog } from '@/services/agenda/homologCatalog'
 import {
   AGENDA_CONFLICT_MESSAGE,
   findAgendaConflicts,
   slotToMinutes,
 } from '@/services/agenda/agendaApi'
 import { withIdempotencyKey } from '@/services/agenda/httpAgendaApi'
-import type { AgendamentoV1, AppointmentLike } from '@/services/agenda/types'
+import type { AgendamentoV1 } from '@/services/agenda/types'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 
 interface AgendaViewProps {
@@ -99,6 +100,15 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     // Recarrega ao voltar para DEMO: zera a lista real e revalida ao voltar.
   }, [isHomolog, homologacaoSemSessao, loadHomolog])
 
+  // ===== HOMOLOGAÇÃO: cadastros REAIS do Supabase para o formulário =====
+  // Tutores/pets/equipe/serviços de erp_tutors/erp_pets/erp_staff/erp_services
+  // (RLS da sessão) — NUNCA os IDs demo, que o backend real rejeitaria.
+  const homologCatalog = useHomologCatalog(
+    isHomolog && !homologacaoSemSessao,
+    currentCompany.id,
+    currentUnit.id,
+  )
+
   // ===== Semana exibida na grade (domingo a sábado da data selecionada) =====
   const weekDays = React.useMemo(() => {
     const [y, m, d] = selectedDate.split('-').map(Number)
@@ -132,6 +142,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const [selectedTutorId, setSelectedTutorId] = useState('')
   const [selectedPetId, setSelectedPetId] = useState('')
   const [selectedService, setSelectedService] = useState<ServiceType>('banho')
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('')
   const [selectedStaffId, setSelectedStaffId] = useState(demoProfiles[0]?.id || '')
   const [durationMinutes, setDurationMinutes] = useState(60)
   const [notes, setNotes] = useState('')
@@ -143,16 +154,77 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     [activeSegments, currentCompany.services],
   )
 
-  // Agendamentos exibidos: DEMO = estado local; HOMOLOGAÇÃO = dados reais da API.
-  const sourceAppointments: AppointmentLike[] = isHomolog ? homologAppointments : appointments
+  // Opções do formulário: DEMO usa o estado local; HOMOLOGAÇÃO usa os
+  // cadastros REAIS carregados do Supabase (IDs reais — bloqueador do 014).
+  const formTutors = isHomolog ? homologCatalog.tutors : tutors
+  const formPets = isHomolog ? homologCatalog.pets : pets
+  const formStaff = isHomolog ? homologCatalog.staff : demoProfiles
 
-  // Filtra agendamentos da empresa e unidade ativas (com filtros de profissional e situação)
+  // Pets do tutor selecionado no formulário
+  const tutorPets = formPets.filter((p) => p.tutorId === selectedTutorId)
+
+  // Serviço selecionado: em homologação é uma LINHA REAL de erp_services
+  // (com company/unit/duração/preço reais); em demo, a definição demo.
+  const homologService = homologCatalog.services.find((s) => s.id === selectedServiceId)
+
+  // Em homologação, o serviço selecionado dita a duração (duração REAL do
+  // serviço; o campo continua editável para ajuste operacional).
+  React.useEffect(() => {
+    if (isHomolog && homologService && isModalOpen) {
+      setDurationMinutes(homologService.durationMinutes)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHomolog, selectedServiceId, isModalOpen])
+
+  // Profissionais do filtro da barra superior
+  const filterStaffOptions = isHomolog ? homologCatalog.staff : demoProfiles
+
+  // Ao abrir: pré-seleciona o primeiro de CADA lista ATIVA (demo ou real).
+  React.useEffect(() => {
+    if (!isModalOpen) return
+    if (formTutors.length > 0 && !formTutors.some((t) => t.id === selectedTutorId)) {
+      setSelectedTutorId(formTutors[0].id)
+    }
+    if (formStaff.length > 0 && !formStaff.some((s) => s.id === selectedStaffId)) {
+      setSelectedStaffId(formStaff[0].id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen, isHomolog, formTutors, formStaff])
+
+  // Pet acompanha o tutor (em ambos os modos).
+  React.useEffect(() => {
+    if (!isModalOpen) return
+    const match = formPets.find((p) => p.tutorId === selectedTutorId)
+    if (match && match.id !== selectedPetId) {
+      setSelectedPetId(match.id)
+    }
+    if (!match && selectedPetId !== '') {
+      setSelectedPetId('')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen, selectedTutorId, formPets])
+
+  // Serviço default ao abrir: em homologação, o primeiro serviço REAL.
+  React.useEffect(() => {
+    if (!isModalOpen) return
+    if (isHomolog) {
+      if (homologCatalog.services.length > 0 && !homologService) {
+        setSelectedServiceId(homologCatalog.services[0].id)
+        setSelectedService(homologCatalog.services[0].serviceType)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen, isHomolog, homologCatalog.services])
+
+  // Agendamentos exibidos: DEMO = estado local; HOMOLOGAÇÃO = dados reais da API.
+  const sourceAppointments: AgendamentoV1[] = isHomolog ? homologAppointments : appointments
+
+  // Filtra agendamentos com os filtros de profissional e situação. Em
+  // homologação o escopo é o que o RLS da base real devolveu (os IDs demo de
+  // empresa/unidade não existem lá) — recorte por empresa/unidade é só DEMO.
   const unitAppointments = React.useMemo(() => {
     let list = sourceAppointments
-    if (isHomolog) {
-      // Em homologação a base é compartilhada: filtra por empresa/unidade reais.
-      list = list.filter((a) => a.companyId === currentCompany.id || a.unitId === currentUnit.id)
-    } else {
+    if (!isHomolog) {
       list = list.filter((a) => a.companyId === currentCompany.id && a.unitId === currentUnit.id)
     }
     return list.filter(
@@ -176,37 +248,50 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     return seen
   }, [weekAppointments])
 
-  // Pets do tutor selecionado no formulário
-  const tutorPets = pets.filter((p) => p.tutorId === selectedTutorId)
-
   const handleOpenBooking = (slot: string, day: string) => {
     setModalError(null)
     setModalTimeSlot(slot)
     setModalDate(day)
-    const firstTutor = tutors[0]?.id || ''
-    setSelectedTutorId(firstTutor)
-    const firstPet = pets.find((p) => p.tutorId === firstTutor)?.id || pets[0]?.id || ''
-    setSelectedPetId(firstPet)
+    if (!isHomolog) {
+      const firstTutor = tutors[0]?.id || ''
+      setSelectedTutorId(firstTutor)
+      const firstPet = pets.find((p) => p.tutorId === firstTutor)?.id || pets[0]?.id || ''
+      setSelectedPetId(firstPet)
 
-    // Escolhe primeiro serviço habilitado para a empresa (respeitando o segmento ativo)
-    const defaultSvc = allowedServices[0] || currentCompany.services[0] || 'banho'
-    setSelectedService(defaultSvc)
-    const svcDef = DEMO_SERVICES.find((s) => s.id === defaultSvc)
-    setDurationMinutes(svcDef ? svcDef.defaultDurationMin : 60)
+      // Escolhe primeiro serviço habilitado para a empresa (respeitando o segmento ativo)
+      const defaultSvc = allowedServices[0] || currentCompany.services[0] || 'banho'
+      setSelectedService(defaultSvc)
+      setSelectedServiceId(defaultSvc)
+      const svcDef = DEMO_SERVICES.find((s) => s.id === defaultSvc)
+      setDurationMinutes(svcDef ? svcDef.defaultDurationMin : 60)
+      setSelectedStaffId(demoProfiles[0]?.id || '')
+    } else {
+      // HOMOLOGAÇÃO: defaults reais resolvidos pelos efeitos acima (catálogo).
+      setSelectedTutorId('')
+      setSelectedPetId('')
+      setSelectedStaffId('')
+      setSelectedServiceId('')
+    }
     setNotes('')
     setIsModalOpen(true)
   }
 
   const handleTutorChange = (tutorId: string) => {
     setSelectedTutorId(tutorId)
-    const matchingPet = pets.find((p) => p.tutorId === tutorId)
+    const matchingPet = formPets.find((p) => p.tutorId === tutorId)
     if (matchingPet) {
       setSelectedPetId(matchingPet.id)
     }
   }
 
-  const handleServiceChange = (serviceId: ServiceType) => {
-    setSelectedService(serviceId)
+  const handleServiceChange = (serviceId: string, serviceType: ServiceType) => {
+    setSelectedServiceId(serviceId)
+    setSelectedService(serviceType)
+    if (isHomolog) {
+      const svc = homologCatalog.services.find((s) => s.id === serviceId)
+      if (svc) setDurationMinutes(svc.durationMinutes)
+      return
+    }
     const svcDef = DEMO_SERVICES.find((s) => s.id === serviceId)
     if (svcDef) {
       setDurationMinutes(svcDef.defaultDurationMin)
@@ -214,35 +299,47 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   }
 
   // ===== HOMOLOGAÇÃO: criação REAL (POST com idempotencyKey, JWT da sessão) =====
-  const createHomolog = async () => {
+  const createHomolog = async (): Promise<boolean> => {
     if (homologacaoSemSessao) {
       setModalError('Sessão expirada — faça login novamente.')
+      return false
+    }
+    const svc = homologCatalog.services.find((s) => s.id === selectedServiceId)
+    const tutor = homologCatalog.tutors.find((t) => t.id === selectedTutorId)
+    const pet = homologCatalog.pets.find((p) => p.id === selectedPetId)
+    const staff = homologCatalog.staff.find((s) => s.id === selectedStaffId)
+    if (!svc || !tutor || !pet || !staff) {
+      setModalError(
+        'Cadastros reais ainda não carregados — aguarde o carregamento da base de homologação.',
+      )
       return false
     }
     setCreatingRemote(true)
     setModalError(null)
     try {
-      const svcDef = DEMO_SERVICES.find((s) => s.id === selectedService)
+      // Empresa/unidade REAIS do serviço (o backend valida as FKs — IDs demo
+      // seriam rejeitados).
       const payload = withIdempotencyKey({
-        companyId: currentCompany.id,
-        unitId: currentUnit.id,
-        tutorId: selectedTutorId,
-        tutorName: tutors.find((t) => t.id === selectedTutorId)?.name || '',
-        tutorPhone: tutors.find((t) => t.id === selectedTutorId)?.phone || '',
-        petId: selectedPetId,
-        petName: pets.find((p) => p.id === selectedPetId)?.name || '',
-        service: selectedService,
-        serviceLabel: svcDef?.label || selectedService,
-        staffId: selectedStaffId,
-        staffName: demoProfiles.find((p) => p.id === selectedStaffId)?.name || '',
+        companyId: svc.companyId,
+        unitId: svc.unitId,
+        tutorId: tutor.id,
+        tutorName: tutor.name,
+        tutorPhone: tutor.phone,
+        petId: pet.id,
+        petName: pet.name,
+        service: svc.serviceType,
+        serviceLabel: svc.label,
+        staffId: staff.id,
+        staffName: staff.name,
         date: modalDate,
         timeSlot: modalTimeSlot,
         durationMinutes,
         notes,
-        price: svcDef?.price ?? 0,
+        price: svc.price,
       })
       const res = await buildAdapter().createAgendamento(payload)
       if (!res.success) {
+        // 409, 401, 400, rede… SEMPRE erro real, sem trocar de modo.
         setModalError(res.message)
         toast({
           title:
@@ -264,18 +361,16 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
   const createDemo = (): boolean => {
     // Concorrência local (DEMO): bloqueia sobreposição com mensagem canônica.
-    const janela = {
-      inicioMin: slotToMinutes(modalTimeSlot),
-      fimMin: slotToMinutes(modalTimeSlot) + durationMinutes,
+    const candidate = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
+      staffId: selectedStaffId,
+      date: modalDate,
+      timeSlot: modalTimeSlot,
+      durationMinutes,
     }
     const sameDay = appointments.filter((a) => a.date === modalDate && a.unitId === currentUnit.id)
-    const conflicts = findAgendaConflicts(
-      { ...janela },
-      sameDay.map((a) => ({
-        ...a,
-        status: a.status,
-      })),
-    )
+    const conflicts = findAgendaConflicts(sameDay, candidate)
     if (conflicts.length > 0) {
       setModalError(AGENDA_CONFLICT_MESSAGE)
       return false
@@ -348,6 +443,10 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
       })
     }
   }
+
+  // Rótulo do pet no select (raça só quando existe — pets reais não têm raça)
+  const petOptionLabel = (p: { name: string; species: string; breed: string }) =>
+    p.breed ? `${p.name} (${p.species} • ${p.breed})` : `${p.name} (${p.species})`
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -434,7 +533,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos os Profissionais</SelectItem>
-                {demoProfiles.map((p) => (
+                {filterStaffOptions.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
                   </SelectItem>
@@ -480,6 +579,24 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
           >
             <span className="font-semibold">Erro da API de homologação:</span>
             <span>{homologError}</span>
+          </div>
+        )}
+        {/* Erro REAL do carregamento dos cadastros (RLS/rede) — sem fallback demo */}
+        {isHomolog && homologCatalog.error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            <span className="font-semibold">Erro ao carregar cadastros reais:</span>
+            <span>{homologCatalog.error}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto h-6 text-[11px]"
+              onClick={homologCatalog.reload}
+            >
+              Tentar novamente
+            </Button>
           </div>
         )}
 
@@ -584,7 +701,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
             <DialogDescription>
               Unidade {currentUnit.name} •{' '}
               {isHomolog
-                ? 'HOMOLOGAÇÃO: criação real na base do backend.'
+                ? 'HOMOLOGAÇÃO: criação real na base do backend, com cadastros reais.'
                 : 'DEMO: encaixe no horário livre da grade.'}
             </DialogDescription>
           </DialogHeader>
@@ -599,6 +716,12 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                 {modalError}
               </div>
             )}
+            {isHomolog && homologCatalog.loading && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                Carregando tutores, pets, equipe e serviços reais do Supabase…
+              </div>
+            )}
 
             {/* 1. Tutor */}
             <div className="space-y-1.5">
@@ -610,7 +733,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                   <SelectValue placeholder="Selecione o tutor" />
                 </SelectTrigger>
                 <SelectContent>
-                  {tutors.map((t) => (
+                  {formTutors.map((t) => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.name} ({t.phone})
                     </SelectItem>
@@ -632,7 +755,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                   {tutorPets.length > 0 ? (
                     tutorPets.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        {p.name} ({p.species} • {p.breed})
+                        {petOptionLabel(p)}
                       </SelectItem>
                     ))
                   ) : (
@@ -650,21 +773,42 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                 <Label htmlFor="booking-service" className="text-xs">
                   Serviço <span className="text-destructive">*</span>
                 </Label>
-                <Select
-                  value={selectedService}
-                  onValueChange={(val) => handleServiceChange(val as ServiceType)}
-                >
-                  <SelectTrigger id="booking-service" className="text-xs">
-                    <SelectValue placeholder="Serviço" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DEMO_SERVICES.filter((s) => allowedServices.includes(s.id)).map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {s.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {isHomolog ? (
+                  <Select
+                    value={selectedServiceId}
+                    onValueChange={(id) => {
+                      const svc = homologCatalog.services.find((s) => s.id === id)
+                      if (svc) handleServiceChange(svc.id, svc.serviceType)
+                    }}
+                  >
+                    <SelectTrigger id="booking-service" className="text-xs">
+                      <SelectValue placeholder="Serviço" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {homologCatalog.services.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Select
+                    value={selectedServiceId || selectedService}
+                    onValueChange={(id) => handleServiceChange(id, id as ServiceType)}
+                  >
+                    <SelectTrigger id="booking-service" className="text-xs">
+                      <SelectValue placeholder="Serviço" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DEMO_SERVICES.filter((s) => allowedServices.includes(s.id)).map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -676,7 +820,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                     <SelectValue placeholder="Profissional" />
                   </SelectTrigger>
                   <SelectContent>
-                    {demoProfiles.map((p) => (
+                    {formStaff.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.name} ({p.roleLabel})
                       </SelectItem>
@@ -730,7 +874,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
               <Button
                 type="submit"
                 className="text-xs bg-primary hover:bg-primary/90"
-                disabled={creatingRemote}
+                disabled={creatingRemote || (isHomolog && homologCatalog.loading)}
               >
                 {creatingRemote && (
                   <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" aria-hidden="true" />
