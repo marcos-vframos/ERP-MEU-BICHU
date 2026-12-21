@@ -1,15 +1,15 @@
 import { AGENDA_CONFLICT_MESSAGE } from './agendaApi'
 import {
   AGENDA_API_CONTENT_MESSAGE,
+  isValidIdempotencyKeyShape,
   validateContentForMethod,
-  type SolicitacaoDisponibilidade,
 } from './validators'
 import type {
-  AgendamentoV1,
+  AgendaApiMethodV1,
   AgendaApiV1,
+  AgendaRequestOptionsV1,
   ApiResultV1,
-  ConflitoV1,
-  DisponibilidadeV1,
+  ConsultarDisponibilidadePayloadV1,
 } from './types'
 
 /**
@@ -26,9 +26,9 @@ import type {
  *    trim() não vazio, até 200 caracteres) ANTES de qualquer requisição —
  *    nem token é lido, nem fetch disparado. O contrato `AGENDA_BACKEND_V1`
  *    exige chave sempre.
- * 4. `request` está ENCAPSULADA (CICLO 011): não existe na superfície pública
- *    do adapter — nenhum caminho de código faz fetch da agenda por fora da
- *    validação de idempotência e da whitelist de rotas.
+ * 4. `request` está ENCAPSULADA (CICLO 011): agora EXPOSTA no contrato
+ *    `AgendaApiV1` — é o único caminho de fetch, e TODO chamador (inclusive
+ *    direto) passa pela validação de idempotência e pela whitelist de rotas.
  * 5. O método lógico da API (validação de conteúdo por método) é DEDUZIDO
  *    exclusivamente da whitelist método+rota — não é mais parâmetro opcional
  *    do chamador.
@@ -73,11 +73,8 @@ export const AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE =
 // Tipos internos
 // ---------------------------------------------------------------------------
 
-/** Métodos da API que exigem validação de conteúdo (union de validators.ts). */
-type AgendaApiMethod = Parameters<typeof validateContentForMethod>[0]
-
-/** Opções internas do request: apenas o corpo (o método lógico vem da rota). */
-type RequestOptions = { body?: unknown }
+/** Opções do request: apenas o corpo (o método lógico vem da rota). */
+type RequestOptions = AgendaRequestOptionsV1
 
 /**
  * Rotas oficiais da API v1 da agenda: whitelist fixa método + caminho + método
@@ -87,7 +84,7 @@ type RequestOptions = { body?: unknown }
  */
 type OfficialRoute = { method: 'GET' | 'POST'; path: string; apiMethod: AgendaApiMethod }
 
-const OFFICIAL_ROUTES: readonly OfficialRoute[] = [
+export const OFFICIAL_ROUTES: readonly OfficialRoute[] = [
   { method: 'GET', path: '/v1/agenda/appointments', apiMethod: 'listAgendamentos' },
   { method: 'POST', path: '/v1/agenda/appointments', apiMethod: 'createAgendamento' },
   { method: 'POST', path: '/v1/agenda/appointments/status', apiMethod: 'updateStatus' },
@@ -105,9 +102,9 @@ export type HttpAgendaApiDeps = {
 }
 
 /**
- * Contrato público do adapter HTTP: exatamente os CINCO métodos oficiais da
- * `AgendaApiV1`. `request` NÃO é exposta (CICLO 011) — não há caminho de fetch
- * por fora da validação de idempotência e da whitelist de rotas.
+ * Contrato público do adapter HTTP: exatamente a `AgendaApiV1` (os CINCO
+ * métodos oficiais + a `request` encapsulada, CICLO 011). Não há caminho de
+ * fetch por fora da validação de idempotência e da whitelist de rotas.
  */
 export type HttpAgendaApiV1 = AgendaApiV1
 
@@ -143,9 +140,7 @@ export function withIdempotencyKey<T extends object>(payload: T): T & { idempote
  * enviada EXATA (sem trim), apenas validada pelo valor aparado.
  */
 export function isValidIdempotencyKey(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  const trimmed = value.trim()
-  return trimmed.length > 0 && value.length <= 200
+  return isValidIdempotencyKeyShape(value)
 }
 
 /**
@@ -218,7 +213,7 @@ function safeParse(raw: string): unknown {
   }
 }
 
-function isRecordBody(body: unknown): body is SolicitacaoDisponibilidade {
+function isRecordBody(body: unknown): body is ConsultarDisponibilidadePayloadV1 {
   return (
     typeof body === 'object' &&
     body !== null &&
@@ -247,10 +242,12 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
   const { baseUrl, getSessionToken, fetchImpl = fetch } = deps
 
   /**
-   * Requisição PRIVATA (encapsulada): só é alcançável pelos cinco métodos
-   * oficiais abaixo. Valida, nesta ordem, ANTES de qualquer efeito:
-   * baseUrl → origem → rota oficial → (criação) chave de idempotência.
-   * O token só é obtido DEPOIS dessas validações.
+   * Requisição ENCAPSULADA (CICLO 011 — exposta no contrato `AgendaApiV1`):
+   * o único caminho de fetch da agenda, alcançável também diretamente — mas
+   * SEM contorno das garantias. Valida, nesta ordem, ANTES de qualquer efeito:
+   * baseUrl → origem → rota oficial (whitelist método+caminho, método lógico
+   * derivado dela) → (criação) chave de idempotência. O token só é obtido
+   * DEPOIS dessas validações.
    */
   const request = async <T>(
     method: 'GET' | 'POST',
@@ -397,6 +394,11 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
   }
 
   const api: HttpAgendaApiV1 = {
+    // CICLO 011: a request ENCAPSULADA fica na superfície do contrato — os
+    // cinco métodos oficiais a usam internamente e TODAS as garantias
+    // (whitelist, método derivado, idempotência antes de token/fetch) valem
+    // para qualquer chamador, inclusive direto.
+    request,
     listAgendamentos: (filters) =>
       request<AgendamentoV1[]>('GET', `/v1/agenda/appointments${buildQuery(filters)}`),
     createAgendamento: (payload) => {

@@ -1,5 +1,5 @@
 /**
- * Validadores de conteúdo do adapter HTTP da agenda (CICLOS 009 e 010).
+ * Validadores de conteúdo do adapter HTTP da agenda (CICLOS 009, 010 e 011).
  *
  * Cada método do `AgendaApiV1` valida que o payload retornado corresponde ao
  * esperado para ele — além do envelope `ApiResultV1` genérico. Defeito 6 da
@@ -19,7 +19,14 @@
  */
 
 import type { AppointmentStatus, ServiceType } from '@/types/petErp'
-import type { AgendamentoV1, ApiResultV1, ConflitoV1, DisponibilidadeV1, SlotV1 } from './types'
+import type {
+  AgendamentoV1,
+  AgendaApiMethodV1,
+  ApiResultV1,
+  ConflitoV1,
+  DisponibilidadeV1,
+  SlotV1,
+} from './types'
 
 /** Falha fechada quando o conteúdo diverge do esperado para o método. */
 export const AGENDA_API_CONTENT_MESSAGE =
@@ -59,12 +66,38 @@ export function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
-/** UUID v3/v4/v5 (o domínio da API v1 usa UUID em todas as entidades). */
+/** UUID v7 (o backend da agenda v1 gera UUIDs versão 7). */
+export function isUuidV7(value: unknown): value is string {
+  return (
+    isString(value) &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  )
+}
+
+/** UUID v3/v4/v5/v7 (o domínio da API v1 usa UUID em todas as entidades). */
 export function isUuid(value: unknown): value is string {
   return (
     isString(value) &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-7][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
   )
+}
+
+/**
+ * Compara dois UUIDs sem distinção de maiúsculas/minúsculas (o domínio pode
+ * trazer caixa diferente entre solicitação e resposta).
+ */
+export function sameUuid(a: unknown, b: unknown): boolean {
+  return isUuid(a) && isUuid(b) && a.toLowerCase() === b.toLowerCase()
+}
+
+/**
+ * Chave de idempotência válida: string NÃO vazia depois de trim (rejeita
+ * string só de espaços), até 200 caracteres.
+ */
+export function isValidIdempotencyKeyShape(value: unknown): value is string {
+  if (!isString(value)) return false
+  const trimmed = value.trim()
+  return trimmed.length > 0 && trimmed.length <= 200
 }
 
 /** HH:mm com HORA e MINUTO REAIS (00–23 / 00–59) — não só o formato. */
@@ -156,9 +189,10 @@ export function timeToMinutes(time: string): number {
 
 /**
  * Coerência da resposta de disponibilidade com o payload solicitado:
- * staffId/unitId/date iguais aos pedidos; cada slot no MESMO staff/unit/date;
- * slots dentro da janela opensAt–closesAt; intervalos não sobrepostos; e
- * duração de slot coerente com a duração pedida (<= duração pretendida).
+ * staffId/unitId/date iguais aos pedidos (comparação de UUID sem distinção de
+ * caixa); cada slot no MESMO staff/unit/date; slots dentro da janela
+ * opensAt–closesAt; intervalos não sobrepostos, em sequência crescente; e cada
+ * slot com EXATAMENTE a duração solicitada (divergência rejeitada).
  */
 export function isCoerenteComSolicitacao(
   disponibilidade: DisponibilidadeV1,
@@ -172,8 +206,8 @@ export function isCoerenteComSolicitacao(
   },
 ): boolean {
   if (
-    disponibilidade.staffId !== solicitacao.staffId ||
-    disponibilidade.unitId !== solicitacao.unitId ||
+    !sameUuid(disponibilidade.staffId, solicitacao.staffId) ||
+    !sameUuid(disponibilidade.unitId, solicitacao.unitId) ||
     disponibilidade.date !== solicitacao.date
   ) {
     return false
@@ -185,17 +219,20 @@ export function isCoerenteComSolicitacao(
   const ordered = [...disponibilidade.slots].sort(
     (a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime),
   )
-  let previousEnd = openMin
+  let previousStart = -1
   for (const slot of ordered) {
     const startMin = timeToMinutes(slot.startTime)
     const endMin = startMin + slot.durationMinutes
-    if (slot.staffId !== solicitacao.staffId) return false
-    if (slot.unitId !== solicitacao.unitId) return false
+    if (!sameUuid(slot.staffId, solicitacao.staffId)) return false
+    if (!sameUuid(slot.unitId, solicitacao.unitId)) return false
     if (slot.date !== solicitacao.date) return false
+    // Duração: cada slot tem EXATAMENTE a duração solicitada (divergente →
+    // falha de conteúdo).
+    if (slot.durationMinutes !== solicitacao.durationMinutes) return false
     if (startMin < openMin || endMin > closeMin) return false
-    // Sobreposição com o slot anterior (a mesma janela repetida é incoerente).
-    if (startMin < previousEnd) return false
-    previousEnd = endMin
+    // Sequência: slots em ordem crescente, sem repetição nem sobreposição.
+    if (startMin <= previousStart) return false
+    previousStart = startMin
   }
   return true
 }
@@ -246,12 +283,7 @@ export function isConflitoList(value: unknown): value is ConflitoV1[] {
  * COERÊNCIA da resposta com os parâmetros solicitados (item 5 da reauditoria).
  */
 export function validateContentForMethod<T>(
-  method:
-    | 'listAgendamentos'
-    | 'createAgendamento'
-    | 'updateStatus'
-    | 'getDisponibilidade'
-    | 'checkConflito',
+  method: AgendaApiMethodV1,
   result: ApiResultV1<unknown>,
   solicitacao?: {
     staffId: string
