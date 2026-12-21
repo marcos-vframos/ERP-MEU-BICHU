@@ -29,6 +29,7 @@ import {
 import type {
   AgendamentoV1,
   AgendaApiV1,
+  ApiResultV1,
   AtualizarStatusPayloadV1,
   ConflitoV1,
   ConsultarDisponibilidadePayloadV1,

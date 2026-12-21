@@ -4,6 +4,52 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 011 — Fechamento das correções da reauditoria (PR #5, comentário 7918885549)
+
+Fechamento do CICLO 011 sobre o adapter HTTP da agenda v1 (base v0.0.74, commit 5617fb0).
+Escopo: apenas frontend/serviços — nada de `supabase/`, migrações, backend nem dos
+documentos conflitantes do ChatGPT (`dev/chatgpt`). Os cinco métodos oficiais da agenda,
+o modo demonstração (`buildLocalAgendaAdapter`) e todas as funcionalidades existentes
+foram preservados.
+
+- **Correções deste ciclo**:
+  - `src/services/agenda/__tests__/httpAgendaApi.harness.ts` — linha 425 (erro de
+    TypeScript): o harness passava `apiMethod` num objeto literal que não declara a
+    propriedade (`AgendaRequestOptionsV1` só aceita `body` — o método lógico é derivado
+    da rota, nunca informado pelo chamador); corrigido REMOVENDO o campo das chamadas de
+    teste (não redeclarado no tipo, o que reintroduziria a divergência auditada).
+    Linha 650: expectativa da contagem de fetch corrigida para os TRÊS fetches válidos
+    (só as URLs de loopback aceitas disparam requisição). Casos das SEIS divergências
+    presentes e coerentes com a correção 4 (grade completa da disponibilidade):
+    (a) `request` encapsulada sem contorno da idempotência — POST direto sem chave falha
+    antes de token/fetch; (b) método lógico deduzido da rota oficial (cada rota validada
+    pelo seu método, conteúdo errado rejeitado); (c) chave exigida em toda criação antes
+    de token ou fetch; (d) chave só de espaços (inclusive tab/newline) rejeitada antes de
+    token/fetch; (e) UUID v7 aceito e comparação case-insensitive (solicitação uppercase
+    × resposta lowercase); (f) slots com duração exata + QUANTIDADE esperada
+    (`floor((closesAt−opensAt)/duração)`), ALINHAMENTO a `opensAt` e SEQUÊNCIA sem
+    lacunas/sobreposições — grade completa é a exigência da correção 4.
+  - `src/services/agenda/validators.ts` — `isCoerenteComSolicitacao` elevada à regra da
+    GRADE COMPLETA: quantidade exata esperada, cada slot `i` começando exatamente em
+    `opensAt + i·duração` (alinha, sem lacuna, sem repetição, sem sobreposição, dentro
+    da janela) e duração exata por slot. Casos de testes antigos com grades parciais
+    foram ajustados para janelas cuja resposta é a grade completa esperada.
+- **Testes do harness**: 26 casos (7 base do CICLO 007 + 8 do CICLO 009 + 6 do CICLO 010
+  - 5 do CICLO 011). Comando (a partir da raiz do projeto):
+
+  ```
+  npx tsx src/services/agenda/__tests__/run-agenda-tests.ts
+  ```
+
+- **O que foi executado neste ciclo (resultados REAIS deste ambiente)**: pipeline de QA
+  do painel — lint (oxlint) 0 erros / 0 avisos, typecheck (`tsc`) limpo e build de
+  produção (`vite build`) limpo. Os 26 casos do harness estão ESCRITOS E COMPILANDO,
+  NÃO EXECUTADOS NESTE AMBIENTE (painel sem shell/`tsx`) — executar com o comando
+  acima na máquina do Marcos ou em CI antes de declarar qualquer "N/N aprovados".
+- **Pendências deste ciclo**: executar o harness no ambiente do Marcos/CI e registrar o
+  resultado real dos 26 casos; conectar as telas ao adapter real somente após
+  homologação autorizada por Marcos, com `VITE_AGENDA_API_BASE_URL` definida.
+
 ## CICLO 010 — Reauditoria do ChatGPT sobre o adapter HTTP da agenda (PR #5, comentário 7916232247)
 
 Reauditoria com 13 pontos do ChatGPT sobre o adapter HTTP da agenda v1 (base v0.0.71).

@@ -9,7 +9,10 @@ import type {
   AgendaApiV1,
   AgendaRequestOptionsV1,
   ApiResultV1,
+  AgendamentoV1,
+  ConflitoV1,
   ConsultarDisponibilidadePayloadV1,
+  DisponibilidadeV1,
 } from './types'
 
 /**
@@ -82,7 +85,7 @@ type RequestOptions = AgendaRequestOptionsV1
  * bloqueado, e o método lógico NUNCA é informado pelo chamador (CICLO 011:
  * derivado exclusivamente daqui).
  */
-type OfficialRoute = { method: 'GET' | 'POST'; path: string; apiMethod: AgendaApiMethod }
+type OfficialRoute = { method: 'GET' | 'POST'; path: string; apiMethod: AgendaApiMethodV1 }
 
 export const OFFICIAL_ROUTES: readonly OfficialRoute[] = [
   { method: 'GET', path: '/v1/agenda/appointments', apiMethod: 'listAgendamentos' },

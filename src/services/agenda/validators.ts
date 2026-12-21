@@ -188,11 +188,17 @@ export function timeToMinutes(time: string): number {
 }
 
 /**
- * Coerência da resposta de disponibilidade com o payload solicitado:
+ * Coerência da resposta de disponibilidade com o payload solicitado
+ * (CICLO 011 — correção 4 da reauditoria, comentário 7918885549):
  * staffId/unitId/date iguais aos pedidos (comparação de UUID sem distinção de
- * caixa); cada slot no MESMO staff/unit/date; slots dentro da janela
- * opensAt–closesAt; intervalos não sobrepostos, em sequência crescente; e cada
- * slot com EXATAMENTE a duração solicitada (divergência rejeitada).
+ * caixa) e a GRADE COMPLETA esperada —
+ * - QUANTIDADE: exatamente floor((closesAt−opensAt)/duração) slots (a resposta
+ *   traz livres E ocupados — o `status` do SlotV1 distingue — então faltar
+ *   slot é divergência, não agenda cheia);
+ * - ALINHAMENTO: cada slot i começa EXATAMENTE em opensAt + i·duração
+ *   (elimina de uma vez slots desalinhados, fora da janela, lacunas na
+ *   sequência, repetições e sobreposições);
+ * - DURAÇÃO: cada slot com EXATAMENTE a duração solicitada.
  */
 export function isCoerenteComSolicitacao(
   disponibilidade: DisponibilidadeV1,
@@ -215,24 +221,27 @@ export function isCoerenteComSolicitacao(
   const openMin = timeToMinutes(solicitacao.opensAt)
   const closeMin = timeToMinutes(solicitacao.closesAt)
   if (closeMin <= openMin) return false
+  const duration = solicitacao.durationMinutes
+  if (!Number.isInteger(duration) || duration <= 0) return false
+
+  // QUANTIDADE: a grade esperada para a janela solicitada.
+  const expectedCount = Math.floor((closeMin - openMin) / duration)
+  if (disponibilidade.slots.length !== expectedCount) return false
 
   const ordered = [...disponibilidade.slots].sort(
     (a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime),
   )
-  let previousStart = -1
-  for (const slot of ordered) {
-    const startMin = timeToMinutes(slot.startTime)
-    const endMin = startMin + slot.durationMinutes
+  for (let i = 0; i < ordered.length; i++) {
+    const slot = ordered[i]
     if (!sameUuid(slot.staffId, solicitacao.staffId)) return false
     if (!sameUuid(slot.unitId, solicitacao.unitId)) return false
     if (slot.date !== solicitacao.date) return false
     // Duração: cada slot tem EXATAMENTE a duração solicitada (divergente →
     // falha de conteúdo).
-    if (slot.durationMinutes !== solicitacao.durationMinutes) return false
-    if (startMin < openMin || endMin > closeMin) return false
-    // Sequência: slots em ordem crescente, sem repetição nem sobreposição.
-    if (startMin <= previousStart) return false
-    previousStart = startMin
+    if (slot.durationMinutes !== duration) return false
+    // ALINHAMENTO + SEQUÊNCIA: o slot i começa em opensAt + i·duração —
+    // desalinhado, fora da janela, lacuna, repetição ou sobreposição falham.
+    if (timeToMinutes(slot.startTime) !== openMin + i * duration) return false
   }
   return true
 }

@@ -1,11 +1,19 @@
 /**
- * Harness de testes do adapter HTTP da agenda (CICLO 010 — reauditoria do
- * PR #5, comentário 7916232247).
+ * Harness de testes do adapter HTTP da agenda (CICLO 011 — reauditoria do
+ * PR #5, comentário 7918885549).
  *
  * ⚠️ ESTE ARQUIVO NÃO FAZ INTEGRAÇÃO REAL. Valida o comportamento do
  * `HttpAgendaApiV1` com RESPOSTAS CONTROLADAS (fetch simulado), cobrindo os
- * casos base do CICLO 007, os oito defeitos do CICLO 009 e as cinco
- * divergências reproduzidas pela reauditoria do CICLO 010.
+ * casos base do CICLO 007, os oito defeitos do CICLO 009, as cinco
+ * divergências da reauditoria do CICLO 010 e as SEIS divergências do
+ * CICLO 011 (agrupadas em 4 correções pela reauditoria):
+ * 1. `request` encapsulada no contrato — sem contorno da idempotência;
+ * 2. método lógico derivado EXCLUSIVAMENTE da rota oficial (nunca parâmetro);
+ * 3. chave de idempotência validada em toda criação antes de token/fetch;
+ * 4. chave composta só por espaços rejeitada;
+ * 5. UUID alinhado ao backend (incluindo UUID v7), comparação case-insensitive;
+ * 6. disponibilidade com duração EXATA dos slots + quantidade, sequência e
+ *    alinhamento a partir de opensAt.
  *
  * ▶ COMO EXECUTAR (comando exato, a partir da raiz do projeto):
  *
@@ -422,7 +430,6 @@ async function testJwtNuncaAOrigemExterna(): Promise<void> {
   const api = buildHttpAgendaApi(deps)
   const res = await api.request('POST', 'https://externo.evil.invalid/v1/agenda/conflicts', {
     body: { companyId: UUID.company },
-    apiMethod: 'checkConflito',
   })
   assertEqual(res.success, false, 'jwt-origem-externa: success=false')
   assertEqual(fetchCalls, 0, 'jwt-origem-externa: nenhuma requisição disparada')
@@ -641,13 +648,13 @@ async function testHttpsObrigatorioLoopback(): Promise<void> {
       `https-obrigatorio (${label}): mensagem`,
     )
   }
-  // HTTP SÓ em loopback: localhost e 127.x são aceitos (laboratório).
-  for (const okUrl of ['http://localhost:3000', 'http://127.0.0.1:8080', 'http://127.9.9.9']) {
+  // HTTP SÓ em loopback: localhost, 127.0.0.1 e ::1 são aceitos (laboratório).
+  for (const okUrl of ['http://localhost:3000', 'http://127.0.0.1:8080', 'http://[::1]:3000']) {
     const api = buildHttpAgendaApi({ ...base, baseUrl: okUrl })
     const res = await api.listAgendamentos()
     assertEqual(res.success, true, `https-obrigatorio (loopback aceito ${okUrl}): success=true`)
   }
-  assertEqual(fetchCalls, 6, 'https-obrigatorio: fetch só nas 3 urls de loopback aceitas')
+  assertEqual(fetchCalls, 3, 'https-obrigatorio: fetch só nas 3 urls de loopback aceitas')
 }
 
 /**
@@ -680,7 +687,7 @@ async function testRotasOficiaisEredirect(): Promise<void> {
     ['POST', '/v1/other/endpoint'],
   ]
   for (const [method, path] of rotasBloqueadas) {
-    const res = await api.request(method, path, { body: { x: 1 }, apiMethod: 'checkConflito' })
+    const res = await api.request(method, path, { body: { x: 1 } })
     assertEqual(res.success, false, `rotas-oficiais (${method} ${path}): success=false`)
   }
   // GET na rota status (método errado para o caminho) também é bloqueado.
@@ -789,17 +796,382 @@ async function testCoerenciaDisponibilidade(): Promise<void> {
     const res = await api.getDisponibilidade(AVAILABILITY_PAYLOAD)
     assertEqual(res.success, false, `coerencia-disponibilidade (${label}): falha fechada`)
   }
-  // Casos VÁLIDOS passam.
+  // Casos VÁLIDOS passam: grade COMPLETA da janela 09:00–10:00 — 2 slots de
+  // 30 min (CICLO 011: quantidade/sequência/alinhamento valem também aqui).
+  const payloadCurto = { ...AVAILABILITY_PAYLOAD, opensAt: '09:00', closesAt: '10:00' }
   const depsOk = makeDeps(() =>
     jsonResponse(200, {
       success: true,
       message: 'ok',
-      data: disponivel([slotLivre('09:00'), slotLivre('10:00')]),
+      data: disponivel([slotLivre('09:00'), slotLivre('09:30')]),
     }),
   )
   const apiOk = buildHttpAgendaApi(depsOk)
-  const resOk = await apiOk.getDisponibilidade(AVAILABILITY_PAYLOAD)
+  const resOk = await apiOk.getDisponibilidade(payloadCurto)
   assertEqual(resOk.success, true, 'coerencia-disponibilidade (slots válidos): success=true')
+}
+
+// ---------------------------------------------------------------------------
+// Casos NOVOS — CICLO 011 (reauditoria, comentário 7918885549)
+// ---------------------------------------------------------------------------
+
+/**
+ * Divergência 1 (correção 1): `request` SÓ existe ENCAPSULADA no contrato — o
+ * chamador nunca informa o método lógico (ele é derivado da rota oficial) e a
+ * criação via `request()` direto NÃO contorna a exigência de idempotência.
+ */
+async function testRequestEncapsuladaSemContorno(): Promise<void> {
+  let fetchCalls = 0
+  let tokenReads = 0
+  const deps = makeDeps(() => {
+    fetchCalls += 1
+    return jsonResponse(200, { success: true, message: 'ok', data: FAKE_APPOINTMENT })
+  })
+  const api = buildHttpAgendaApi({
+    ...deps,
+    getSessionToken: async () => {
+      tokenReads += 1
+      return 'fake-jwt-token'
+    },
+  })
+  // (a) POST de criação por request() direto, SEM chave → falha ANTES de
+  // token/fetch (o contorno pela request() não existe mais).
+  const { idempotencyKey: _omitted, ...semChave } = CREATE_PAYLOAD
+  const resSemChave = await api.request('POST', '/v1/agenda/appointments', {
+    body: semChave,
+  })
+  assertEqual(resSemChave.success, false, 'request-encapsulada (POST sem chave): success=false')
+  assertEqual(
+    resSemChave.message,
+    AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE,
+    'request-encapsulada (POST sem chave): mensagem específica',
+  )
+  // (b) a MESMA via COM chave válida passa (a request interna continua servindo
+  // os cinco métodos oficiais).
+  const resComChave = await api.request('POST', '/v1/agenda/appointments', {
+    body: withIdempotencyKey(CREATE_PAYLOAD),
+  })
+  assertEqual(resComChave.success, true, 'request-encapsulada (POST com chave): success=true')
+  // (c) nenhum contorno: o POST sem chave NÃO leu token NEM chamou fetch.
+  assertEqual(fetchCalls, 1, 'request-encapsulada: apenas o POST com chave chamou fetch')
+  assertEqual(tokenReads, 1, 'request-encapsulada: token lido apenas no POST com chave')
+}
+
+/**
+ * Divergência 2 (correção 1): método lógico DEDUZIDO da rota oficial — o
+ * conteúdo de cada rota é validado pelo método correspondente (antes, todas as
+ * rotas recebiam data:[] e validavam contra o validador errado).
+ */
+async function testMetodoDerivadoDaRota(): Promise<void> {
+  const deps = makeDeps((url) => {
+    // Cada rota recebe a resposta CORRETA do seu método lógico.
+    if (url.endsWith('/v1/agenda/appointments')) {
+      return jsonResponse(200, { success: true, message: 'ok', data: FAKE_APPOINTMENT })
+    }
+    if (url.endsWith('/v1/agenda/appointments/status')) {
+      return jsonResponse(200, { success: true, message: 'ok' })
+    }
+    if (url.endsWith('/v1/agenda/availability')) {
+      return jsonResponse(200, {
+        success: true,
+        message: 'ok',
+        data: {
+          staffId: UUID.staff,
+          unitId: UUID.unit,
+          date: '2026-12-21',
+          slots: [
+            {
+              date: '2026-12-21',
+              startTime: '09:00',
+              durationMinutes: 30,
+              staffId: UUID.staff,
+              unitId: UUID.unit,
+              status: 'livre',
+            },
+          ],
+        },
+      })
+    }
+    return jsonResponse(200, { success: true, message: 'ok', data: [FAKE_CONFLICT] })
+  })
+  const api = buildHttpAgendaApi(deps)
+  const resCreate = await api.request('POST', '/v1/agenda/appointments', {
+    body: withIdempotencyKey(CREATE_PAYLOAD),
+  })
+  assertEqual(resCreate.success, true, 'metodo-derivado (createAgendamento): AgendamentoV1 aceito')
+  const resStatus = await api.request('POST', '/v1/agenda/appointments/status', {
+    body: { appointmentId: UUID.appt, action: 'complete' },
+  })
+  assertEqual(resStatus.success, true, 'metodo-derivado (updateStatus): data ausente aceito')
+  const resAvail = await api.request('POST', '/v1/agenda/availability', {
+    // Janela curta: 09:00–09:30 com duração 30 → exatamente 1 slot esperado.
+    body: { ...AVAILABILITY_PAYLOAD, opensAt: '09:00', closesAt: '09:30' },
+  })
+  assertEqual(resAvail.success, true, 'metodo-derivado (getDisponibilidade): DisponibilidadeV1')
+  const resConf = await api.request('POST', '/v1/agenda/conflicts', { body: CONFLICT_PAYLOAD })
+  assertEqual(resConf.success, true, 'metodo-derivado (checkConflito): ConflitoV1[] aceito')
+  // E o conteúdo ERRADO para a rota é rejeitado (validação pelo método da
+  // rota, não pelo que o chamador pediu): create com data=[] → falha fechada.
+  const depsErrado = makeDeps(() => jsonResponse(200, { success: true, message: 'ok', data: [] }))
+  const apiErrado = buildHttpAgendaApi(depsErrado)
+  const resErrado = await apiErrado.request('POST', '/v1/agenda/appointments', {
+    body: withIdempotencyKey(CREATE_PAYLOAD),
+  })
+  assertEqual(resErrado.success, false, 'metodo-derivado (create com data=[]): falha fechada')
+}
+
+/**
+ * Divergência 3 (correção 2): UUID alinhado ao backend — UUID v7 VÁLIDO é
+ * aceito e a comparação de UUIDs é CASE-INSENSITIVE (solicitação uppercase
+ * com resposta lowercase — e vice-versa — não pode falhar no cliente).
+ */
+async function testUuidV7ECaseInsensitive(): Promise<void> {
+  const UUID_V7 = '0193d9f7-8c1a-7c2e-9b4d-3f2a1e0d9c8b'
+  const uuidV7Upper = UUID_V7.toUpperCase()
+  // Agendamento com IDs em UUID v7 passa na validação profunda.
+  const apptV7: AgendamentoV1 = {
+    ...FAKE_APPOINTMENT,
+    id: UUID_V7,
+    companyId: uuidV7Upper,
+    unitId: UUID_V7,
+    tutorId: UUID_V7,
+    petId: UUID_V7,
+    staffId: UUID_V7,
+  }
+  const deps = makeDeps(() => jsonResponse(200, { success: true, message: 'ok', data: apptV7 }))
+  const api = buildHttpAgendaApi(deps)
+  const res = await api.listAgendamentos()
+  assertEqual(res.success, true, 'uuid-v7: agendamento com UUID v7 aceito')
+  // Disponibilidade: solicitação com UUID v7 UPPERCASE, resposta lowercase —
+  // a coerência compara SEM distinção de caixa.
+  const payloadUpper = {
+    ...AVAILABILITY_PAYLOAD,
+    staffId: UUID_V7.toUpperCase(),
+    unitId: UUID_V7.toUpperCase(),
+    // Janela curta (09:00–09:30): a resposta de 1 slot é a grade COMPLETA.
+    opensAt: '09:00',
+    closesAt: '09:30',
+  }
+  const disponivel = {
+    staffId: UUID_V7.toLowerCase(),
+    unitId: UUID_V7.toLowerCase(),
+    date: '2026-12-21',
+    slots: [
+      {
+        date: '2026-12-21',
+        startTime: '09:00',
+        durationMinutes: 30,
+        staffId: UUID_V7.toLowerCase(),
+        unitId: UUID_V7.toLowerCase(),
+        status: 'livre' as const,
+      },
+    ],
+  }
+  const depsDisp = makeDeps(() =>
+    jsonResponse(200, { success: true, message: 'ok', data: disponivel }),
+  )
+  const apiDisp = buildHttpAgendaApi(depsDisp)
+  const resDisp = await apiDisp.getDisponibilidade(payloadUpper)
+  assertEqual(
+    resDisp.success,
+    true,
+    'uuid-v7: solicitação uppercase + resposta lowercase aceitas (case-insensitive)',
+  )
+  // E UUID de formato INVÁLIDO continua rejeitado.
+  const resInvalido = await buildHttpAgendaApi(
+    makeDeps(() =>
+      jsonResponse(200, {
+        success: true,
+        message: 'ok',
+        data: { ...disponivel, staffId: 'não-é-uuid' },
+      }),
+    ),
+  ).getDisponibilidade(payloadUpper)
+  assertEqual(resInvalido.success, false, 'uuid-v7: formato inválido continua rejeitado')
+}
+
+/**
+ * Divergência 4 (correção 3): chave de idempotência composta SOMENTE por
+ * espaços é rejeitada ANTES de token/fetch (o backend responde 400).
+ */
+async function testChaveSoEspacos(): Promise<void> {
+  let fetchCalls = 0
+  let tokenReads = 0
+  const deps = makeDeps(() => {
+    fetchCalls += 1
+    return jsonResponse(200, { success: true, message: 'ok', data: FAKE_APPOINTMENT })
+  })
+  const api = buildHttpAgendaApi({
+    ...deps,
+    getSessionToken: async () => {
+      tokenReads += 1
+      return 'fake-jwt-token'
+    },
+  })
+  // (a) createAgendamento com chave só de espaços → falha fechada.
+  const resSuperficie = await api.createAgendamento({
+    ...CREATE_PAYLOAD,
+    idempotencyKey: '   ',
+  })
+  assertEqual(resSuperficie.success, false, 'chave-so-espacos (createAgendamento): success=false')
+  assertEqual(
+    resSuperficie.message,
+    AGENDA_API_MISSING_IDEMPOTENCY_MESSAGE,
+    'chave-so-espacos (createAgendamento): mensagem específica',
+  )
+  // (b) e também via request() direto — sem contorno pela superfície.
+  const resDireto = await api.request('POST', '/v1/agenda/appointments', {
+    body: { ...CREATE_PAYLOAD, idempotencyKey: '   ' },
+  })
+  assertEqual(resDireto.success, false, 'chave-so-espacos (request direta): success=false')
+  // (c) tabs/newlines também são só espaços em branco.
+  const resTabs = await api.createAgendamento({
+    ...CREATE_PAYLOAD,
+    idempotencyKey: ' \t\n ',
+  })
+  assertEqual(resTabs.success, false, 'chave-so-espacos (tab/newline): success=false')
+  // Nenhuma requisição e nenhuma leitura de token em nenhum dos casos.
+  assertEqual(fetchCalls, 0, 'chave-so-espacos: fetch NUNCA chamado')
+  assertEqual(tokenReads, 0, 'chave-so-espacos: token NUNCA lido')
+}
+
+/**
+ * Divergência 5 (correção 4): a disponibilidade tem EXATAMENTE a duração
+ * solicitada por slot, com a QUANTIDADE esperada (floor((close-open)/duração)),
+ * ALINHADA a opensAt e em SEQUÊNCIA sem lacunas — slots faltantes, desalinhados
+ * ou com duração divergente são rejeitados.
+ */
+async function testSlotsQuantidadeSequenciaAlinhamento(): Promise<void> {
+  const slot = (start: string): Record<string, unknown> => ({
+    date: '2026-12-21',
+    startTime: start,
+    durationMinutes: 60,
+    staffId: UUID.staff,
+    unitId: UUID.unit,
+    status: 'livre',
+  })
+  const disponivel = (slots: unknown[]): Record<string, unknown> => ({
+    staffId: UUID.staff,
+    unitId: UUID.unit,
+    date: '2026-12-21',
+    slots,
+  })
+  // Pedido: 08:00–18:00 com duração 60 → 10 slots, começando em 08:00.
+  const payload60 = { ...AVAILABILITY_PAYLOAD, durationMinutes: 60 }
+  const casosInvalidos: [string, unknown][] = [
+    // Duração divergente da solicitada (30 perante pedido 60).
+    [
+      'duração divergente (30 perante pedido 60)',
+      disponivel([{ ...slot('08:00'), durationMinutes: 30 }]),
+    ],
+    // Slots FALTANTES: só 5 dos 10 esperados.
+    [
+      'quantidade menor (5 de 10)',
+      disponivel(['08:00', '09:00', '10:00', '11:00', '12:00'].map(slot)),
+    ],
+    // Slot DESALINHADO: começa às 08:30, não em opensAt + múltiplos de 60.
+    [
+      'desalinhado de opensAt (08:30)',
+      disponivel(
+        [
+          '08:30',
+          '09:30',
+          '10:30',
+          '11:30',
+          '12:30',
+          '13:30',
+          '14:30',
+          '15:30',
+          '16:30',
+          '17:30',
+        ].map(slot),
+      ),
+    ],
+    // LACUNA na sequência: pula um slot no meio.
+    [
+      'lacuna na sequência (pula 12:00)',
+      disponivel(
+        [
+          '08:00',
+          '09:00',
+          '10:00',
+          '11:00',
+          '13:00',
+          '14:00',
+          '15:00',
+          '16:00',
+          '17:00',
+          '18:00',
+        ].map(slot),
+      ),
+    ],
+    // SEQUÊNCIA com sobreposição (dois slots iniciando antes do fim do
+    // anterior, com duração menor que o passo).
+    [
+      'sobreposição na sequência',
+      disponivel([slot('08:00'), { ...slot('08:30'), durationMinutes: 60 }]),
+    ],
+    // Último slot passa do fechamento (18:00 + 60 > 18:00).
+    [
+      'slot além do fechamento',
+      disponivel(
+        [
+          '08:00',
+          '09:00',
+          '10:00',
+          '11:00',
+          '12:00',
+          '13:00',
+          '14:00',
+          '15:00',
+          '16:00',
+          '17:00',
+          '18:00',
+        ].map(slot),
+      ),
+    ],
+  ]
+  for (const [label, data] of casosInvalidos) {
+    const deps = makeDeps(() => jsonResponse(200, { success: true, message: 'ok', data }))
+    const api = buildHttpAgendaApi(deps)
+    const res = await api.getDisponibilidade(payload60)
+    assertEqual(res.success, false, `slots-exatos (${label}): falha fechada`)
+  }
+  // Casos VÁLIDOS:
+  const depsOk = makeDeps(() =>
+    jsonResponse(200, {
+      success: true,
+      message: 'ok',
+      data: disponivel(
+        [
+          '08:00',
+          '09:00',
+          '10:00',
+          '11:00',
+          '12:00',
+          '13:00',
+          '14:00',
+          '15:00',
+          '16:00',
+          '17:00',
+        ].map(slot),
+      ),
+    }),
+  )
+  const apiOk = buildHttpAgendaApi(depsOk)
+  const resOk = await apiOk.getDisponibilidade(payload60)
+  assertEqual(resOk.success, true, 'slots-exatos (10 slots alinhados): success=true')
+  // Zero slots: janela menor que a duração → quantidade esperada = 0 é válida.
+  const depsZero = makeDeps(() =>
+    jsonResponse(200, { success: true, message: 'ok', data: disponivel([]) }),
+  )
+  const apiZero = buildHttpAgendaApi(depsZero)
+  const resZero = await apiZero.getDisponibilidade({
+    ...payload60,
+    // Janela de 600 min é MENOR que a duração pedida (660) → 0 slots esperados.
+    durationMinutes: 660,
+  })
+  assertEqual(resZero.success, true, 'slots-exatos (zero slots, janela menor): success=true')
 }
 
 // ---------------------------------------------------------------------------
@@ -834,6 +1206,15 @@ async function main(): Promise<void> {
     ['cinco rotas oficiais + redirect error', testRotasOficiaisEredirect],
     ['validadores profundos (UUID, data, hora, enum, duração, preço)', testValidadoresProfundos],
     ['coerência da disponibilidade com os parâmetros solicitados', testCoerenciaDisponibilidade],
+    // CICLO 011 — um caso por divergência da reauditoria (comentário 7918885549):
+    ['request encapsulada sem contorno da idempotência', testRequestEncapsuladaSemContorno],
+    ['método lógico derivado da rota oficial', testMetodoDerivadoDaRota],
+    ['UUID v7 + comparação case-insensitive', testUuidV7ECaseInsensitive],
+    ['chave só de espaços rejeitada antes de token/fetch', testChaveSoEspacos],
+    [
+      'slots com duração exata + quantidade/sequência/alinhamento',
+      testSlotsQuantidadeSequenciaAlinhamento,
+    ],
   ]
   for (const [label, run] of cases) {
     try {
