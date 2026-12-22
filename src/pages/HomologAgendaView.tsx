@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
+import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
 import { QuickRegistration } from '@/components/agenda/QuickRegistration'
 import { GRID_START, GRID_END, slotToMinutes } from '@/components/agenda/agendaGridLayout'
 import { buildHomologAgendaApi } from '@/services/agenda/agendaMode'
@@ -231,6 +232,10 @@ export function HomologAgendaView() {
 function AuthorizedAgenda({ userId }: { userId: string }) {
   const [units, setUnits] = useState<HomologUnit[]>([])
   const [unitId, setUnitId] = useState('')
+  const [section, setSection] = useState<'agenda' | 'registry'>(() =>
+    new URLSearchParams(window.location.search).get('area') === 'cadastro' ? 'registry' : 'agenda',
+  )
+  const [registryBusy, setRegistryBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -265,6 +270,7 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
             id="homolog-unit"
             className={selectClass + ' max-w-md'}
             value={unitId}
+            disabled={registryBusy}
             onChange={(e) => setUnitId(e.target.value)}
           >
             <option value="" disabled>
@@ -279,7 +285,33 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
         </div>
       )}
       {unit ? (
-        <UnitAgenda key={userId + ':' + unit.id} unit={unit} userId={userId} />
+        <div className="space-y-5">
+          <nav aria-label="Áreas de homologação" className="flex gap-2">
+            <Button
+              variant={section === 'agenda' ? 'default' : 'secondary'}
+              disabled={registryBusy}
+              onClick={() => setSection('agenda')}
+            >
+              Agenda
+            </Button>
+            <Button
+              variant={section === 'registry' ? 'default' : 'secondary'}
+              disabled={registryBusy}
+              onClick={() => setSection('registry')}
+            >
+              Tutores e animais
+            </Button>
+          </nav>
+          {section === 'agenda' ? (
+            <UnitAgenda key={userId + ':' + unit.id} unit={unit} userId={userId} />
+          ) : (
+            <RegistryDirectory
+              key={userId + ':' + unit.id}
+              unit={unit}
+              onBusyChange={setRegistryBusy}
+            />
+          )}
+        </div>
       ) : !loading && !error ? (
         <p>Nenhuma unidade autorizada para esta conta.</p>
       ) : null}

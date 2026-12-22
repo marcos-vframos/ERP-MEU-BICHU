@@ -377,6 +377,7 @@ interface AppStateContextType {
 
   registerTutorAndPet: (data: {
     existingTutorId?: string
+    consentChecked?: boolean
     tutorName: string
     tutorPhone: string
     tutorEmail: string
@@ -1359,6 +1360,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Cadastro rápido 360° (Tutor + Pet)
   const registerTutorAndPet = (data: {
     existingTutorId?: string
+    consentChecked?: boolean
     tutorName: string
     tutorPhone: string
     tutorEmail: string
@@ -1383,6 +1385,49 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ? tutors.find((t) => t.id === data.existingTutorId)
       : undefined
     if (data.existingTutorId && !existingTutor) throw Error('Tutor não encontrado.')
+    const norm = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR')
+    const phone = (v: string) => {
+      const d = v.replace(/\D/g, '')
+      return d.startsWith('55') && [12, 13].includes(d.length) ? d.slice(2) : d
+    }
+    if (
+      !data.petName.trim() ||
+      !data.breed.trim() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data.birthDate) ||
+      data.birthDate > new Date().toISOString().slice(0, 10) ||
+      !Number.isFinite(data.weightKg) ||
+      data.weightKg <= 0 ||
+      !Number.isInteger(data.bcs) ||
+      data.bcs < 1 ||
+      data.bcs > 9
+    )
+      throw Error('Revise os dados do animal.')
+    if (
+      !existingTutor &&
+      (!data.tutorName.trim() ||
+        !/^[0-9+().\s-]+$/.test(data.tutorPhone) ||
+        phone(data.tutorPhone).length < 10 ||
+        phone(data.tutorPhone).length > 15)
+    )
+      throw Error('Informe nome e telefone válidos.')
+    if (
+      !existingTutor &&
+      tutors.some(
+        (t) => norm(t.name) === norm(data.tutorName) && phone(t.phone) === phone(data.tutorPhone),
+      )
+    )
+      throw Error('Tutor já cadastrado. Selecione o tutor existente.')
+    if (
+      existingTutor &&
+      pets.some(
+        (p) =>
+          p.tutorId === existingTutor.id &&
+          p.species === data.species &&
+          norm(p.name) === norm(data.petName),
+      )
+    )
+      throw Error('Animal já cadastrado para este tutor.')
+
     const newTutorId = existingTutor?.id ?? `tut_${crypto.randomUUID()}`
     const newPetId = `pet_${crypto.randomUUID()}`
 
@@ -1396,8 +1441,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Consentimento NASCE PENDENTE: nenhum aceite é concedido
       // automaticamente. O aceite explícito do tutor (checkbox com
       // finalidade/escopo) é registrado via grantConsent (LGPD).
-      consentGranted: false,
-      consentScopes: [],
+      consentGranted: data.consentChecked === true,
+      consentScopes: data.consentChecked
+        ? ['dados_cadastrais', 'atendimento', 'comunicacao_meu_bichu']
+        : [],
+      ...(data.consentChecked
+        ? { consentGrantedAt: new Date().toISOString(), consentOrigin: 'checkbox-cadastro-tutor' }
+        : {}),
       notes: 'Cadastro rápido realizado na recepção.',
     }
 

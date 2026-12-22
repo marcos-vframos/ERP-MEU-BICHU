@@ -41,7 +41,6 @@ const clinical = new Set([
   'internacao',
 ])
 const management = new Set([
-  'estoque',
   'equipe',
   'meu-bichu',
   'compras',
@@ -49,7 +48,6 @@ const management = new Set([
   'crm',
   'bi',
   'rh',
-  'financeiro',
   'gestao-acessos',
   'comercial',
 ])

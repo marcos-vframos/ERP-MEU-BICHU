@@ -38,7 +38,7 @@ try {
     create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
     create function auth.uid() returns uuid language sql stable as $$select nullif(auth.jwt()->>'sub','')::uuid$$;
     grant usage on schema auth to authenticated,anon,service_role; grant execute on function auth.uid(),auth.jwt() to authenticated,anon,service_role;`);
-  for (const file of ['20261221131332_erp_foundation.sql','20261221131340_erp_authorization.sql','20261221131346_erp_agenda_kernel.sql','20261221131354_erp_agenda_api_v1.sql','20261222134001_erp_agenda_registration.sql','20261222135254_ciclo_018_agenda_edits.sql']) {
+  for (const file of ['20261221131332_erp_foundation.sql','20261221131340_erp_authorization.sql','20261221131346_erp_agenda_kernel.sql','20261221131354_erp_agenda_api_v1.sql','20261222134001_erp_agenda_registration.sql','20261222135254_ciclo_018_agenda_edits.sql','20261222182835_ciclo_019_registry.sql']) {
     await db.exec(await readFile(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'));
   }
   for (let n=1;n<=6;n++) { await q('insert into auth.users values($1)',[id(n)]);await q('insert into auth.sessions(id,user_id) values($1,$2)',[id(n+100),id(n)]); }
@@ -110,5 +110,16 @@ try {
     await check('Concorrência nativa com a mesma chave retorna IDs idênticos',async()=>race('Tutor concorrente A',20,20,true));
     await check('Concorrência nativa com comandos diferentes evita tutor duplicado',async()=>race('Tutor concorrente B',21,22,false));
   }
-  console.log(`${passed}/${native?15:13} verificações do cadastro rápido aprovadas.`);
+  const save=async({entity='tutor',target=null,tutor=null,name='Cadastro separado QA',phone='19988887777',species='canino',details={},revision=null,command=30,company=10,unit=11}={})=>(await q('select public.erp_registry_save_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) r',[id(company),id(unit),entity,target,tutor,name,entity==='tutor'?phone:null,entity==='pet'?species:null,JSON.stringify(details),revision,id(command)])).rows[0].r;
+  const list=async(company=10,unit=11)=>(await q('select public.erp_registry_list_v1($1,$2) r',[id(company),id(unit)])).rows[0].r;
+  await login(1);
+  let t,p;
+  await check('019: tutor independente e dados opcionais persistidos',async()=>{t=await save({details:{email:'qa@example.test'}});assert.equal(t.revision,0);const r=await list();assert.equal(r.tutors.find(x=>x.id===t.id).details.email,'qa@example.test');assert.equal(r.pets.filter(x=>x.tutorId===t.id).length,0);assert.deepEqual(await save({details:{email:'qa@example.test'}}),t)});
+  await check('019: novo animal vinculado e consulta pela agenda',async()=>{p=await save({entity:'pet',tutor:t.id,name:'Animal QA',species:'felino',details:{breed:'SRD',sex:'femea',birthDate:'2024-01-01'},command:31});assert.equal((await list()).pets.find(x=>x.id===p.id).details.breed,'SRD');assert.equal((await q('select tutor_id from public.erp_pets where id=$1',[p.id])).rows[0].tutor_id,t.id);});
+  await check('019: edição otimista, replay e revisão antiga rejeitada',async()=>{const input={target:t.id,name:'Cadastro atualizado QA',revision:0,command:32,details:{email:'novo@example.test'}};const r=await save(input);assert.equal(r.revision,1);assert.deepEqual(await save(input),r);await assert.rejects(save({...input,command:33}),{code:'40001'});assert.equal((await list()).tutors.find(x=>x.id===t.id).name,input.name);});
+  await check('019: edição animal e proibição de reatribuição',async()=>{const input={entity:'pet',target:p.id,tutor:t.id,name:'Animal atualizado QA',species:'felino',revision:0,command:34};assert.equal((await save(input)).revision,1);await assert.rejects(save({...input,tutor:result.tutorId,revision:1,command:35}),{code:'42501'});});
+  await check('019: duplicidade cruzada com cadastro rápido e validação',async()=>{await assert.rejects(save({command:36,name:'Tutor Fictício',phone:'19999990000'}),{code:'23505'});await assert.rejects(save({command:37,details:{admin:'yes'}}),{code:'22023'});await assert.rejects(save({command:38,entity:'pet',tutor:t.id,name:'Data errada',details:{birthDate:'2099-01-01'}}),{code:'22023'});await assert.rejects(register({command:39,name:'Cadastro atualizado QA',phone:'19988887777'}),{code:'23505'});});
+  await check('019: isolamento unidade, empresa, papel e MFA',async()=>{await assert.rejects(list(10,12),{code:'42501'});await login(4);assert.equal((await list(20,21)).tutors.length,0);await assert.rejects(save({company:20,unit:21,entity:'pet',tutor:t.id,command:40}),{code:'42501'});await login(2);await assert.rejects(list(),{code:'42501'});await login(3);await assert.rejects(list(),{code:'42501'});await login(3,'aal2');assert.ok((await list()).tutors.length>0);});
+  await check('019: anônimo, sessão revogada e detalhes privados',async()=>{await login(5);await assert.rejects(list(),{code:'42501'});await login(1);await assert.rejects(q('select * from erp_private.registry_tutor_details'),{code:'42501'});await db.exec('reset role; set role anon');await assert.rejects(list(),{code:'42501'});await db.exec('reset role');assert.equal((await q('select count(*)::int n from erp_private.registry_commands')).rows[0].n,4);});
+  console.log(`${passed}/${native?22:20} verificações dos cadastros aprovadas.`);
 } finally { await db.close(); }
