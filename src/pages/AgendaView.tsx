@@ -42,6 +42,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     pets,
     demoProfiles,
     createAppointment,
+    updateAppointmentStatus,
   } = useAppState()
 
   const [selectedDate, setSelectedDate] = useState<string>(() =>
@@ -49,6 +50,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   )
   const [filterStaff, setFilterStaff] = useState<string>('all')
   const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [highlightedServices, setHighlightedServices] = useState<string[]>([])
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [moveError, setMoveError] = useState('')
 
   // Semana exibida na grade (domingo a sábado da data selecionada)
   const weekDays = React.useMemo(() => {
@@ -122,12 +126,13 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
   const handleOpenBooking = (slot: string, day: string) => {
     setModalError('')
+    setEditingId(null)
     setSelectedStaffId(demoProfiles[0]?.id || '')
     setModalTimeSlot(slot)
     setModalDate(day)
     const firstTutor = tutors[0]?.id || ''
     setSelectedTutorId(firstTutor)
-    const firstPet = pets.find((p) => p.tutorId === firstTutor)?.id || pets[0]?.id || ''
+    const firstPet = pets.find((p) => p.tutorId === firstTutor)?.id || ''
     setSelectedPetId(firstPet)
 
     // Escolhe primeiro serviço habilitado para a empresa (respeitando o segmento ativo)
@@ -139,6 +144,28 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     setIsModalOpen(true)
   }
 
+  const handleSelectAppointment = (id: string) => {
+    const a = weekAppointments.find((apt) => apt.id === id)
+    if (!a || !['confirmed', 'rescheduled'].includes(a.status)) {
+      onSelectAppointmentForCare?.(id)
+      return
+    }
+    setModalError('')
+    setEditingId(id)
+    setModalDate(a.date)
+    setModalTimeSlot(a.timeSlot)
+    setSelectedTutorId(a.tutorId)
+    setSelectedPetId(a.petId)
+    setSelectedService(a.service)
+    setSelectedStaffId(a.staffId)
+    setDurationMinutes(a.durationMinutes)
+    setNotes(a.notes)
+    setIsModalOpen(true)
+  }
+  const handleMove = (id: string, slot: string, day: string) => {
+    const result = updateAppointmentStatus(id, 'reschedule', { newDate: day, newTime: slot })
+    setMoveError(result.success ? '' : result.message)
+  }
   const handleTutorChange = (tutorId: string) => {
     setSelectedTutorId(tutorId)
     const matchingPet = pets.find((p) => p.tutorId === tutorId)
@@ -160,7 +187,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     }
 
     const conflicts = findAgendaConflicts(
-      appointments.filter((a) => a.date === modalDate && a.unitId === currentUnit.id),
+      appointments.filter(
+        (a) => a.id !== editingId && a.date === modalDate && a.unitId === currentUnit.id,
+      ),
       {
         companyId: currentCompany.id,
         unitId: currentUnit.id,
@@ -172,6 +201,18 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     )
     if (conflicts.length) {
       setModalError(AGENDA_CONFLICT_MESSAGE)
+      return
+    }
+    if (editingId) {
+      const res = updateAppointmentStatus(editingId, 'reschedule', {
+        newDate: modalDate,
+        newTime: modalTimeSlot,
+        newService: selectedService,
+        newStaffId: selectedStaffId,
+        newDurationMinutes: durationMinutes,
+      })
+      if (res.success) setIsModalOpen(false)
+      else setModalError(res.message)
       return
     }
     const res = createAppointment({
@@ -304,27 +345,41 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
           <span className="font-medium uppercase tracking-wide text-muted-foreground">
             Legenda:
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-blue-500/50 bg-blue-500/10 text-blue-600 dark:text-blue-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-blue-500" /> Banho
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-rose-500/50 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-rose-500" /> Tosa
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-purple-500/50 bg-purple-500/10 text-purple-600 dark:text-purple-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-purple-500" /> Banho e tosa
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Consulta
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-amber-500" /> Creche
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-cyan-500/50 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-cyan-500" /> Hotel
-          </span>
+          {DEMO_SERVICES.filter((service) => allowedServices.includes(service.id)).map(
+            (service) => (
+              <Button
+                type="button"
+                size="sm"
+                key={service.id}
+                variant={highlightedServices.includes(service.id) ? 'default' : 'outline'}
+                aria-pressed={highlightedServices.includes(service.id)}
+                onClick={() =>
+                  setHighlightedServices((old) =>
+                    old.includes(service.id)
+                      ? old.filter((x) => x !== service.id)
+                      : [...old, service.id],
+                  )
+                }
+                className="h-7 text-xs gap-1"
+              >
+                <span className={`w-2 h-2 rounded-full ${getDotColor(service.id)}`} />
+                {service.label}
+              </Button>
+            ),
+          )}
+          {highlightedServices.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setHighlightedServices([])}>
+              Limpar destaque
+            </Button>
+          )}
         </div>
       </div>
 
+      {moveError && (
+        <p role="alert" className="text-sm text-destructive">
+          {moveError}
+        </p>
+      )}
       {/* Grade de Calendário Semanal */}
       <Card className="border shadow-sm">
         <CardHeader className="pb-3 border-b border-border/60">
@@ -371,7 +426,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
             weekDays={weekDays}
             selectedDate={selectedDate}
             weekAppointments={weekAppointments}
-            onSelectAppointment={(id) => onSelectAppointmentForCare?.(id)}
+            onSelectAppointment={handleSelectAppointment}
+            highlightedServices={highlightedServices}
+            onMoveAppointment={handleMove}
             onOpenBooking={handleOpenBooking}
             onSelectDay={setSelectedDate}
             getDotColor={getDotColor}
@@ -381,16 +438,27 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
 
       {/* MODAL / FORMULÁRIO SOBREPOSTO DE AGENDAMENTO (Conforme especificação) */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-lg bg-card text-foreground border-border">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg bg-card text-foreground border-border">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
               <CalendarIcon className="w-5 h-5 text-muted-foreground" />
-              Marcação — {modalDate.split('-').reverse().join('/')} às {modalTimeSlot}
+              {editingId ? 'Editar atendimento' : 'Marcação'} —{' '}
+              {modalDate.split('-').reverse().join('/')} às {modalTimeSlot}
             </DialogTitle>
             <DialogDescription>
               Unidade {currentUnit.name} • encaixe no horário livre da grade.
             </DialogDescription>
           </DialogHeader>
+
+          {!editingId && isModalOpen && (
+            <DemoQuickRegistration
+              tutorId={selectedTutorId}
+              onRegistered={(tutorId, petId) => {
+                setSelectedTutorId(tutorId)
+                setSelectedPetId(petId)
+              }}
+            />
+          )}
 
           <form onSubmit={handleSubmitBooking} className="space-y-4 py-2">
             {modalError && (
@@ -406,7 +474,11 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
               <Label htmlFor="booking-tutor" className="text-xs">
                 Tutor <span className="text-destructive">*</span>
               </Label>
-              <Select value={selectedTutorId} onValueChange={handleTutorChange}>
+              <Select
+                value={selectedTutorId}
+                onValueChange={handleTutorChange}
+                disabled={!!editingId}
+              >
                 <SelectTrigger id="booking-tutor" className="text-xs">
                   <SelectValue placeholder="Selecione o tutor" />
                 </SelectTrigger>
@@ -425,7 +497,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
               <Label htmlFor="booking-pet" className="text-xs">
                 Pet <span className="text-destructive">*</span>
               </Label>
-              <Select value={selectedPetId} onValueChange={setSelectedPetId}>
+              <Select value={selectedPetId} onValueChange={setSelectedPetId} disabled={!!editingId}>
                 <SelectTrigger id="booking-pet" className="text-xs">
                   <SelectValue placeholder="Selecione o pet" />
                 </SelectTrigger>
@@ -495,9 +567,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
               <Input
                 id="booking-duration"
                 type="number"
-                min={10}
-                max={480}
-                step={5}
+                min={1}
+                max={600}
+                step={1}
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
                 className="text-xs"
@@ -514,12 +586,49 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                 id="booking-notes"
                 placeholder="Ex.: Cão idoso, cuidado com a coluna, secador brando, corte de unhas..."
                 value={notes}
+                disabled={!!editingId}
                 onChange={(e) => setNotes(e.target.value)}
                 className="text-xs min-h-[70px]"
               />
             </div>
 
+            {editingId && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="edit-date">Data</Label>
+                  <Input
+                    id="edit-date"
+                    type="date"
+                    value={modalDate}
+                    onChange={(e) => setModalDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-time">Horário</Label>
+                  <Input
+                    id="edit-time"
+                    type="time"
+                    value={modalTimeSlot}
+                    onChange={(e) => setModalTimeSlot(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            )}
             <DialogFooter className="pt-2">
+              {editingId && onSelectAppointmentForCare && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsModalOpen(false)
+                    onSelectAppointmentForCare(editingId)
+                  }}
+                >
+                  Abrir atendimento
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -529,12 +638,251 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                 Cancelar
               </Button>
               <Button type="submit" className="text-xs bg-primary hover:bg-primary/90">
-                Marcar
+                {editingId ? 'Salvar alterações' : 'Marcar'}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/** O cadastro demo mantém o mesmo estado local do módulo Tutores e Pets; sem chamadas externas. */
+function DemoQuickRegistration({
+  tutorId,
+  onRegistered,
+}: {
+  tutorId: string
+  onRegistered: (tutorId: string, petId: string) => void
+}) {
+  const { tutors, pets, registerTutorAndPet } = useAppState()
+  const [mode, setMode] = useState<'new-tutor' | 'new-pet' | null>(null)
+  const [error, setError] = useState('')
+  const tutor = tutors.find((t) => t.id === tutorId)
+  const norm = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR')
+  const normalizePhone = (v: string) => {
+    const digits = v.replace(/\D/g, '')
+    return (digits.length === 12 || digits.length === 13) && digits.startsWith('55')
+      ? digits.slice(2)
+      : digits
+  }
+  function selectMode(next: typeof mode) {
+    setError('')
+    setMode(mode === next ? null : next)
+  }
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError('')
+    const form = new FormData(e.currentTarget)
+    const read = (key: string) => String(form.get(key) ?? '').trim()
+    const petName = read('petName')
+    const tutorName = read('tutorName')
+    const tutorPhone = read('tutorPhone')
+    const phone = normalizePhone(tutorPhone)
+    const species = read('species') as 'canino' | 'felino' | 'outro'
+    const weightKg = Number(read('weightKg'))
+    const bcs = Number(read('bcs'))
+    if (
+      !petName ||
+      !read('breed') ||
+      !read('birthDate') ||
+      !read('coatDescription') ||
+      !['canino', 'felino', 'outro'].includes(species) ||
+      !['macho', 'femea'].includes(read('gender')) ||
+      !Number.isFinite(weightKg) ||
+      weightKg <= 0 ||
+      !Number.isInteger(bcs) ||
+      bcs < 1 ||
+      bcs > 9
+    ) {
+      setError('Preencha os dados do animal, inclusive peso e condição corporal informados.')
+      return
+    }
+    if (mode === 'new-tutor') {
+      if (
+        !tutorName ||
+        !/^[0-9+().\s-]+$/.test(tutorPhone) ||
+        phone.length < 10 ||
+        phone.length > 15
+      ) {
+        setError('Informe nome e telefone válido para o novo tutor.')
+        return
+      }
+      if (
+        tutors.some((t) => norm(t.name) === norm(tutorName) && normalizePhone(t.phone) === phone)
+      ) {
+        setError('Tutor já cadastrado. Selecione-o e use Novo pet do tutor.')
+        return
+      }
+    } else if (mode === 'new-pet') {
+      if (!tutor) {
+        setError('Selecione um tutor existente.')
+        return
+      }
+      if (
+        pets.some(
+          (p) => p.tutorId === tutor.id && p.species === species && norm(p.name) === norm(petName),
+        )
+      ) {
+        setError('Pet com mesmo nome e espécie já cadastrado para este tutor.')
+        return
+      }
+    } else return
+    try {
+      const result = registerTutorAndPet({
+        existingTutorId: mode === 'new-pet' ? tutorId : undefined,
+        tutorName,
+        tutorPhone,
+        tutorEmail: read('tutorEmail'),
+        tutorDocument: read('tutorDocument'),
+        tutorAddress: read('tutorAddress'),
+        petName,
+        species,
+        breed: read('breed'),
+        gender: read('gender') as 'macho' | 'femea',
+        birthDate: read('birthDate'),
+        weightKg,
+        bcs,
+        coatDescription: read('coatDescription'),
+      })
+      onRegistered(result.tutor.id, result.pet.id)
+      setMode(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível cadastrar.')
+    }
+  }
+  return (
+    <section aria-label="Cadastro rápido demo" className="space-y-3 rounded-lg border p-3">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-expanded={mode === 'new-tutor'}
+          onClick={() => selectMode('new-tutor')}
+        >
+          Novo tutor + pet
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-expanded={mode === 'new-pet'}
+          disabled={!tutor}
+          onClick={() => selectMode('new-pet')}
+        >
+          Novo pet do tutor
+        </Button>
+      </div>
+      {mode && (
+        <form key={mode} onSubmit={submit} className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            Cadastro de demonstração — dados mantidos apenas nesta sessão.
+          </p>
+          {mode === 'new-tutor' ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Label>
+                Nome do tutor
+                <Input name="tutorName" maxLength={120} required />
+              </Label>
+              <Label>
+                Telefone
+                <Input name="tutorPhone" type="tel" maxLength={40} required />
+              </Label>
+              <Label>
+                E-mail (opcional)
+                <Input name="tutorEmail" type="email" />
+              </Label>
+              <Label>
+                Documento (opcional)
+                <Input name="tutorDocument" />
+              </Label>
+              <Label className="sm:col-span-2">
+                Endereço (opcional)
+                <Input name="tutorAddress" />
+              </Label>
+            </div>
+          ) : (
+            <p className="text-sm">Tutor selecionado: {tutor?.name ?? 'Nenhum'}</p>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Label>
+              Nome do pet
+              <Input name="petName" maxLength={120} required />
+            </Label>
+            <Label>
+              Espécie
+              <select
+                name="species"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Selecione
+                </option>
+                <option value="canino">Canino</option>
+                <option value="felino">Felino</option>
+                <option value="outro">Outro</option>
+              </select>
+            </Label>
+            <Label>
+              Raça
+              <Input name="breed" required />
+            </Label>
+            <Label>
+              Sexo
+              <select
+                name="gender"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Selecione
+                </option>
+                <option value="macho">Macho</option>
+                <option value="femea">Fêmea</option>
+              </select>
+            </Label>
+            <Label>
+              Data de nascimento
+              <Input
+                name="birthDate"
+                type="date"
+                max={new Date().toISOString().slice(0, 10)}
+                required
+              />
+            </Label>
+            <Label>
+              Peso (kg)
+              <Input name="weightKg" type="number" min={0.01} step={0.01} required />
+            </Label>
+            <Label>
+              Condição corporal (1–9)
+              <Input name="bcs" type="number" min={1} max={9} step={1} required />
+            </Label>
+            <Label>
+              Pelagem
+              <Input name="coatDescription" required />
+            </Label>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button type="submit" size="sm">
+              Cadastrar e selecionar
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => selectMode(null)}>
+              Voltar
+            </Button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }

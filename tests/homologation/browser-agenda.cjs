@@ -37,8 +37,8 @@ const testDate=process.argv[3]; assert.match(testDate,/^\d{4}-\d{2}-\d{2}$/);ass
  await page.getByRole('button',{name:'Confirmar agendamento'}).click();
  await page.getByText('Agendamento confirmado na base real.').waitFor();
  const booking=page.getByRole('button',{name:/Abrir atendimento de .*duração 120 minutos/});
- await booking.waitFor();assert.equal(await booking.locator('xpath=ancestor::td').getAttribute('rowspan'),'2');
- const cardBox=await booking.boundingBox();const rowBox=await page.locator('tbody tr').first().boundingBox();assert.ok(cardBox.height>1.6*rowBox.height, 'card '+cardBox.height+' row '+rowBox.height);console.log('PASS criação real e bloco vertical: '+cardBox.height+'px, linha '+rowBox.height+'px, rowspan=2');
+ await booking.waitFor();assert.ok(await booking.getAttribute('data-agenda-appointment') !== null);
+ const cardBox=await booking.boundingBox();const rowBox=await page.locator('[data-agenda-hour]').first().boundingBox();assert.ok(Math.abs(cardBox.height-2*rowBox.height)<=2, 'card '+cardBox.height+' row '+rowBox.height);console.log('PASS criação real e bloco vertical proporcional: '+cardBox.height+'px, linha '+rowBox.height+'px');
  if(process.env.ERP_QA_SCREENSHOT) await page.screenshot({path:process.env.ERP_QA_SCREENSHOT});
  await page.reload();await page.getByLabel('Data da agenda').fill(testDate);await booking.waitFor();
  console.log('PASS persistência após recarga');

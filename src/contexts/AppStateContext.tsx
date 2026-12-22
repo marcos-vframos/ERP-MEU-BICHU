@@ -360,7 +360,14 @@ interface AppStateContextType {
   updateAppointmentStatus: (
     appointmentId: string,
     action: 'start' | 'complete' | 'cancel' | 'no_show' | 'reschedule',
-    params?: { newDate?: string; newTime?: string; reason?: string },
+    params?: {
+      newDate?: string
+      newTime?: string
+      reason?: string
+      newService?: ServiceType
+      newStaffId?: string
+      newDurationMinutes?: number
+    },
   ) => { success: boolean; message: string }
 
   // Cadastro rápido 360°
@@ -368,6 +375,7 @@ interface AppStateContextType {
   grantConsent: (tutorId: string, scopes: string[], origin: string) => boolean
 
   registerTutorAndPet: (data: {
+    existingTutorId?: string
     tutorName: string
     tutorPhone: string
     tutorEmail: string
@@ -1091,6 +1099,27 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     notes: string
     idempotencyKey?: string
   }) => {
+    const minutes = /^([01]\d|2[0-3]):[0-5]\d$/.test(data.timeSlot)
+      ? Number(data.timeSlot.slice(0, 2)) * 60 + Number(data.timeSlot.slice(3))
+      : -1
+    if (
+      !Number.isInteger(data.durationMinutes) ||
+      data.durationMinutes < 1 ||
+      data.durationMinutes > 600 ||
+      minutes < 480 ||
+      minutes + data.durationMinutes > 1320
+    ) {
+      return {
+        success: false,
+        message: 'Duração ou horário fora da grade de 08:00 a 22:00 (máximo 600 min).',
+      }
+    }
+    if (
+      !pets.some((p) => p.id === data.petId && p.tutorId === data.tutorId) ||
+      !tutors.some((t) => t.id === data.tutorId)
+    ) {
+      return { success: false, message: 'Selecione um tutor e seu animal.' }
+    }
     // 1. Checagem de idempotência
     const idempotencyKey =
       data.idempotencyKey ||
@@ -1178,20 +1207,28 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const updateAppointmentStatus = (
     appointmentId: string,
     action: 'start' | 'complete' | 'cancel' | 'no_show' | 'reschedule',
-    params?: { newDate?: string; newTime?: string; reason?: string },
+    params?: {
+      newDate?: string
+      newTime?: string
+      reason?: string
+      newService?: ServiceType
+      newStaffId?: string
+      newDurationMinutes?: number
+    },
   ) => {
     const apt = appointments.find((a) => a.id === appointmentId)
-    if (!apt) {
-      return { success: false, message: 'Atendimento não encontrado.' }
+    if (!apt || apt.companyId !== currentCompany.id || apt.unitId !== currentUnit.id) {
+      return { success: false, message: 'Atendimento não encontrado nesta unidade.' }
     }
 
     let nextStatus: AppointmentStatus = apt.status
     let logMessage = ''
+    let edited: Partial<AppointmentRecord> = {}
 
     const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
 
     if (action === 'start') {
-      if (apt.status !== 'confirmed') {
+      if (!['confirmed', 'rescheduled'].includes(apt.status)) {
         toast.error('Somente atendimento confirmado pode ser iniciado.')
         return { success: false, message: 'Status incompatível para iniciar.' }
       }
@@ -1223,12 +1260,38 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const [h, m] = slot.split(':').map(Number)
         return (h || 0) * 60 + (m || 0)
       }
+      if (!['confirmed', 'rescheduled'].includes(apt.status))
+        return { success: false, message: 'Somente agendamentos pendentes podem ser editados.' }
+      const newStaff = params.newStaffId ?? apt.staffId
+      const newService = params.newService ?? apt.service
+      const newDuration = params.newDurationMinutes ?? apt.durationMinutes
+      const staff = DEMO_PROFILES.find((p) => p.id === newStaff)
+      const service = DEMO_SERVICES.find((s) => s.id === newService)
+      if (!staff || !service || !currentCompany.services.includes(newService))
+        return { success: false, message: 'Profissional ou procedimento indisponível.' }
       const startMin = slotToMinutes(params.newTime)
-      const endMin = startMin + apt.durationMinutes
+      const endMin = startMin + newDuration
+      if (
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(params.newTime) ||
+        !Number.isInteger(newDuration) ||
+        newDuration < 1 ||
+        newDuration > 600 ||
+        startMin < 480 ||
+        endMin > 1320
+      )
+        return { success: false, message: 'Horário ou duração fora da grade.' }
+      edited = {
+        staffId: newStaff,
+        staffName: staff.name,
+        service: newService,
+        serviceLabel: service.label,
+        durationMinutes: newDuration,
+        price: newService === apt.service ? apt.price : (service.price ?? SERVICE_FALLBACK_PRICE),
+      }
       const hasConflict = appointments.some((a) => {
         if (a.id === apt.id) return false
         if (a.companyId !== apt.companyId) return false
-        if (a.staffId !== apt.staffId) return false
+        if (a.staffId !== newStaff) return false
         if (a.date !== params.newDate) return false
         if (['cancelled', 'no_show'].includes(a.status)) return false
         const aStart = slotToMinutes(a.timeSlot)
@@ -1238,7 +1301,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (hasConflict) {
         const failRes = {
           success: false,
-          message: `Conflito de horário: ${apt.staffName} já possui atendimento sobreposto em ${params.newDate} às ${params.newTime}. Escolha outro horário.`,
+          message: `Conflito de horário: ${staff.name} já possui atendimento sobreposto em ${params.newDate} às ${params.newTime}. Escolha outro horário.`,
         }
         toast.error(failRes.message)
         return failRes
@@ -1252,6 +1315,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (item.id === appointmentId) {
           return {
             ...item,
+            ...edited,
             status: nextStatus,
             date: action === 'reschedule' && params?.newDate ? params.newDate : item.date,
             timeSlot: action === 'reschedule' && params?.newTime ? params.newTime : item.timeSlot,
@@ -1275,7 +1339,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       dispatchMeuBichuEvent('lembrete_retorno', apt.petId, {
         companyName: currentCompany.name,
         petName: apt.petName,
-        reason: apt.serviceLabel,
+        reason: edited.serviceLabel ?? apt.serviceLabel,
         newDate: params.newDate,
         newTime: params.newTime,
       })
@@ -1285,6 +1349,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Cadastro rápido 360° (Tutor + Pet)
   const registerTutorAndPet = (data: {
+    existingTutorId?: string
     tutorName: string
     tutorPhone: string
     tutorEmail: string
@@ -1305,10 +1370,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     feedingNotes?: string
     lastPurchaseDate?: string
   }) => {
-    const newTutorId = `tut_${Date.now()}`
-    const newPetId = `pet_${Date.now()}`
+    const existingTutor = data.existingTutorId
+      ? tutors.find((t) => t.id === data.existingTutorId)
+      : undefined
+    if (data.existingTutorId && !existingTutor) throw Error('Tutor não encontrado.')
+    const newTutorId = existingTutor?.id ?? `tut_${crypto.randomUUID()}`
+    const newPetId = `pet_${crypto.randomUUID()}`
 
-    const newTutor: TutorContact = {
+    const newTutor: TutorContact = existingTutor ?? {
       id: newTutorId,
       name: data.tutorName,
       phone: data.tutorPhone,
@@ -1348,10 +1417,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           : 'https://img.usecurling.com/p/200/200?q=dog',
     }
 
-    setTutors((prev) => [newTutor, ...prev])
+    if (!existingTutor) setTutors((prev) => [newTutor, ...prev])
     setPets((prev) => [newPet, ...prev])
 
-    toast.success(`Tutor ${newTutor.name} e pet ${newPet.name} cadastrados com sucesso!`)
+    toast.success(
+      existingTutor
+        ? `Pet ${newPet.name} cadastrado para ${newTutor.name}!`
+        : `Tutor ${newTutor.name} e pet ${newPet.name} cadastrados com sucesso!`,
+    )
     return { tutor: newTutor, pet: newPet }
   }
 

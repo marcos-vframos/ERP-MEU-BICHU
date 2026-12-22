@@ -121,5 +121,122 @@ try{
      finally{await x.query('rollback').catch(()=>{});if(waiting)await waiting;await y.query('rollback').catch(()=>{});await x.end();await y.end();}});
    }
    console.log(`Contrato: ${passed-before}/${native?20:19} verificações aprovadas.`);
+   const cycle018Before=passed;
+   await db.exec('reset role');
+   await db.exec(await readFile(new URL('../../supabase/migrations/20261222135254_ciclo_018_agenda_edits.sql',import.meta.url),'utf8'));
+   const edit=(appointment,{date='2027-01-15',time='08:00',reason=null,service=null,staff=null,duration=null,action='reschedule'}={})=>q('select public.erp_agenda_update_status_v1($1,$2,$3,$4,$5,$6,$7,$8) r',[appointment,action,date,time,reason,service,staff===null?null:id(staff),duration]).then(r=>r.rows[0].r);
+   const read=async appointment => (await list({unit:11})).data.find(x=>x.id===appointment);
+   let long,parallel;
+   await login(4);
+   await check('C018: duração de 600 aceita; 601 rejeitada na criação/consulta',async()=>{
+     long=(await create({date:'2027-01-14',duration:600,key:'c018-long',notes:'original'})).data;
+     assert.equal(long.durationMinutes,600);
+     assert.equal((await available({date:'2027-01-14',duration:600,closes:'18:00'})).data.slots[0].status,'ocupado');
+     await assert.rejects(create({date:'2027-01-14',duration:601,key:'c018-too-long'}),{code:'22023'});
+     await assert.rejects(available({duration:601}),{code:'22023'});
+     await assert.rejects(conflicts({duration:601}),{code:'22023'});
+   });
+   await check('C018: atendimento simultâneo de profissionais distintos e limite exato de intervalo',async()=>{
+     parallel=(await create({staff:202,date:'2027-01-14',duration:40,key:'c018-parallel'})).data;
+     const next=(await create({staff:202,date:'2027-01-14',time:'08:40',duration:20,key:'c018-adjacent'})).data;
+     assert.equal(next.timeSlot,'08:40');
+     await assert.rejects(create({staff:202,date:'2027-01-14',time:'08:39',duration:1,key:'c018-overlap'}),{code:'23P01'});
+     assert.equal(parallel.durationMinutes,40);
+   });
+   await check('C018: edição integral mantém UUID, tutor, animal e notas; ajusta recurso e preço',async()=>{
+     await db.exec('reset role');
+     await q('update public.erp_services set price_cents=45000 where id=$1',[id(502)]);
+     await login(4);
+     assert.equal((await edit(long.id,{service:'cirurgia',staff:203,duration:40,reason:'ajuste'})).success,true);
+     const r=await read(long.id);
+     assert.equal(r.id,long.id);assert.equal(r.tutorId,long.tutorId);assert.equal(r.petId,long.petId);
+     assert.equal(r.notes,'original');assert.equal(r.service,'cirurgia');assert.equal(r.staffId,id(203));
+     assert.equal(r.durationMinutes,40);assert.equal(r.date,'2027-01-15');assert.equal(r.timeSlot,'08:00');assert.equal(r.status,'rescheduled');assert.equal(r.price,450);
+     await db.exec('reset role');const dbRow=(await q('select resource_id,end_at from public.erp_appointments where id=$1',[long.id])).rows[0];assert.ok(dbRow.resource_id);assert.equal(new Date(dbRow.end_at).toISOString(),'2027-01-15T11:40:00.000Z');await login(4);
+   });
+   await check('C018: editar duração na mesma posição não é confundido com retry; repetições auditam uma vez',async()=>{
+     await edit(long.id,{duration:600});
+     await edit(long.id,{duration:600});
+     assert.equal((await read(long.id)).durationMinutes,600);
+     await db.exec('reset role');
+     const commands=(await q("select before_state,after_state,payload from erp_private.appointment_commands where appointment_id=$1 and action='reschedule' order by recorded_at",[long.id])).rows;
+     assert.equal(commands.length,2);assert.ok(commands.some(x=>x.before_state.duration_minutes===40&&x.after_state.duration_minutes===600));
+     await login(4);
+   });
+   await check('C018: conflitos e alterações inválidas preservam integralmente a reserva e seu histórico',async()=>{
+     const before=await read(long.id);
+     await create({staff:203,date:'2027-01-16',time:'09:00',duration:60,key:'c018-conflicting'});
+     await assert.rejects(edit(long.id,{date:'2027-01-16'}),{code:'23P01'});
+     await assert.rejects(edit(long.id,{staff:202}),{code:'22023'});
+     await assert.rejects(edit(long.id,{service:'unknown'}),{code:'22023'});
+     await assert.rejects(edit(long.id,{duration:601}),{code:'22023'});
+     await assert.rejects(edit(long.id,{action:'cancel',duration:30}),{code:'22023'});
+     assert.deepEqual(await read(long.id),before);
+   });
+   await check('C018: assinatura antiga preserva todos os dados e não expõe função privada obsoleta',async()=>{
+     await status(long.id,'reschedule','2027-01-17','08:00');
+     const r=await read(long.id);assert.equal(r.date,'2027-01-17');assert.equal(r.durationMinutes,600);assert.equal(r.price,450);assert.equal(r.staffId,id(203));assert.equal(r.service,'cirurgia');
+     await assert.rejects(q('select erp_private.agenda_status($1,$2,$3,$4,$5)',[long.id,'reschedule','2027-01-17','09:00',null]),{code:'42501'});
+   });
+   await check('C018: empresa, profissional sem permissão e anônimo não editam reserva',async()=>{
+     for (const actor of [7,5]) { await login(actor);await assert.rejects(edit(long.id),{code:'42501'}); }
+     await db.exec('reset role; set role anon');await assert.rejects(edit(long.id),{code:'42501'});await login(4);
+   });
+   await check('C018: status terminal impede editar e finalização antiga permanece válida',async()=>{
+     await status(long.id,'complete');
+     await assert.rejects(edit(long.id),{code:'22023'});
+     assert.equal((await read(long.id)).status,'completed');
+   });
+   await check('C018: servidor limita criação, edição e consulta a 08:00–22:00 com fronteira inclusiva',async()=>{
+     const date='2027-01-18';
+     for(const [time,duration] of [['07:59',1],['21:01',60],['12:01',600]]){
+       await assert.rejects(create({date,time,duration,key:'c018-outside-'+time}),{code:'22023'});
+       await assert.rejects(conflicts({date,start:time,duration}),{code:'22023'});
+     }
+     const endBoundary=(await create({date,time:'12:00',duration:600,key:'c018-end-boundary'})).data;
+     assert.equal(endBoundary.durationMinutes,600);assert.equal(endBoundary.timeSlot,'12:00');
+     const before=await read(endBoundary.id);
+     for(const [time,duration] of [['07:59',1],['21:01',60],['12:01',600]])
+       await assert.rejects(edit(endBoundary.id,{date,time,duration}),{code:'22023'});
+     assert.deepEqual(await read(endBoundary.id),before);
+     assert.equal((await edit(endBoundary.id,{date:'2027-01-19',time:'21:59',duration:1})).success,true);
+     await assert.rejects(available({date,opens:'07:59',closes:'22:00'}),{code:'22023'});
+     await assert.rejects(available({date,opens:'08:00',closes:'22:01'}),{code:'22023'});
+     assert.equal((await available({date:'2027-01-19',opens:'21:59',closes:'22:00',duration:1})).data.slots[0].status,'ocupado');
+   });
+   if(native){
+     const openActor=async actor=>{const c=cluster.getPgClient();await c.connect();await c.query("set statement_timeout='8s'; set role authenticated");await c.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:id(actor),session_id:id(actor+100),aal:'aal1'})]);return c;};
+     const blocked=async c=>{for(let i=0;i<100;i++){const n=(await q('select cardinality(pg_blocking_pids($1)) n',[c.processID])).rows[0].n;if(Number(n)>0)return true;await new Promise(r=>setTimeout(r,20));}return false;};
+     const attempt=(client,appointment,action,date,time,staff)=>client.query('select public.erp_agenda_update_status_v1($1,$2,$3,$4,null,null,$5,null) r',[appointment,action,date,time,staff===null?null:id(staff)]).then(value=>({value}),error=>({error}));
+     await check('C018: concorrência nativa de edição e status revalida permissão após reatribuição',async()=>{
+       const apt=(await create({date:'2027-01-20',time:'08:00',duration:60,key:'c018-reassign-race'})).data;
+       const reception=await openActor(4), previousVet=await openActor(5);let wait;
+       try{
+         await reception.query('begin');await previousVet.query('begin');
+         const moved=await attempt(reception,apt.id,'reschedule','2027-01-20','08:00',202);assert.equal(moved.value.rows[0].r.success,true);
+         wait=attempt(previousVet,apt.id,'complete',null,null,null);assert.ok(await blocked(previousVet));
+         await reception.query('commit');
+         const denied=await wait;assert.equal(denied.error?.code,'42501');
+         await previousVet.query('rollback');
+         assert.equal((await read(apt.id)).status,'rescheduled');assert.equal((await read(apt.id)).staffId,id(202));
+       }finally{await reception.query('rollback').catch(()=>{});if(wait)await wait;await previousVet.query('rollback').catch(()=>{});await reception.end();await previousVet.end();}
+       await login(8);assert.equal((await status(apt.id,'complete')).success,true);await login(4);
+     });
+     await check('C018: concorrência nativa de duas edições não duplica reserva nem altera perdedor',async()=>{
+       const date='2027-01-21';
+       const a=(await create({date,time:'08:00',duration:60,key:'c018-edit-race-a'})).data;
+       const b=(await create({date,time:'09:00',duration:60,key:'c018-edit-race-b'})).data;
+       const x=await openActor(4),y=await openActor(4);let wait;
+       try{
+         await x.query('begin');await y.query('begin');
+         const moved=await attempt(x,a.id,'reschedule',date,'11:00',null);assert.equal(moved.value.rows[0].r.success,true);
+         wait=attempt(y,b.id,'reschedule',date,'11:00',null);assert.ok(await blocked(y));
+         await x.query('commit');const conflict=await wait;assert.equal(conflict.error?.code,'23P01');await y.query('rollback');
+         assert.equal((await read(a.id)).timeSlot,'11:00');assert.deepEqual(await read(b.id),b);
+       }finally{await x.query('rollback').catch(()=>{});if(wait)await wait;await y.query('rollback').catch(()=>{});await x.end();await y.end();}
+     });
+   }
+   console.log(`Ciclo 018: ${passed-cycle018Before}/${native?11:9} verificações aprovadas.`);
+
  }
 }finally{await db.close();}

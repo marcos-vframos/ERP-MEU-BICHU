@@ -17,6 +17,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
+import { QuickRegistration } from '@/components/agenda/QuickRegistration'
+import { GRID_START, GRID_END, slotToMinutes } from '@/components/agenda/agendaGridLayout'
 import { buildHomologAgendaApi } from '@/services/agenda/agendaMode'
 import {
   loadAuthorizedUnits,
@@ -32,6 +34,17 @@ import type {
   CriarAgendamentoPayloadV1,
 } from '@/services/agenda/types'
 import { AGENDA_CONFLICT_MESSAGE } from '@/services/agenda/agendaApi'
+
+const validAgendaWindow = (time: string, duration: number) => {
+  const start = slotToMinutes(time)
+  return (
+    Number.isInteger(duration) &&
+    duration >= 1 &&
+    duration <= 600 &&
+    start >= GRID_START &&
+    start + duration <= GRID_END
+  )
+}
 
 const localDate = (date: Date) =>
   [
@@ -284,6 +297,10 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
   const [notice, setNotice] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [staffFilter, setStaffFilter] = useState('')
+  const [highlightedServices, setHighlightedServices] = useState<string[]>([])
+  const moveLock = useRef(false)
+  const [moving, setMoving] = useState(false)
+  const [moveError, setMoveError] = useState('')
   const [booking, setBooking] = useState<{ date: string; time: string } | null>(null)
   const [detail, setDetail] = useState<AgendamentoV1 | null>(null)
   const api = useMemo(() => buildHomologAgendaApi(userId), [userId])
@@ -334,6 +351,36 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
     }
   }, [unit, refresh])
   const filtered = appointments.filter((a) => !staffFilter || a.staffId === staffFilter)
+  async function moveAppointment(id: string, time: string, day: string) {
+    const appointment = appointments.find((a) => a.id === id)
+    if (
+      !appointment ||
+      moveLock.current ||
+      !['confirmed', 'rescheduled'].includes(appointment.status)
+    )
+      return
+    if (appointment.date === day && appointment.timeSlot === time) return
+    moveLock.current = true
+    setMoving(true)
+    setMoveError('')
+    setNotice('')
+    try {
+      const result = await api.updateStatus({
+        appointmentId: id,
+        action: 'reschedule',
+        params: { newDate: day, newTime: time },
+      })
+      if (!result.success) throw Error(result.message)
+      setNotice('Agendamento movido e confirmado na base real.')
+      reload()
+    } catch (e) {
+      setMoveError(errorText(e))
+      reload()
+    } finally {
+      moveLock.current = false
+      setMoving(false)
+    }
+  }
   function shift(delta: number) {
     const next = new Date(date + 'T12:00:00')
     next.setDate(next.getDate() + delta * 7)
@@ -402,7 +449,40 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
             {filtered.length} agendamentos na semana
           </span>
         </div>
+        <div className="flex flex-wrap gap-2" aria-label="Destacar procedimentos">
+          {catalog?.services.map((service) => (
+            <Button
+              key={service.id}
+              size="sm"
+              variant={highlightedServices.includes(service.service_type) ? 'default' : 'outline'}
+              aria-pressed={highlightedServices.includes(service.service_type)}
+              onClick={() =>
+                setHighlightedServices((old) =>
+                  old.includes(service.service_type)
+                    ? old.filter((x) => x !== service.service_type)
+                    : [...old, service.service_type],
+                )
+              }
+            >
+              <span
+                className={`mr-2 h-2 w-2 rounded-full ${colors[service.service_type] ?? 'bg-primary'}`}
+              />
+              {service.name}
+            </Button>
+          ))}
+          {highlightedServices.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setHighlightedServices([])}>
+              Limpar destaque
+            </Button>
+          )}
+        </div>
         <ErrorNotice message={error} />
+        <ErrorNotice message={moveError} />
+        {moving && (
+          <p role="status" className="text-sm">
+            Confirmando movimentação...
+          </p>
+        )}
         {notice && (
           <p role="status" className="text-sm text-green-600">
             {notice}
@@ -423,6 +503,9 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
             }}
             onSelectAppointment={(id) => setDetail(appointments.find((a) => a.id === id) ?? null)}
             getDotColor={(s) => colors[s] ?? 'bg-primary'}
+            highlightedServices={highlightedServices}
+            onMoveAppointment={(id, slot, day) => void moveAppointment(id, slot, day)}
+            canMoveAppointment={(a) => !moving && ['confirmed', 'rescheduled'].includes(a.status)}
           />
         )}
         {filtered.length > 0 && (
@@ -456,6 +539,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
           catalog={catalog}
           booking={booking}
           api={api}
+          onCatalogUpdated={setCatalog}
           onClose={() => setBooking(null)}
           onSuccess={() => {
             setBooking(null)
@@ -467,6 +551,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
       {detail && (
         <StatusDialog
           appointment={detail}
+          catalog={catalog}
           api={api}
           onClose={() => setDetail(null)}
           onSuccess={() => {
@@ -485,6 +570,7 @@ function BookingDialog({
   catalog,
   booking,
   api,
+  onCatalogUpdated,
   onClose,
   onSuccess,
 }: {
@@ -492,6 +578,7 @@ function BookingDialog({
   catalog: HomologCatalog
   booking: { date: string; time: string }
   api: Api
+  onCatalogUpdated: (catalog: HomologCatalog) => void
   onClose: () => void
   onSuccess: () => void
 }) {
@@ -511,6 +598,10 @@ function BookingDialog({
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [registrationBusy, setRegistrationBusy] = useState(false)
+  const [registrationActive, setRegistrationActive] = useState(false)
+  const registrationLock = useRef(false)
+  const registrationFormLock = useRef(false)
   const lock = useRef(false)
   const intention = useRef<BookingIntent | null>(null)
   const makePayload = (): Omit<CriarAgendamentoPayloadV1, 'idempotencyKey'> | null => {
@@ -521,8 +612,7 @@ function BookingDialog({
       !staffOptions.some((s) => s.id === staff) ||
       !date ||
       !time ||
-      !Number.isInteger(duration) ||
-      duration <= 0 ||
+      !validAgendaWindow(time, duration) ||
       duration > service.max_duration_minutes
     )
       return null
@@ -539,9 +629,12 @@ function BookingDialog({
     }
   }
   async function check() {
+    if (registrationLock.current || registrationFormLock.current) return
     const p = makePayload()
     if (!p) {
-      setError('Preencha os cadastros e a duração válida.')
+      setError(
+        'Preencha os cadastros e escolha uma duração de 1 a 600 min dentro do horário de 08h a 22h.',
+      )
       return
     }
     if (lock.current) return
@@ -586,10 +679,12 @@ function BookingDialog({
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (lock.current) return
+    if (lock.current || registrationLock.current || registrationFormLock.current) return
     const p = makePayload()
     if (!p) {
-      setError('Preencha os cadastros e a duração válida.')
+      setError(
+        'Preencha os cadastros e escolha uma duração de 1 a 600 min dentro do horário de 08h a 22h.',
+      )
       return
     }
     lock.current = true
@@ -624,7 +719,7 @@ function BookingDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose()
+        if (!open && !lock.current && !registrationLock.current) onClose()
       }}
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
@@ -632,98 +727,157 @@ function BookingDialog({
           <DialogTitle>Novo agendamento</DialogTitle>
           <DialogDescription>{unit.name} · Dados de homologação</DialogDescription>
         </DialogHeader>
+        <ErrorNotice message={error} />
+        <QuickRegistration
+          unit={unit}
+          tutorId={tutor}
+          catalog={catalog}
+          disabled={busy}
+          onBusyChange={(next) => {
+            registrationLock.current = next
+            setRegistrationBusy(next)
+          }}
+          onActiveChange={(next) => {
+            registrationFormLock.current = next
+            setRegistrationActive(next)
+          }}
+          onRegistered={async (tutorId, petId) => {
+            const updated = await loadUnitCatalog(unit)
+            if (
+              !updated.tutors.some((t) => t.id === tutorId) ||
+              !updated.pets.some((p) => p.id === petId && p.tutor_id === tutorId)
+            )
+              throw Error('Cadastro ainda não disponível no catálogo desta unidade.')
+            onCatalogUpdated(updated)
+            setTutor(tutorId)
+            setPet(petId)
+            setSlots([])
+            setMessage('')
+          }}
+        />
         <form onSubmit={submit} className="space-y-3">
-          <ErrorNotice message={error} />
-          <div className="space-y-1">
-            <Label htmlFor="real-tutor">Tutor</Label>
-            <select
-              id="real-tutor"
-              className={selectClass}
-              value={tutor}
-              onChange={(e) => {
-                setTutor(e.target.value)
-                setPet(catalog.pets.find((p) => p.tutor_id === e.target.value)?.id ?? '')
-              }}
-              required
-            >
-              <option value="">Selecione</option>
-              {catalog.tutors.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="real-pet">Pet</Label>
-            <select
-              id="real-pet"
-              className={selectClass}
-              value={pet}
-              onChange={(e) => setPet(e.target.value)}
-              required
-            >
-              <option value="">Selecione</option>
-              {catalog.pets
-                .filter((p) => p.tutor_id === tutor)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
+          <fieldset disabled={registrationActive || registrationBusy || busy} className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="real-tutor">Tutor</Label>
+              <select
+                id="real-tutor"
+                className={selectClass}
+                value={tutor}
+                onChange={(e) => {
+                  setTutor(e.target.value)
+                  setPet(catalog.pets.find((p) => p.tutor_id === e.target.value)?.id ?? '')
+                }}
+                required
+              >
+                <option value="">Selecione</option>
+                {catalog.tutors.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
                   </option>
                 ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="real-service">Serviço</Label>
-            <select
-              id="real-service"
-              className={selectClass}
-              value={serviceId}
-              onChange={(e) => changeService(e.target.value)}
-              required
-            >
-              <option value="">Selecione</option>
-              {catalog.services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} —{' '}
-                  {(s.price_cents / 100).toLocaleString('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL',
-                  })}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="real-staff">Profissional</Label>
-            <select
-              id="real-staff"
-              className={selectClass}
-              value={staff}
-              onChange={(e) => {
-                setStaff(e.target.value)
-                setSlots([])
-                setMessage('')
-              }}
-              required
-            >
-              <option value="">Selecione</option>
-              {staffOptions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <Label htmlFor="real-date">Data</Label>
-              <Input
-                id="real-date"
-                type="date"
-                value={date}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="real-pet">Pet</Label>
+              <select
+                id="real-pet"
+                className={selectClass}
+                value={pet}
+                onChange={(e) => setPet(e.target.value)}
+                required
+              >
+                <option value="">Selecione</option>
+                {catalog.pets
+                  .filter((p) => p.tutor_id === tutor)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="real-service">Serviço</Label>
+              <select
+                id="real-service"
+                className={selectClass}
+                value={serviceId}
+                onChange={(e) => changeService(e.target.value)}
+                required
+              >
+                <option value="">Selecione</option>
+                {catalog.services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} —{' '}
+                    {(s.price_cents / 100).toLocaleString('pt-BR', {
+                      style: 'currency',
+                      currency: 'BRL',
+                    })}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="real-staff">Profissional</Label>
+              <select
+                id="real-staff"
+                className={selectClass}
+                value={staff}
                 onChange={(e) => {
-                  setDate(e.target.value)
+                  setStaff(e.target.value)
+                  setSlots([])
+                  setMessage('')
+                }}
+                required
+              >
+                <option value="">Selecione</option>
+                {staffOptions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label htmlFor="real-date">Data</Label>
+                <Input
+                  id="real-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => {
+                    setDate(e.target.value)
+                    setSlots([])
+                    setMessage('')
+                  }}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="real-time">Horário</Label>
+                <Input
+                  id="real-time"
+                  type="time"
+                  value={time}
+                  onChange={(e) => {
+                    setTime(e.target.value)
+                    setMessage('')
+                  }}
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="real-duration">Duração (min)</Label>
+              <Input
+                id="real-duration"
+                type="number"
+                min={1}
+                max={Math.min(600, service?.max_duration_minutes ?? 600)}
+                step={1}
+                value={duration}
+                onChange={(e) => {
+                  setDuration(Number(e.target.value))
                   setSlots([])
                   setMessage('')
                 }}
@@ -731,78 +885,48 @@ function BookingDialog({
               />
             </div>
             <div>
-              <Label htmlFor="real-time">Horário</Label>
+              <Label htmlFor="real-notes">Observações</Label>
               <Input
-                id="real-time"
-                type="time"
-                value={time}
-                onChange={(e) => {
-                  setTime(e.target.value)
-                  setMessage('')
-                }}
-                required
+                id="real-notes"
+                value={notes}
+                maxLength={2000}
+                onChange={(e) => setNotes(e.target.value)}
               />
             </div>
-          </div>
-          <div>
-            <Label htmlFor="real-duration">Duração (min)</Label>
-            <Input
-              id="real-duration"
-              type="number"
-              min={1}
-              max={service?.max_duration_minutes ?? 480}
-              step={1}
-              value={duration}
-              onChange={(e) => {
-                setDuration(Number(e.target.value))
-                setSlots([])
-                setMessage('')
-              }}
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="real-notes">Observações</Label>
-            <Input
-              id="real-notes"
-              value={notes}
-              maxLength={2000}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void check()}>
-            Consultar disponibilidade e conflito
-          </Button>
-          {message && (
-            <p role="status" className="text-xs">
-              {message}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1">
-            {slots.map((s) => (
-              <Button
-                key={s.startTime}
-                type="button"
-                size="sm"
-                variant={s.startTime === time ? 'default' : 'outline'}
-                disabled={s.status === 'ocupado' || busy}
-                onClick={() => {
-                  setTime(s.startTime)
-                  setMessage('')
-                }}
-              >
-                {s.startTime}
+            <Button type="button" variant="outline" disabled={busy} onClick={() => void check()}>
+              Consultar disponibilidade e conflito
+            </Button>
+            {message && (
+              <p role="status" className="text-xs">
+                {message}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-1">
+              {slots.map((s) => (
+                <Button
+                  key={s.startTime}
+                  type="button"
+                  size="sm"
+                  variant={s.startTime === time ? 'default' : 'outline'}
+                  disabled={s.status === 'ocupado' || busy}
+                  onClick={() => {
+                    setTime(s.startTime)
+                    setMessage('')
+                  }}
+                >
+                  {s.startTime}
+                </Button>
+              ))}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+                Fechar
               </Button>
-            ))}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-              Fechar
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? 'Processando...' : 'Confirmar agendamento'}
-            </Button>
-          </DialogFooter>
+              <Button type="submit" disabled={busy}>
+                {busy ? 'Processando...' : 'Confirmar agendamento'}
+              </Button>
+            </DialogFooter>
+          </fieldset>
         </form>
       </DialogContent>
     </Dialog>
@@ -810,11 +934,13 @@ function BookingDialog({
 }
 function StatusDialog({
   appointment: a,
+  catalog,
   api,
   onClose,
   onSuccess,
 }: {
   appointment: AgendamentoV1
+  catalog: HomologCatalog | null
   api: Api
   onClose: () => void
   onSuccess: () => void
@@ -824,6 +950,14 @@ function StatusDialog({
     [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
+  const [service, setService] = useState(a.service)
+  const [staff, setStaff] = useState(a.staffId)
+  const [duration, setDuration] = useState(a.durationMinutes)
+  const serviceRecord = catalog?.services.find((s) => s.service_type === service)
+  const staffOptions =
+    catalog?.staff.filter((s) =>
+      catalog.staffServices.some((x) => x.staff_id === s.id && x.service_id === serviceRecord?.id),
+    ) ?? []
   const lock = useRef(false)
   async function update(action: AgendamentoAcaoV1) {
     if (lock.current) return
@@ -834,7 +968,17 @@ function StatusDialog({
       const result = await api.updateStatus({
         appointmentId: a.id,
         action,
-        params: action === 'reschedule' ? { newDate: date, newTime: time, reason } : { reason },
+        params:
+          action === 'reschedule'
+            ? {
+                newDate: date,
+                newTime: time,
+                reason,
+                ...(service !== a.service ? { newService: service } : {}),
+                ...(staff !== a.staffId ? { newStaffId: staff } : {}),
+                ...(duration !== a.durationMinutes ? { newDurationMinutes: duration } : {}),
+              }
+            : { reason },
       })
       if (!result.success) throw Error(result.message)
       onSuccess()
@@ -900,6 +1044,68 @@ function StatusDialog({
         </div>
         {scheduled && (
           <div className="grid grid-cols-2 gap-2">
+            {catalog && (
+              <>
+                <div className="col-span-2">
+                  <Label htmlFor="status-service">Procedimento</Label>
+                  <select
+                    id="status-service"
+                    className={selectClass}
+                    value={service}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const next = catalog.services.find((s) => s.service_type === e.target.value)
+                      if (!next) return
+                      setService(next.service_type)
+                      setStaff(
+                        catalog.staff.find((s) =>
+                          catalog.staffServices.some(
+                            (x) => x.staff_id === s.id && x.service_id === next.id,
+                          ),
+                        )?.id ?? '',
+                      )
+                      setDuration(next.duration_minutes)
+                    }}
+                  >
+                    {catalog.services.map((s) => (
+                      <option key={s.id} value={s.service_type}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="status-staff">Profissional</Label>
+                  <select
+                    id="status-staff"
+                    className={selectClass}
+                    value={staff}
+                    disabled={busy}
+                    onChange={(e) => setStaff(e.target.value)}
+                  >
+                    <option value="">Selecione</option>
+                    {staffOptions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="status-duration">Duração (min)</Label>
+                  <Input
+                    id="status-duration"
+                    type="number"
+                    min={1}
+                    max={Math.min(600, serviceRecord?.max_duration_minutes ?? 600)}
+                    step={1}
+                    disabled={busy}
+                    value={duration}
+                    onChange={(e) => setDuration(Number(e.target.value))}
+                  />
+                </div>
+              </>
+            )}
             <div>
               <Label htmlFor="status-date">Nova data</Label>
               <Input
@@ -910,7 +1116,7 @@ function StatusDialog({
               />
             </div>
             <div>
-              <Label htmlFor="status-time">Novo horário</Label>
+              <Label htmlFor="status-time">Novo horário (08h–22h)</Label>
               <Input
                 id="status-time"
                 type="time"
@@ -921,11 +1127,24 @@ function StatusDialog({
             <Button
               className="col-span-2"
               variant="outline"
-              disabled={busy || !date || !time}
+              disabled={
+                busy ||
+                !date ||
+                !time ||
+                !staff ||
+                !validAgendaWindow(time, duration) ||
+                duration > Math.min(600, serviceRecord?.max_duration_minutes ?? 600) ||
+                (!!catalog && !staffOptions.some((s) => s.id === staff))
+              }
               onClick={() => void update('reschedule')}
             >
-              Reagendar
+              Salvar alterações / reagendar
             </Button>
+            {!validAgendaWindow(time, duration) && (
+              <p className="col-span-2 text-sm text-destructive" role="alert">
+                O atendimento completo deve caber entre 08h e 22h, com duração de 1 a 600 minutos.
+              </p>
+            )}
           </div>
         )}
         <DialogFooter>
