@@ -16,13 +16,15 @@ Legenda da coluna **Estado**:
 
 ---
 
-## CICLO 018 — Fase 1 de 10 (em homologação, não concluída)
+## CICLO 018 — Fase 1 de 10 (publicada em homologação, aceite pendente)
 
 - Cadastro rápido tutor+pet e pet de tutor existente; separação explícita entre demo e API real. RPC transacional com RLS, autorização, idempotência e bloqueio de duplicidades.
 - Grade proporcional por minuto, até 600 minutos (10 horas); edição de procedimento, profissional, duração, data e horário; arraste no desktop, destaque e pulso por serviço; atendimento simultâneo respeita capacidade e recursos.
 - Auditoria independente encontrou limites da janela e corrida de reatribuição de profissional; ambos corrigidos no servidor, com testes de regressão.
 - QA local aprovado: PostgreSQL nativo 64/64 (agenda e contrato) + cadastro 15/15, PGlite 56/56 + cadastro 13/13, HTTP 22/22, Edge 1/1, grade 5/5, harness 28 casos/166 asserts, Chromium demo 5/5. Lint estrito, typechecks e build aprovados.
-- Pendente: comprovação do novo fluxo autenticado pelo domínio oficial, provisionamento administrativo da credencial de teste e aceite externo. Arraste touch não validado; alternativa via edição. Sem conclusão de fase, 0/10 concluídas. Nenhuma alteração em produção ou main.
+- Homologação publicada em 22/12/2026: commit `275644117ec76ab6082dc067be9cdaba27108d3a` em `dev/chatgpt`; Railway deploy `e5c064ef-4c31-4638-a5a4-fef0db902dcd` SUCCESS. HTTP 200 nas duas rotas e bundle publicado contém o RPC de cadastro, editor e grade. Migrações remotas `20261222160133` (cadastro) e `20261222161913` (edição), Edge `erp-agenda` v3, health 200 e preflight 204 com origem exata. SQL remoto confirma limite 600 nos dois serviços atuais e RPCs sem execução anônima.
+- Auditoria Supabase: cinco INFO RLS sem policy em tabelas privadas (negação intencional); um WARN de proteção de senhas vazadas desativada, avaliar disponibilidade no plano gratuito, sem alterar configurações. Não usar credencial de teste em produção.
+- Pendente: conta de teste criada via Auth público, confirmação de e-mail e vínculo restrito de recepção, teste autenticado ponta a ponta e aceite externo. Arraste touch não validado; alternativa via edição. Sem conclusão de fase, 0/10 concluídas. Nenhuma alteração em produção ou main.
 
 ## Atualização CICLO 017 — publicação isolada e QA de infraestrutura
 

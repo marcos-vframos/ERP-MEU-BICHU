@@ -95,3 +95,9 @@ Aprovado exclusivamente o ciclo em homologação: MFA administrativo real, conte
   Railway; health público e tela de login, isoladamente, não comprovam autorização de banco.
 
 Reprodução do teste de navegador: instalar Playwright/Chromium em ambiente de QA, com Vite rodando localhost:5173 e chave pública do Supabase configurada, executar `node tests/homologation/browser-agenda.cjs /caminho/privado/qa.json YYYY-MM-DD` (data vazia, conta fictícia restrita à unidade A). JSON privado com url/email/password; nunca versionar. `ERP_QA_CHROMIUM` é opcional para binário específico; `ERP_QA_HTTPS_RELAY=1` permite apenas relay real ao domínio Supabase, para ambiente com restrições de rede; nenhuma resposta simulada. `ERP_QA_SCREENSHOT` define destino opcional da captura.
+
+## CICLO 018 — atualização da agenda publicada (22/12/2026)
+
+- Migrações versionadas: `20261222134001_erp_agenda_registration.sql` → ledger remoto `20261222160133`; `20261222135254_ciclo_018_agenda_edits.sql` → `20261222161913`. Não executar db push automático. Edge `erp-agenda` v3 ativa, mesma origem e autenticação.
+- Railway deployment `e5c064ef-4c31-4638-a5a4-fef0db902dcd` SUCCESS, commit `275644117ec76ab6082dc067be9cdaba27108d3a`. Rotas `/` e `/homologacao/agenda` retornam 200; bundle inclui as novas funções e interface. Health 200 não comprova banco; preflight 204 e SQL de inspeção separados.
+- Conta teste solicitada criada via Auth signup; confirmação da caixa postal e vínculo de recepção pendentes. Nenhuma senha no repositório. Não confundir publicação com aceite autenticado.
