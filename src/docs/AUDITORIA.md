@@ -1,13 +1,14 @@
 # AUDITORIA — Fase 00 (v0.0.51)
 
-## CICLO 020 — Fase 3/10 (implementação testada, aceite clínico pendente) — 22/12/2026
+## CICLO 020 — Fase 3/10 (publicada em homologação, aceite clínico pendente) — 22/12/2026
 
 - Demo: botão Buscar histórico junto de Emitir receitas, pesquisa por animal/tutor, histórico com atendimentos, prescrições e internações; medicamentos efetivamente administrados (nome, dose com unidade, via, data/hora, autor) no turno correspondente, sem inferir uso a partir da prescrição. Registros demo restritos ao escopo da unidade, em memória da sessão.
 - Homologação real: rota `/homologacao/agenda?area=clinica`, busca, prontuário, registro clínico, internação, evolução, administração e alta, trilha imutável, idempotência e travas concorrentes. Turnos 06–12, 12–18, 18–06 (madrugada do turno anterior); autor e fuso do estabelecimento. Não são sugestões de medicamentos ou doses. Veterinário: leitura e escrita; auxiliar: leitura, evolução e administração; recepção e outros perfis negados, inclusive proprietário sem perfil clínico.
 - Migração local `20261222210906_ciclo_020_clinical.sql`, aplicada somente ao Supabase homologação como `20261222211344`. Três RPCs públicos SECURITY INVOKER sem execução anônima, cinco tabelas privadas com RLS e sem acesso direto; advisor 13 INFO de RLS sem policy (negação intencional) e WARN prévio de senhas vazadas.
 - QA: PostgreSQL nativo 14/14, PGlite 13/13 (inclui isolamento, auditoria, limites de turno, idempotência e concorrência real). QA navegador demo 4/4 e mock isolado da interface clínica 5/5; regressões de agenda, cadastro e identidade visual aprovadas por revisão independente; lint estrito, typecheck app/node e build verdes.
 - QA remoto: transação SQL no banco de homologação com perfil clínico fictício temporário e claims simuladas: busca, internação, administração, histórico e rollback total aprovados; pós-rollback 0 memberships clínicos, 0 internações e 0 administrações. RPC real anônimo e conta real com perfil recepção bloqueados. Não houve elevação permanente da conta do proprietário.
-- Pendências: publicação, teste externo autenticado com perfil veterinário e aceite humano. Progressão formal mantém 2/10 (20%); a fase 3 está implementada. Busca limitada a 100 resultados; histórico ainda sem paginação; bundle com aviso de tamanho. Produção, main e demais ambientes preservados. Próximo ciclo 021 — Compras, somente depois do aceite.
+- Publicação Railway: deploy `163deae9-c27a-41ab-9947-85dd52bb5f95` SUCCESS, commit `336ae0855d24d0463e019e43dbbdd58f30c532fe`; HTTP 200 em / e /homologacao/agenda?area=clinica; bundle `index-sy88ln_U.js` contém RPC clínico, prontuário, busca e administrações. Hashes de 14 arquivos de código e testes conferidos com o GitHub.
+- Pendências: teste externo autenticado com perfil veterinário e aceite humano. Progressão formal mantém 2/10 (20%); a fase 3 está implementada. Busca limitada a 100 resultados; histórico ainda sem paginação; bundle com aviso de tamanho. Produção, main e demais ambientes preservados. Próximo ciclo 021 — Compras, somente depois do aceite.
 
 
 ## ACEITE FINAL — CICLOS 018 e 019 — 22/12/2026
