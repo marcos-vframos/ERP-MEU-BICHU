@@ -1,13 +1,14 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
 
-## CICLO 019 — Fase 2 de 10 (implementação testada, aceite pendente) — 22/12/2026
+## CICLO 019 — Fase 2 de 10 (publicada em homologação, aceite pendente) — 22/12/2026
 
 - Cadastro independente de tutor (sem animal), novo pet vinculado, edição de tutor e animal, busca por tutor, telefone e pet, e reutilização imediata do catálogo na agenda autenticada. Dados adicionais opcionais sem inventar contatos na demo; consentimento explícito. Demo aceita tutor+pet e inclusão de novos animais, sem persistência real.
 - RPCs versionadas `erp_registry_list_v1` e `erp_registry_save_v1`, validação, idempotência, bloqueio de duplicidades entre cadastro rápido e independente, revisão otimista, isolamento empresa/unidade, MFA e sessão ativa, bloqueio de reatribuição. Dados adicionais privados protegidos por RLS, sem acesso direto de authenticated. Sem exclusão de registros.
 - Financeiro e Estoque diretamente visíveis no menu de proprietário de qualquer segmento; Financeiro restrito a perfis autorizados. Financeiro atual permanece demonstrativo, integração contábil, vouchers e fluxo real previstos nas fases 6–7.
 - QA local: PostgreSQL nativo cadastro 22/22, PGlite 20/20, lint estrito, typecheck app/node, build e navegador Chromium: Financeiro na clínica e varejo, estoque, cadastro de tutor com dois animais e busca; regressões da agenda e da identidade visual aprovadas. Bundle ainda tem aviso de tamanho.
 - Supabase homologação: migração remota `20261222183547` (ciclo_019_registry), conferência de permissões RPC: anon não executa, authenticated executa, wrappers públicos SECURITY INVOKER; três tabelas novas com RLS e sem SELECT por authenticated. Advisor: oito INFO de RLS sem policy (negação intencional nas tabelas privadas) e WARN preexistente de proteção de senhas vazadas. Nenhuma alteração de produção.
-- Pendentes: publicação e aceite por navegador autenticado com usuário de teste, inclusive persistência após recarregar. Fase 1 e fase 2 em validação; 0/10 concluídas formalmente. Próximo escopo, após aceite: CICLO 020 — histórico, internação e medicamentos.
+- Publicação Railway: deploy `bb27b9bd-9dbc-4c3d-bcdf-0d7a5c069c66` SUCCESS, commit `c34c2c122e5f1df5a72228fa13eddbbe6128f231`; HTTP 200 em / e /homologacao/agenda?area=cadastro; bundle remoto `index-BTvCqUMH.js` contém RPC, cadastro e Financeiro. Navegador local testou a aplicação compilada; tentativa Chromium direto no domínio externo bloqueada por ERR_EMPTY_RESPONSE no ambiente de execução.
+- Pendentes: aceite por navegador autenticado com usuário de teste, inclusive persistência após recarregar. Fase 1 e fase 2 em validação; 0/10 concluídas formalmente. Próximo escopo, após aceite: CICLO 020 — histórico, internação e medicamentos.
 
 
 > Status por fase do documento mestre "MEU BICHU ERP 2.0". Atualizado na Fase 00 (auditoria),
