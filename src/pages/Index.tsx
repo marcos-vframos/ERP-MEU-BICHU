@@ -296,7 +296,15 @@ const IndexPage: React.FC = () => {
       case 'dashboard':
         return <DashboardView onNavigate={setView} />
       case 'agenda':
-        return <AgendaView />
+        return (
+          <AgendaView
+            onConfigure={
+              gatedNavItems.some((i) => i.id === 'configuracoes')
+                ? () => setView('configuracoes')
+                : undefined
+            }
+          />
+        )
       case 'atendimento':
         return <AtendimentoView />
       case 'atendimento-clinico':

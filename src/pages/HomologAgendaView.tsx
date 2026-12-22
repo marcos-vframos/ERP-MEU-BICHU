@@ -155,9 +155,9 @@ export function HomologAgendaView() {
     }
   }
   return (
-    <main className="min-h-screen bg-background text-foreground p-4 sm:p-6">
+    <main className="erp-page min-h-screen bg-background text-foreground p-4 sm:p-6">
       <div className="mx-auto max-w-[1500px] space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
           <div>
             <div className="flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-primary" />

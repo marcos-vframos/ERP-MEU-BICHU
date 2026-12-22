@@ -16,6 +16,13 @@ Legenda da coluna **Estado**:
 
 ---
 
+## Complemento do CICLO 018 — identidade visual e visibilidade da agenda (22/12/2026)
+
+- Caso Sede Pompeia (Casa de Ração do Zé): catálogo vazio permitia gravar fallback de banho, omitido pelo filtro de serviços. Bloqueio explícito da criação sem serviço habilitado, caminho para configurar segmentos; registros existentes não desaparecem ao desativar segmento. A criação/edição volta à data e limpa filtros de profissional/situação para localizar o registro. Chave idempotente por intenção na agenda demo.
+- Identidade aprovada: tokens claros/escuros globais (incluindo notificações), navegação lateral recolhível e agrupada, botão voltar, seções de configurações navegáveis, controles com feedback e relevo, transições suaves com preferência de movimento reduzido; grade proporcional preservada. Estilos compartilhados aplicados às áreas existentes, sem substituição por mockup.
+- QA da versão compilada: lint estrito, typecheck app/node, build, 5 testes da grade, 5 cenários do navegador do ciclo 018 e regressão adicional `tests/homologation/browser-visual-agenda.cjs`: tema, recolhimento, grupos, retorno, bloqueio de catálogo vazio, criação visível após ativação, registro preservado após desativação e responsividade 320/390/768/1366 px. Dados demo exclusivamente; nenhuma alteração de banco. Bundle ainda emite aviso de tamanho (quando maior que 500 kB). 
+- Fase 1 continua em homologação; pendentes teste autenticado com credencial real de teste e aceite do proprietário. Sem avanço de fase nem merge em main.
+
 ## CICLO 018 — Fase 1 de 10 (publicada em homologação, aceite pendente)
 
 - Cadastro rápido tutor+pet e pet de tutor existente; separação explícita entre demo e API real. RPC transacional com RLS, autorização, idempotência e bloqueio de duplicidades.

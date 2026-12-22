@@ -1,3 +1,4 @@
+import { getServicesForSegments } from '@/lib/segmentServices'
 import React, { createContext, useContext, useState } from 'react'
 import {
   BusinessCompany,
@@ -1120,6 +1121,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ) {
       return { success: false, message: 'Selecione um tutor e seu animal.' }
     }
+    if (!getServicesForSegments(activeSegments, currentCompany.services).includes(data.service)) {
+      return { success: false, message: 'Serviço não habilitado para esta empresa.' }
+    }
     // 1. Checagem de idempotência
     const idempotencyKey =
       data.idempotencyKey ||
@@ -1166,7 +1170,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const serviceDef = DEMO_SERVICES.find((s) => s.id === data.service)
 
     const newApt: AppointmentRecord = {
-      id: `apt_${Date.now()}`,
+      id: `apt_${crypto.randomUUID()}`,
       companyId: currentCompany.id,
       unitId: data.unitId,
       tutorId: data.tutorId,
@@ -1267,7 +1271,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const newDuration = params.newDurationMinutes ?? apt.durationMinutes
       const staff = DEMO_PROFILES.find((p) => p.id === newStaff)
       const service = DEMO_SERVICES.find((s) => s.id === newService)
-      if (!staff || !service || !currentCompany.services.includes(newService))
+      if (
+        !staff ||
+        !service ||
+        (newService !== apt.service &&
+          !getServicesForSegments(activeSegments, currentCompany.services).includes(newService))
+      )
         return { success: false, message: 'Profissional ou procedimento indisponível.' }
       const startMin = slotToMinutes(params.newTime)
       const endMin = startMin + newDuration

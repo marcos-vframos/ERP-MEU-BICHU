@@ -30,9 +30,13 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-reac
 
 interface AgendaViewProps {
   onSelectAppointmentForCare?: (appointmentId: string) => void
+  onConfigure?: () => void
 }
 
-export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCare }) => {
+export const AgendaView: React.FC<AgendaViewProps> = ({
+  onSelectAppointmentForCare,
+  onConfigure,
+}) => {
   const {
     currentCompany,
     currentUnit,
@@ -46,13 +50,16 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   } = useAppState()
 
   const [selectedDate, setSelectedDate] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10),
+    new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+      new Date(),
+    ),
   )
   const [filterStaff, setFilterStaff] = useState<string>('all')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [highlightedServices, setHighlightedServices] = useState<string[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [moveError, setMoveError] = useState('')
+  const bookingKey = React.useRef('')
 
   // Semana exibida na grade (domingo a sábado da data selecionada)
   const weekDays = React.useMemo(() => {
@@ -103,7 +110,6 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     (a) =>
       a.companyId === currentCompany.id &&
       a.unitId === currentUnit.id &&
-      allowedServices.includes(a.service) &&
       (filterStaff === 'all' || a.staffId === filterStaff) &&
       (filterStatus === 'all' || a.status === filterStatus),
   )
@@ -125,6 +131,14 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const tutorPets = pets.filter((p) => p.tutorId === selectedTutorId)
 
   const handleOpenBooking = (slot: string, day: string) => {
+    if (!allowedServices.length) {
+      setMoveError(
+        'Nenhum serviço habilitado para agendamento nesta empresa. Ative um segmento de serviços em Configurações.',
+      )
+      return
+    }
+    bookingKey.current = crypto.randomUUID()
+    setMoveError('')
     setModalError('')
     setEditingId(null)
     setSelectedStaffId(demoProfiles[0]?.id || '')
@@ -136,7 +150,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
     setSelectedPetId(firstPet)
 
     // Escolhe primeiro serviço habilitado para a empresa (respeitando o segmento ativo)
-    const defaultSvc = allowedServices[0] || currentCompany.services[0] || 'banho'
+    const defaultSvc = allowedServices[0]
     setSelectedService(defaultSvc)
     const svcDef = DEMO_SERVICES.find((s) => s.id === defaultSvc)
     setDurationMinutes(svcDef ? svcDef.defaultDurationMin : 60)
@@ -183,6 +197,14 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   const handleSubmitBooking = (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedTutorId || !selectedPetId || !selectedStaffId) {
+      setModalError('Selecione tutor, pet e profissional.')
+      return
+    }
+    if (
+      !allowedServices.includes(selectedService) &&
+      (!editingId || appointments.find((a) => a.id === editingId)?.service !== selectedService)
+    ) {
+      setModalError('Selecione um serviço habilitado para esta empresa.')
       return
     }
 
@@ -211,8 +233,12 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
         newStaffId: selectedStaffId,
         newDurationMinutes: durationMinutes,
       })
-      if (res.success) setIsModalOpen(false)
-      else setModalError(res.message)
+      if (res.success) {
+        setSelectedDate(modalDate)
+        setFilterStaff('all')
+        setFilterStatus('all')
+        setIsModalOpen(false)
+      } else setModalError(res.message)
       return
     }
     const res = createAppointment({
@@ -225,9 +251,13 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
       timeSlot: modalTimeSlot,
       durationMinutes,
       notes,
+      idempotencyKey: bookingKey.current,
     })
 
     if (res.success) {
+      setSelectedDate(modalDate)
+      setFilterStaff('all')
+      setFilterStatus('all')
       setIsModalOpen(false)
     } else {
       setModalError(res.message || AGENDA_CONFLICT_MESSAGE)
@@ -261,10 +291,10 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Barra de Filtros e Legenda de Cores dos Serviços */}
-      <div className="flex flex-col gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground flex items-center gap-2">
               <CalendarIcon className="w-5 h-5 text-muted-foreground" />
               Agenda
             </h1>
@@ -306,7 +336,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                 id="date-picker"
                 type="date"
                 value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedDate(e.target.value)
+                }}
                 className="w-36 h-8 text-xs"
               />
             </div>
@@ -341,32 +373,34 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
         </div>
 
         {/* Legenda Oficial das Cores */}
-        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/50 text-[11px]">
+        <div className="flex items-center gap-2 flex-wrap pt-2 text-[11px]">
           <span className="font-medium uppercase tracking-wide text-muted-foreground">
             Legenda:
           </span>
-          {DEMO_SERVICES.filter((service) => allowedServices.includes(service.id)).map(
-            (service) => (
-              <Button
-                type="button"
-                size="sm"
-                key={service.id}
-                variant={highlightedServices.includes(service.id) ? 'default' : 'outline'}
-                aria-pressed={highlightedServices.includes(service.id)}
-                onClick={() =>
-                  setHighlightedServices((old) =>
-                    old.includes(service.id)
-                      ? old.filter((x) => x !== service.id)
-                      : [...old, service.id],
-                  )
-                }
-                className="h-7 text-xs gap-1"
-              >
-                <span className={`w-2 h-2 rounded-full ${getDotColor(service.id)}`} />
-                {service.label}
-              </Button>
-            ),
-          )}
+          {DEMO_SERVICES.filter(
+            (service) =>
+              allowedServices.includes(service.id) ||
+              unitAppointments.some((a) => a.service === service.id),
+          ).map((service) => (
+            <Button
+              type="button"
+              size="sm"
+              key={service.id}
+              variant={highlightedServices.includes(service.id) ? 'default' : 'outline'}
+              aria-pressed={highlightedServices.includes(service.id)}
+              onClick={() =>
+                setHighlightedServices((old) =>
+                  old.includes(service.id)
+                    ? old.filter((x) => x !== service.id)
+                    : [...old, service.id],
+                )
+              }
+              className="h-7 text-xs gap-1"
+            >
+              <span className={`w-2 h-2 rounded-full ${getDotColor(service.id)}`} />
+              {service.label}
+            </Button>
+          ))}
           {highlightedServices.length > 0 && (
             <Button size="sm" variant="ghost" onClick={() => setHighlightedServices([])}>
               Limpar destaque
@@ -375,14 +409,26 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
         </div>
       </div>
 
+      {!allowedServices.length && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-muted p-4">
+          <div>
+            <p className="font-semibold">Nenhum serviço habilitado nesta unidade</p>
+            <p className="text-sm text-muted-foreground">
+              Para agendar, habilite um segmento de serviços nas configurações da empresa. Os
+              registros existentes permanecem visíveis.
+            </p>
+          </div>
+          {onConfigure && <Button onClick={onConfigure}>Configurar serviços</Button>}
+        </div>
+      )}
       {moveError && (
         <p role="alert" className="text-sm text-destructive">
           {moveError}
         </p>
       )}
       {/* Grade de Calendário Semanal */}
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-3 border-b border-border/60">
+      <Card className="overflow-hidden bg-card shadow-none">
+        <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
             <CardTitle className="text-base font-semibold">
               Calendário da semana {weekLabel}
@@ -430,6 +476,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
             highlightedServices={highlightedServices}
             onMoveAppointment={handleMove}
             onOpenBooking={handleOpenBooking}
+            bookingEnabled={allowedServices.length > 0}
             onSelectDay={setSelectedDate}
             getDotColor={getDotColor}
           />
@@ -531,7 +578,12 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ onSelectAppointmentForCa
                     <SelectValue placeholder="Serviço" />
                   </SelectTrigger>
                   <SelectContent>
-                    {DEMO_SERVICES.filter((s) => allowedServices.includes(s.id)).map((s) => (
+                    {DEMO_SERVICES.filter(
+                      (s) =>
+                        allowedServices.includes(s.id) ||
+                        (!!editingId &&
+                          appointments.find((a) => a.id === editingId)?.service === s.id),
+                    ).map((s) => (
                       <SelectItem key={s.id} value={s.id}>
                         {s.label}
                       </SelectItem>

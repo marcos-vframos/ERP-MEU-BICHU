@@ -24,6 +24,7 @@ interface AgendaWeekGridProps {
   weekAppointments: AppointmentRecord[]
   onSelectAppointment: (appointmentId: string) => void
   onOpenBooking: (slot: string, day: string) => void
+  bookingEnabled?: boolean
   onSelectDay?: (day: string) => void
   getDotColor: (service: string) => string
   highlightedServices?: readonly string[]
@@ -43,6 +44,7 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
   weekAppointments,
   onSelectAppointment,
   onOpenBooking,
+  bookingEnabled = true,
   onSelectDay,
   getDotColor,
   highlightedServices,
@@ -185,11 +187,14 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                       <button
                         type="button"
                         className="group h-full w-full text-right px-1.5 hover:bg-primary/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                        disabled={!bookingEnabled}
                         onClick={() => onOpenBooking(slot, day)}
                         aria-label={`Encaixar atendimento em ${day.split('-').reverse().join('/')} às ${slot}`}
                         title="Encaixar neste horário"
                       >
-                        <Plus className="inline-block w-3.5 h-3.5 text-muted-foreground/70 group-hover:text-foreground" />
+                        {bookingEnabled && (
+                          <Plus className="inline-block w-3.5 h-3.5 text-muted-foreground/70 group-hover:text-foreground" />
+                        )}
                       </button>
                     </div>
                   ))}
@@ -218,14 +223,14 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                             left: `${(lane / lanes) * 100}%`,
                             width: `${100 / lanes}%`,
                           }}
-                          className={`pointer-events-auto absolute flex flex-col justify-start items-stretch rounded-md border overflow-hidden text-left bg-card text-[11px] leading-tight transition-[opacity,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:z-20 ${
+                          className={`pointer-events-auto absolute flex flex-col justify-start items-stretch rounded-md border overflow-hidden text-left bg-card shadow-sm text-[11px] leading-tight transition-[opacity,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:z-20 ${
                             movable ? 'cursor-grab active:cursor-grabbing' : ''
                           } ${
                             filtering
                               ? highlighted
                                 ? 'border-primary ring-2 ring-primary/70 shadow-md z-10'
                                 : 'opacity-40 hover:opacity-100 focus-visible:opacity-100'
-                              : 'border-border hover:border-primary/60'
+                              : 'border-border hover:border-primary/60 hover:shadow-md'
                           }`}
                           onClick={() => onSelectAppointment(apt.id)}
                           aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, profissional ${apt.staffName}, duração ${apt.durationMinutes} minutos, horário ${apt.timeSlot}`}

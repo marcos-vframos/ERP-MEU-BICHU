@@ -1,16 +1,16 @@
 /* Toaster Component - A component that displays a toaster (a component that displays a toast) - from shadcn/ui (exposes Toaster) */
 import './sonner.css'
-import { useTheme } from 'next-themes'
+import { useAppTheme } from '@/contexts/ThemeContext'
 import { Toaster as Sonner } from 'sonner'
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = 'system' } = useTheme()
+  const { theme } = useAppTheme()
 
   return (
     <Sonner
-      theme={theme as ToasterProps['theme']}
+      theme={theme === 'carbon-grid' ? 'dark' : 'light'}
       className="toaster group"
       toastOptions={{
         classNames: {
