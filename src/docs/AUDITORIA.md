@@ -16,6 +16,20 @@ Legenda da coluna **Estado**:
 
 ---
 
+## Atualização CICLO 017 — publicação isolada e QA de infraestrutura
+
+- Homologação navegável publicada em
+  https://erp-web-homologacao-homologacao.up.railway.app, exclusivamente pela branch
+  `dev/chatgpt`. Produção e `main` permaneceram intactas.
+- Falha inicial de imagem causada por ausência do lockfile raiz e referência inexistente no
+  Dockerfile. Corrigido com lockfile versionado e `npm ci --legacy-peer-deps`.
+- O lint atualizado encontrou `useRetailState` dentro de `try/catch`; corrigido para
+  chamada direta e incondicional. A hierarquia obrigatória de providers foi preservada.
+- CORS do gateway validado externamente: 204 e `Access-Control-Allow-Origin` exato para a
+  homologação Railway; nenhuma origem wildcard.
+- Pendência real: bundle principal ~3,04 MB (731,57 kB gzip), requer code splitting. Os demais
+  módulos seguem demonstrativos e não foram reclassificados como concluídos.
+
 ## 1. Matriz de rastreabilidade — problemas conhecidos (levantados pelo usuário)
 
 | #   | Problema                                                      | Estado             | Onde está no código                                                                                                                                                                                                    | Observações / dependência externa                                                                                                                                                                                                           |

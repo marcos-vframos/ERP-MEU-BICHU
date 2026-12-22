@@ -2,12 +2,18 @@
 
 **21/12/2026 — ambiente isolado, gratuito, autorizado por Marcos.** Não é produção. O ERP-MEU-BICHU (projeto `eddsdxfoassauccpzbie`) foi inventariado vazio antes da aplicação: zero tabelas ERP, usuários Auth, arquivos de Storage e migrações. Nenhum serviço Railway novo, projeto pago ou alteração no Meu Bichu principal/Loyola's.
 
+> **Atualização de 22/12/2026:** a interface foi publicada no projeto Railway isolado
+> `erp-meu-bichu-homologacao`, ambiente `homologacao`. Acesso:
+> https://erp-web-homologacao-homologacao.up.railway.app/homologacao/agenda. A Edge Function
+> `erp-agenda` está na versão 2 e autoriza exatamente essa origem; preflight externo 204
+> validado. A produção e a main não foram alteradas.
+
 ## Acessos e contrato
 
 - Dashboard: https://supabase.com/dashboard/project/eddsdxfoassauccpzbie
 - Health HTTPS: https://eddsdxfoassauccpzbie.supabase.co/functions/v1/erp-agenda/health — HTTP 200 (processo somente, não autenticação/banco).
 - Base da API: `https://eddsdxfoassauccpzbie.supabase.co/functions/v1/erp-agenda`. Cinco rotas originais `/v1/agenda/...`; preservar o prefixo ao compor URL. Lista sem Bearer retorna 401.
-- Edge Function `erp-agenda` v1 (ID `16613c54-3a64-46ee-9ade-11bc5379c1be`). O gateway encaminha o Bearer original ao PostgREST com chave publishable/anon somente. A verificação de JWT do gateway legado está desativada para permitir health público; **todos os RPCs** validam JWT no PostgREST e sessão/vínculo/permissão no PostgreSQL; sem autenticação própria paralela e sem service_role no gateway. Testes remotos de JWT inválido, usuário anônimo, logout e isolamento passaram. Rotas fixas, limite de corpo 16 KB, timeout de upstream 8 s, no redirects. CORS restrito a localhost:5173 e origens HTTPS explicitamente cadastradas via segredo/configuração `ERP_AGENDA_ALLOWED_ORIGINS`; não autorizar wildcard. A origem oficial de homologação da Skip ainda precisa ser informada e habilitada.
+- Edge Function `erp-agenda` v2 (ID `16613c54-3a64-46ee-9ade-11bc5379c1be`). O gateway encaminha o Bearer original ao PostgREST com chave publishable/anon somente. A verificação de JWT do gateway legado está desativada para permitir health público; **todos os RPCs** validam JWT no PostgREST e sessão/vínculo/permissão no PostgreSQL; sem autenticação própria paralela e sem service_role no gateway. Testes remotos de JWT inválido, usuário anônimo, logout e isolamento passaram. Rotas fixas, limite de corpo 16 KB, timeout de upstream 8 s, no redirects. CORS restrito a localhost:5173, origem Railway oficial e origens HTTPS explicitamente cadastradas via configuração `ERP_AGENDA_ALLOWED_ORIGINS`; sem wildcard.
 - Os validadores são compartilhados entre o HTTP Node e Edge em `supabase/functions/_shared/agenda-core.mjs`. No futuro, Railway deve usar checkout da raiz para incluir esse módulo. Código do Edge versionado em `supabase/functions/erp-agenda/`; deployment do gateway somente no projeto acima.
 - Provisionamento temporário dos dois usuários fictícios por Supabase Auth Admin API. A função `erp-homolog-bootstrap` foi imediatamente substituída por código inerte que responde 410 (verificado). Nenhuma credencial ou token foi versionado. Em novo ciclo, provisionar ou redefinir via processo administrativo autorizado, sem incorporar senha no frontend.
 
@@ -84,6 +90,8 @@ Aprovado exclusivamente o ciclo em homologação: MFA administrativo real, conte
 - Teste Chromium real usando relay HTTPS do ambiente de execução (sem respostas mockadas): login de usuário fictício, somente unidade A; disponibilidade e conflito; criação 120 min; medição 105px contra linha 57px, rowspan=2; persistência após recarga; 409 na tentativa duplicada; início/conclusão; logout sem dados remanescentes na tela.
 - Harness: 28 casos e 166 asserts aprovados; HTTP Node/Edge fixtures: 22/22. QA lint, typechecks e build aprovados (aviso de chunk grande permanece).
 - Conta QA fictícia adicional provisionada por Auth Admin (recepção somente unidade A); senha fora do Git. Bootstrap temporário encerrado, v4 responde 410. Dados de teste preservados; sem dados de clientes.
-- A publicação da interface, configuração CORS de origem HTTPS externa e teste externo ainda pendentes; não habilitar wildcard nem origem de produção. Acesso atual do gateway: health público, não comprova banco sozinho.
+- A publicação externa e o CORS exato foram concluídos no CICLO 017. Ainda falta o aceite
+  manual do proprietário com credencial fictícia e o teste completo de login pelo domínio
+  Railway; health público e tela de login, isoladamente, não comprovam autorização de banco.
 
 Reprodução do teste de navegador: instalar Playwright/Chromium em ambiente de QA, com Vite rodando localhost:5173 e chave pública do Supabase configurada, executar `node tests/homologation/browser-agenda.cjs /caminho/privado/qa.json YYYY-MM-DD` (data vazia, conta fictícia restrita à unidade A). JSON privado com url/email/password; nunca versionar. `ERP_QA_CHROMIUM` é opcional para binário específico; `ERP_QA_HTTPS_RELAY=1` permite apenas relay real ao domínio Supabase, para ambiente com restrições de rede; nenhuma resposta simulada. `ERP_QA_SCREENSHOT` define destino opcional da captura.

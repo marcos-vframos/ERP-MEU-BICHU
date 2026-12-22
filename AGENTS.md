@@ -136,3 +136,13 @@ Regras de convivência:
 - ChatGPT assume frontend e backend integralmente; branch dev/chatgpt é o único desenvolvimento ativo; preservar main e histórico de ambas as IAs.
 - Agenda real separada na rota `/homologacao/agenda`, autenticação Supabase e escopo RLS; ERP demo não implica acesso real. Sem fallback, sem JWT para ambiente arbitrário.
 - QA: lint estrito, ambos typechecks, build, harness e teste navegador com Supabase real. Não publicar a main/produção sem aprovação.
+
+## 9. Decisão de engenharia — CICLO 017 (22/12/2026)
+
+- Homologação web isolada publicada no Railway, projeto `erp-meu-bichu-homologacao`,
+  ambiente `homologacao`, serviço `erp-web-homologacao`; nenhum recurso da produção foi
+  alterado.
+- Fonte fixa na branch `dev/chatgpt`; build reproduzível por Dockerfile e lockfile raiz.
+  Origem oficial: `https://erp-web-homologacao-homologacao.up.railway.app`.
+- Edge Function `erp-agenda` v2 autoriza exatamente essa origem HTTPS, sem wildcard;
+  CORS preflight validado. Demais módulos continuam demo e a main permanece sem merge.

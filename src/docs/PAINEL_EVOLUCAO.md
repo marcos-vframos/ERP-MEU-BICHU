@@ -4,13 +4,29 @@
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
 
+## CICLO 017 — Homologação externa navegável (22/12/2026)
+
+- Publicação isolada concluída no Railway: projeto `erp-meu-bichu-homologacao`, ambiente
+  `homologacao`, serviço `erp-web-homologacao`, fonte `dev/chatgpt`.
+- Link oficial: https://erp-web-homologacao-homologacao.up.railway.app; rota real da agenda:
+  `/homologacao/agenda`. HTTP 200, fallback SPA e alternância claro/escuro verificados.
+- Build tornado reproduzível com `package-lock.json` raiz e Dockerfile. Corrigido hook React
+  chamado em `try/catch`; o `RetailStateProvider` já envolve obrigatoriamente o
+  `PurchaseStateProvider`.
+- Edge Function `erp-agenda` v2 publicada no Supabase exclusivo de homologação. Preflight
+  externo respondeu 204 com a origem Railway exata; sem wildcard e sem chave privilegiada.
+- QA: oxlint com `--deny-warnings`, typechecks app/node, build Vite e teste do handler Edge
+  verdes. O aviso de bundle JS grande (~3,04 MB; 731,57 kB gzip) permanece como dívida de
+  desempenho. Produção e main não foram alteradas; demais módulos continuam demo.
+
 ## CICLO 016 — Centralização e primeira operação da agenda ponta a ponta
 
 - Handoff Skip v0.0.79, main `259e2f79`, recebido. ChatGPT agora desenvolve todas as camadas; documentos históricos reconciliados preservando conteúdo.
 - A agenda real foi implementada em rota própria `/homologacao/agenda`, com login/logout Supabase, seleção de empresa/unidade autorizada por membership/RLS, catálogo filtrado, reserva estrita, disponibilidade, conflito e ações de status. Modo demo continua independente. Sem dados reais de clientes.
 - QA frontend: oxlint 0/0, typechecks app/node e build verdes; harness 28 casos, 166 asserts, zero falhas; backend HTTP 22/22.
 - Navegador Chromium com Vite local e relay HTTPS real (rede direta do navegador bloqueada pelo ambiente): login, unidade A, disponibilidade/conflito, criação de reserva de 120 min, rowspan 2 e altura visual 105px versus 57px da linha, recarga, 409 na tentativa duplicada, início/conclusão e logout aprovados. Modo claro/escuro. Registros fictícios em homologação. API remota real, nenhuma resposta simulada nesses testes.
-- Ainda falta publicar a interface revisada no domínio autorizado e validar acesso externo; link Skip entregue na transferência não contém as mudanças deste PR. Não houve merge, alteração em produção ou contratação. Demais módulos permanecem demo.
+- A interface deste ciclo foi publicada posteriormente no CICLO 017. Não houve merge ou
+  alteração em produção. Demais módulos permanecem demo.
 
 ## CICLO 015 — Transferência integral do desenvolvimento ao ChatGPT
 
