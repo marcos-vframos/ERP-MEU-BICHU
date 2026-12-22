@@ -7,6 +7,7 @@ export type HomologUnit = {
   name: string
   companyName: string
   timezone: string
+  roles: string[]
 }
 const SERVICE_TYPES = new Set<string>([
   'banho',
@@ -25,7 +26,7 @@ export async function loadAuthorizedUnits(userId: string): Promise<HomologUnit[]
   const [members, companies, units] = await Promise.all([
     supabase
       .from('erp_memberships')
-      .select('company_id,unit_id')
+      .select('company_id,unit_id,role')
       .eq('user_id', userId)
       .eq('active', true),
     supabase.from('erp_companies').select('id,name').eq('active', true),
@@ -50,6 +51,11 @@ export async function loadAuthorizedUnits(userId: string): Promise<HomologUnit[]
             name: u.name,
             companyName: company.name,
             timezone: u.timezone_name,
+            roles: members.data
+              .filter(
+                (m) => m.company_id === u.company_id && (m.unit_id === u.id || m.unit_id === null),
+              )
+              .map((m) => m.role),
           },
         ]
       : []

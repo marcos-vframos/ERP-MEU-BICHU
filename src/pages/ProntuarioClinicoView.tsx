@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { PrescriptionKind, PrescriptionRecord } from '@/types/petErp'
+import { ClinicalRecordScope, PrescriptionKind, PrescriptionRecord } from '@/types/petErp'
 import {
   Activity,
   AlertTriangle,
@@ -31,6 +31,7 @@ import {
   FileText,
   FlaskConical,
   HeartPulse,
+  History,
   Pill,
   Printer,
   Search,
@@ -74,12 +75,30 @@ const WATER_LABEL: Record<string, string> = {
   reduzido: 'Reduzido',
 }
 
-export const ProntuarioClinicoView: React.FC = () => {
+const searchableName = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('pt-BR')
+    .trim()
+
+const SHIFT_NAMES = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' }
+
+export const ProntuarioClinicoView: React.FC<{
+  initialPetId?: string
+  initialTab?: 'anamnese' | 'historico'
+}> = ({ initialPetId, initialTab = 'anamnese' }) => {
   const {
     pets,
     tutors,
     currentCompany,
+    currentUnit,
     currentProfile,
+    appointments,
+    clinicalDocuments,
+    beds,
+    stays,
+    evolutions,
     anamnesisRecords,
     weightEntries,
     vaccines,
@@ -100,18 +119,25 @@ export const ProntuarioClinicoView: React.FC = () => {
     clearFocusedPet,
   } = useAppState()
   const [selectedPetId, setSelectedPetId] = useState<string>(
-    focusedPetId && pets.some((p) => p.id === focusedPetId) ? focusedPetId : pets[0]?.id || '',
+    initialPetId ||
+      focusedPetId ||
+      pets.find((p) => p.authorizedCompanies.includes(currentCompany.id))?.id ||
+      '',
   )
   const [searchTerm, setSearchTerm] = useState('')
+  const [viewTab, setViewTab] = useState<string>(initialTab)
 
   // Quando outra tela pede foco em um pet (ex.: Tutores e Pets → Prontuário),
   // aplica a seleção e limpa o pedido para não re focar em visitas seguintes
   useEffect(() => {
-    if (focusedPetId && pets.some((p) => p.id === focusedPetId)) {
+    if (
+      focusedPetId &&
+      pets.some((p) => p.id === focusedPetId && p.authorizedCompanies.includes(currentCompany.id))
+    ) {
       setSelectedPetId(focusedPetId)
       clearFocusedPet()
     }
-  }, [focusedPetId, pets, clearFocusedPet])
+  }, [focusedPetId, pets, clearFocusedPet, currentCompany.id])
 
   // Dialogs do módulo clínico
   const [anamnesisOpen, setAnamnesisOpen] = useState(false)
@@ -162,44 +188,108 @@ export const ProntuarioClinicoView: React.FC = () => {
 
   const filteredPets = pets.filter(
     (p) =>
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      tutors
-        .find((t) => t.id === p.tutorId)
-        ?.name.toLowerCase()
-        .includes(searchTerm.toLowerCase()),
+      p.authorizedCompanies.includes(currentCompany.id) &&
+      (searchableName(p.name).includes(searchableName(searchTerm)) ||
+        searchableName(tutors.find((t) => t.id === p.tutorId)?.name || '').includes(
+          searchableName(searchTerm),
+        )),
   )
 
-  const pet = pets.find((p) => p.id === selectedPetId) || pets[0]
+  const pet = filteredPets.find((p) => p.id === selectedPetId) || filteredPets[0]
   const tutor = pet ? tutors.find((t) => t.id === pet.tutorId) : undefined
-  const petAnamnesis = useMemo(
-    () => anamnesisRecords.filter((r) => r.petId === pet?.id),
-    [anamnesisRecords, pet?.id],
+  // The demo has shared pet identities; clinical records are only shown at their recorded origin.
+  const inScope = (r: ClinicalRecordScope & { petId: string }) =>
+    r.petId === pet?.id && r.companyId === currentCompany.id && r.unitId === currentUnit.id
+  const petAnamnesis = anamnesisRecords.filter(inScope)
+  const petWeights = weightEntries.filter(inScope)
+  const petVaccines = vaccines.filter(inScope)
+  const petExams = exams.filter(inScope)
+  const petPrescriptions = prescriptions.filter(inScope)
+  const petTreatments = treatments.filter(inScope)
+  const petFeedbacks = tutorFeedbacks.filter(inScope)
+  const petNotes = clinicalNotes.filter(inScope)
+  const petDocuments = clinicalDocuments.filter(inScope)
+  const petAppointments = appointments.filter((a) => inScope(a) && a.status !== 'cancelled')
+  const petStays = stays.filter(
+    (stay) =>
+      stay.petId === pet?.id &&
+      beds.some(
+        (b) =>
+          b.id === stay.bedId && b.companyId === currentCompany.id && b.unitId === currentUnit.id,
+      ),
   )
-  const petWeights = useMemo(
-    () => weightEntries.filter((w) => w.petId === pet?.id),
-    [weightEntries, pet?.id],
-  )
-  const petVaccines = useMemo(
-    () => vaccines.filter((v) => v.petId === pet?.id),
-    [vaccines, pet?.id],
-  )
-  const petExams = useMemo(() => exams.filter((e) => e.petId === pet?.id), [exams, pet?.id])
-  const petPrescriptions = useMemo(
-    () => prescriptions.filter((p) => p.petId === pet?.id),
-    [prescriptions, pet?.id],
-  )
-  const petTreatments = useMemo(
-    () => treatments.filter((t) => t.petId === pet?.id),
-    [treatments, pet?.id],
-  )
-  const petFeedbacks = useMemo(
-    () => tutorFeedbacks.filter((f) => f.petId === pet?.id),
-    [tutorFeedbacks, pet?.id],
-  )
-  const petNotes = useMemo(
-    () => clinicalNotes.filter((n) => n.petId === pet?.id),
-    [clinicalNotes, pet?.id],
-  )
+  const historyRows = [
+    ...petAppointments.map((a) => ({
+      id: a.id,
+      date: a.date + ' ' + a.timeSlot,
+      label: 'Atendimento',
+      title: a.serviceLabel,
+      body: a.staffName + ' · ' + a.status,
+    })),
+    ...petNotes.map((n) => ({
+      id: n.id,
+      date: n.date,
+      label: 'Anotação clínica',
+      title: n.title,
+      body: n.body + ' · ' + n.authorName,
+    })),
+    ...petAnamnesis.map((n) => ({
+      id: n.id,
+      date: n.date,
+      label: 'Anamnese',
+      title: n.chiefComplaint,
+      body: n.authorName,
+    })),
+    ...petVaccines.map((v) => ({
+      id: v.id,
+      date: v.appliedAt,
+      label: 'Vacina aplicada',
+      title: v.name,
+      body: v.veterinarian + ' · Lote: ' + v.batch,
+    })),
+    ...petExams.map((e) => ({
+      id: e.id,
+      date: e.date,
+      label: 'Exame',
+      title: e.title,
+      body: e.resultsSummary,
+    })),
+    ...petPrescriptions.map((r) => ({
+      id: r.id,
+      date: r.date,
+      label: 'Prescrição (não comprova administração)',
+      title: r.medication,
+      body: r.dose + ' · ' + r.frequency + ' · ' + r.authorName,
+    })),
+    ...petTreatments.map((r) => ({
+      id: r.id,
+      date: r.date,
+      label: 'Tratamento prescrito',
+      title: r.name,
+      body: r.notes,
+    })),
+    ...petWeights.map((w) => ({
+      id: w.id,
+      date: w.date,
+      label: 'Peso / BCS',
+      title: w.weightKg + ' kg · BCS ' + w.bcs,
+      body: w.authorName,
+    })),
+    ...petFeedbacks.map((f) => ({
+      id: f.id,
+      date: f.date,
+      label: 'Devolutiva',
+      title: f.summary,
+      body: f.authorName,
+    })),
+    ...petDocuments.map((d) => ({
+      id: d.id,
+      date: d.date,
+      label: 'Documento clínico',
+      title: d.title,
+      body: d.content,
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date))
 
   const todayStr = new Date().toISOString().slice(0, 10)
   const in30Days = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
@@ -386,7 +476,8 @@ export const ProntuarioClinicoView: React.FC = () => {
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Anamnese estruturada, evolução de peso/BCS, vacinas com lote, exames, prescrições e
-            devolutiva ao tutor — {currentCompany.name}.
+            devolutiva ao tutor — {currentCompany.name} / {currentUnit.name}. Dados fictícios da
+            sessão demo.
           </p>
         </div>
         {canEditClinical ? (
@@ -415,6 +506,7 @@ export const ProntuarioClinicoView: React.FC = () => {
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
               <Input
                 placeholder="Buscar pet ou tutor..."
+                aria-label="Buscar histórico por animal ou tutor"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-8 text-xs h-8"
@@ -422,6 +514,11 @@ export const ProntuarioClinicoView: React.FC = () => {
             </div>
           </CardHeader>
           <CardContent className="p-0 max-h-[560px] overflow-y-auto">
+            {filteredPets.length === 0 && (
+              <p className="p-3 text-xs text-muted-foreground">
+                Nenhum paciente encontrado nesta empresa.
+              </p>
+            )}
             {filteredPets.map((p) => {
               const isActive = p.id === pet?.id
               return (
@@ -478,8 +575,11 @@ export const ProntuarioClinicoView: React.FC = () => {
                 </CardHeader>
               </Card>
 
-              <Tabs defaultValue="anamnese" className="space-y-4">
+              <Tabs value={viewTab} onValueChange={setViewTab} className="space-y-4">
                 <TabsList className="bg-muted/50 p-1 border border-border flex-wrap h-auto">
+                  <TabsTrigger value="historico" className="text-xs gap-1.5">
+                    <History className="w-3.5 h-3.5" /> Histórico
+                  </TabsTrigger>
                   <TabsTrigger value="anamnese" className="text-xs gap-1.5">
                     <ClipboardList className="w-3.5 h-3.5" /> Anamnese
                   </TabsTrigger>
@@ -502,6 +602,85 @@ export const ProntuarioClinicoView: React.FC = () => {
                     <FileText className="w-3.5 h-3.5" /> Devolutiva
                   </TabsTrigger>
                 </TabsList>
+
+                <TabsContent value="historico" className="space-y-4">
+                  <h2 className="text-sm font-semibold">Histórico de {pet.name}</h2>
+                  {petStays.length > 0 && (
+                    <section className="space-y-2">
+                      <h3 className="text-sm font-medium">Internações e evolução de turno</h3>
+                      {petStays.map((stay) => (
+                        <Card key={stay.id} className="p-4 space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <strong>Internação · {stay.admittedAt}</strong>
+                            <Badge variant="outline">
+                              {stay.status === 'internado' ? 'Internado' : 'Alta concedida'}
+                            </Badge>
+                          </div>
+                          <p>{stay.reason}</p>
+                          {evolutions
+                            .filter((ev) => ev.stayId === stay.id)
+                            .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
+                            .map((ev) => (
+                              <div key={ev.id} className="bg-muted/40 rounded-md p-3 space-y-1">
+                                <p className="font-medium">
+                                  {SHIFT_NAMES[ev.shift]}
+                                  {ev.shiftDate ? ' · ' + ev.shiftDate : ''}
+                                </p>
+                                <p className="text-muted-foreground">
+                                  {ev.recordedAt} · {ev.authorName}
+                                </p>
+                                <p>{ev.observation}</p>
+                                {ev.medicationAdministrations?.length ? (
+                                  <div className="pt-2 space-y-1">
+                                    <p className="font-medium">
+                                      Medicamentos administrados neste turno
+                                    </p>
+                                    {ev.medicationAdministrations.map((m) => (
+                                      <div key={m.id}>
+                                        <p>
+                                          <strong>{m.medication}</strong> · {m.dose} · {m.route}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                          {m.administeredAt} · Registrado por {m.recordedBy}
+                                        </p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : ev.medicationsGiven ? (
+                                  <p className="text-muted-foreground">
+                                    Medicação indicada no registro anterior, sem detalhes de nome e
+                                    dose.
+                                  </p>
+                                ) : (
+                                  <p className="text-muted-foreground">
+                                    Nenhuma administração detalhada neste registro.
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                        </Card>
+                      ))}
+                    </section>
+                  )}
+                  <section className="space-y-2">
+                    <h3 className="text-sm font-medium">Registros clínicos</h3>
+                    {historyRows.length === 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Não há registros clínicos desta origem para este animal.
+                      </p>
+                    )}
+                    {historyRows.map((row) => (
+                      <div className="rounded-lg bg-muted/30 p-3 space-y-1 text-xs" key={row.id}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Badge variant="outline">{row.label}</Badge>
+                          <time className="text-muted-foreground">{row.date}</time>
+                        </div>
+                        <p className="font-medium">{row.title}</p>
+                        <p className="whitespace-pre-wrap">{row.body}</p>
+                      </div>
+                    ))}
+                  </section>
+                </TabsContent>
 
                 {/* Anamnese */}
                 <TabsContent value="anamnese" className="space-y-3">
@@ -779,15 +958,20 @@ export const ProntuarioClinicoView: React.FC = () => {
 
                 {/* Prescrições */}
                 <TabsContent value="prescricoes" className="space-y-3">
-                  {canEditClinical && (
-                    <Button
-                      size="sm"
-                      className="text-xs gap-1.5"
-                      onClick={() => setPrescriptionOpen(true)}
-                    >
-                      <Pill className="w-3.5 h-3.5" /> Nova prescrição
+                  <div className="flex gap-2 flex-wrap">
+                    {canEditClinical && (
+                      <Button
+                        size="sm"
+                        className="text-xs gap-1.5"
+                        onClick={() => setPrescriptionOpen(true)}
+                      >
+                        <Pill className="w-3.5 h-3.5" /> Nova prescrição
+                      </Button>
+                    )}
+                    <Button size="sm" variant="outline" onClick={() => setViewTab('historico')}>
+                      <Search className="w-3.5 h-3.5" /> Buscar histórico
                     </Button>
-                  )}
+                  </div>
                   {petPrescriptions.map((p) => (
                     <Card key={p.id} className="border shadow-sm p-4 text-xs space-y-1.5">
                       <div className="flex items-center justify-between">

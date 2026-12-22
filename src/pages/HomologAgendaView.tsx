@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
+import { ClinicalWorkspace } from '@/components/clinical/ClinicalWorkspace'
 import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
 import { QuickRegistration } from '@/components/agenda/QuickRegistration'
 import { GRID_START, GRID_END, slotToMinutes } from '@/components/agenda/agendaGridLayout'
@@ -232,9 +233,10 @@ export function HomologAgendaView() {
 function AuthorizedAgenda({ userId }: { userId: string }) {
   const [units, setUnits] = useState<HomologUnit[]>([])
   const [unitId, setUnitId] = useState('')
-  const [section, setSection] = useState<'agenda' | 'registry'>(() =>
-    new URLSearchParams(window.location.search).get('area') === 'cadastro' ? 'registry' : 'agenda',
-  )
+  const [section, setSection] = useState<'agenda' | 'registry' | 'clinical'>(() => {
+    const area = new URLSearchParams(window.location.search).get('area')
+    return area === 'cadastro' ? 'registry' : area === 'clinica' ? 'clinical' : 'agenda'
+  })
   const [registryBusy, setRegistryBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -258,6 +260,8 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
     }
   }, [userId])
   const unit = units.find((u) => u.id === unitId)
+  const clinicalAccess = unit?.roles.some((r) => r === 'vet' || r === 'vet_assistant')
+  const selectedSection = section === 'clinical' && !clinicalAccess ? 'agenda' : section
   return (
     <>
       <ErrorNotice message={error} />
@@ -286,24 +290,44 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
       )}
       {unit ? (
         <div className="space-y-5">
-          <nav aria-label="Áreas de homologação" className="flex gap-2">
+          <nav aria-label="Áreas de homologação" className="flex gap-2 flex-wrap">
             <Button
-              variant={section === 'agenda' ? 'default' : 'secondary'}
+              variant={selectedSection === 'agenda' ? 'default' : 'secondary'}
               disabled={registryBusy}
               onClick={() => setSection('agenda')}
             >
               Agenda
             </Button>
             <Button
-              variant={section === 'registry' ? 'default' : 'secondary'}
+              variant={selectedSection === 'registry' ? 'default' : 'secondary'}
               disabled={registryBusy}
               onClick={() => setSection('registry')}
             >
               Tutores e animais
             </Button>
+            {clinicalAccess && (
+              <Button
+                variant={selectedSection === 'clinical' ? 'default' : 'secondary'}
+                disabled={registryBusy}
+                onClick={() => setSection('clinical')}
+              >
+                Prontuário e internação
+              </Button>
+            )}
           </nav>
-          {section === 'agenda' ? (
+          {section === 'clinical' && !clinicalAccess && (
+            <p role="status" className="text-muted-foreground text-sm">
+              Área clínica restrita ao perfil Veterinário ou Auxiliar autorizado.
+            </p>
+          )}
+          {selectedSection === 'agenda' ? (
             <UnitAgenda key={userId + ':' + unit.id} unit={unit} userId={userId} />
+          ) : selectedSection === 'clinical' ? (
+            <ClinicalWorkspace
+              key={userId + ':' + unit.id}
+              unit={unit}
+              onBusyChange={setRegistryBusy}
+            />
           ) : (
             <RegistryDirectory
               key={userId + ':' + unit.id}

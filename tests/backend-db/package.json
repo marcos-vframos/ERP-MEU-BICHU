@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test-foundation.mjs && node test-agenda.mjs --contract && node test-quick-registration.mjs",
-    "test:native": "node test-agenda.mjs --native --contract && node test-quick-registration.mjs --native"
+    "test": "node test-foundation.mjs && node test-agenda.mjs --contract && node test-quick-registration.mjs && node test-clinical.mjs",
+    "test:native": "node test-agenda.mjs --native --contract && node test-quick-registration.mjs --native && node test-clinical.mjs --native"
   },
   "keywords": [],
   "author": "",

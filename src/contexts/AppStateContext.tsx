@@ -27,6 +27,7 @@ import {
   HospitalizationBed,
   HospitalizationStay,
   HospitalizationEvolution,
+  HospitalizationAdministrationInput,
   ShiftPeriod,
   StockItem,
   TeamMemberStatusMap,
@@ -309,7 +310,8 @@ interface AppStateContextType {
     observation: string
     appetite: boolean
     hydration: boolean
-    medicationsGiven: boolean
+    shiftDate: string
+    medicationAdministrations: HospitalizationAdministrationInput[]
   }) => boolean
 
   // Gestão de acessos (Fase 1): estado de liberação/revogação em memória
@@ -458,6 +460,30 @@ const AppStateContext = createContext<AppStateContextType | undefined>(undefined
 
 const IDEMPOTENCY_STORAGE_KEY = 'meubichu_idempotency_cache'
 
+/** Hora civil da demo, sem converter para UTC. */
+export function clinicalLocalDateTime(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+export function clinicalShiftWindow(
+  day: string,
+  shift: ShiftPeriod,
+): { start: Date; end: Date } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null
+  const start = new Date(day + 'T00:00')
+  if (Number.isNaN(start.getTime()) || clinicalLocalDateTime(start).slice(0, 10) !== day)
+    return null
+  start.setHours(shift === 'manha' ? 6 : shift === 'tarde' ? 12 : 18)
+  const end = new Date(start)
+  end.setHours(end.getHours() + (shift === 'noite' ? 12 : 6))
+  return { start, end }
+}
+
+const demoClinicScope = { companyId: 'comp_clinica', unitId: 'unit_clinica_matriz' }
+const scopedDemoClinicRecords = <T extends object>(records: T[]): T[] =>
+  records.map((record) => ({ ...demoClinicScope, ...record }))
+
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentProfile, setCurrentProfile] = useState<DemoProfile>(DEMO_PROFILES[0])
   const [currentCompanyId, setCurrentCompanyId] = useState<string>(DEMO_COMPANIES[0].id)
@@ -466,16 +492,32 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [appointments, setAppointments] = useState<AppointmentRecord[]>(DEMO_APPOINTMENTS)
   const [tutors, setTutors] = useState<TutorContact[]>(DEMO_TUTORS)
   const [pets, setPets] = useState<PetRecord[]>(DEMO_PETS)
-  const [vaccines, setVaccines] = useState<ClinicalVaccine[]>(DEMO_VACCINES)
-  const [exams, setExamsState] = useState<ClinicalExam[]>(DEMO_EXAMS)
-  const [clinicalNotes, setClinicalNotes] = useState<ClinicalNote[]>(DEMO_NOTES)
+  const [vaccines, setVaccines] = useState<ClinicalVaccine[]>(() =>
+    scopedDemoClinicRecords(DEMO_VACCINES),
+  )
+  const [exams, setExamsState] = useState<ClinicalExam[]>(() => scopedDemoClinicRecords(DEMO_EXAMS))
+  const [clinicalNotes, setClinicalNotes] = useState<ClinicalNote[]>(() =>
+    scopedDemoClinicRecords(DEMO_NOTES).map((note) =>
+      note.id === 'note_3'
+        ? { ...note, companyId: 'comp_grooming', unitId: 'unit_grooming_itaim' }
+        : note,
+    ),
+  )
   const [products] = useState<CatalogProduct[]>(DEMO_PRODUCTS)
 
   // Dados do módulo clínica veterinária
-  const [anamnesisRecords, setAnamnesisRecords] = useState<AnamnesisRecord[]>(DEMO_ANAMNESIS)
-  const [weightEntries, setWeightEntries] = useState<WeightEntry[]>(DEMO_WEIGHTS)
-  const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>(DEMO_PRESCRIPTIONS)
-  const [tutorFeedbacks, setTutorFeedbacks] = useState<TutorFeedback[]>(DEMO_FEEDBACKS)
+  const [anamnesisRecords, setAnamnesisRecords] = useState<AnamnesisRecord[]>(() =>
+    scopedDemoClinicRecords(DEMO_ANAMNESIS),
+  )
+  const [weightEntries, setWeightEntries] = useState<WeightEntry[]>(() =>
+    scopedDemoClinicRecords(DEMO_WEIGHTS),
+  )
+  const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>(() =>
+    scopedDemoClinicRecords(DEMO_PRESCRIPTIONS),
+  )
+  const [tutorFeedbacks, setTutorFeedbacks] = useState<TutorFeedback[]>(() =>
+    scopedDemoClinicRecords(DEMO_FEEDBACKS),
+  )
   const [triages, setTriages] = useState<TriageRecord[]>(DEMO_TRIAGES)
   const [discharges, setDischarges] = useState<ClinicalDischarge[]>([])
   const [beds] = useState<HospitalizationBed[]>(DEMO_BEDS)
@@ -493,10 +535,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [teamStatus, setTeamStatus] = useState<TeamMemberStatusMap>(DEMO_TEAM_STATUS)
   const [meuBichuLinks, setMeuBichuLinks] = useState<MeuBichuLink[]>(DEMO_MEU_BICHU_LINKS)
   const [meuBichuEvents, setMeuBichuEvents] = useState<MeuBichuEvent[]>(DEMO_MEU_BICHU_EVENTS)
-  const [treatments, setTreatments] = useState<TreatmentRecord[]>(DEMO_TREATMENTS)
+  const [treatments, setTreatments] = useState<TreatmentRecord[]>(() =>
+    scopedDemoClinicRecords(DEMO_TREATMENTS),
+  )
   // Documentos clínicos do painel do profissional (raio-x, laudo, encaminhamento…)
-  const [clinicalDocuments, setClinicalDocuments] =
-    useState<ClinicalDocument[]>(DEMO_CLINICAL_DOCUMENTS)
+  const [clinicalDocuments, setClinicalDocuments] = useState<ClinicalDocument[]>(() =>
+    scopedDemoClinicRecords(DEMO_CLINICAL_DOCUMENTS),
+  )
   // Conector de destino escolhido no painel Meu Bichu (fila classificada por escopo)
   const [meuBichuTargetConnector, setMeuBichuTargetConnector] =
     useState<MeuBichuConnectorType>('erp_app')
@@ -642,6 +687,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setClinicalNotes((prev) => [
       {
         id: `note_${Date.now()}`,
+        companyId: apt.companyId,
+        unitId: apt.unitId,
         petId: apt.petId,
         appointmentId: apt.id,
         authorName: currentProfile.name,
@@ -687,6 +734,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const doc: ClinicalDocument = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `doc_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -1536,6 +1585,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const newNote: ClinicalNote = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `note_${Date.now()}`,
       petId: data.petId,
       authorName: currentProfile.name,
@@ -1567,6 +1618,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const newVac: ClinicalVaccine = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `vac_${Date.now()}`,
       petId: data.petId,
       name: data.name,
@@ -1913,6 +1966,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newRecord: AnamnesisRecord = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `ana_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -1938,6 +1993,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newEntry: WeightEntry = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `wei_${Date.now()}`,
       petId: data.petId,
       date: new Date().toISOString().slice(0, 10),
@@ -1978,6 +2035,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newPrescription: PrescriptionRecord = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `pre_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -2005,6 +2064,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setClinicalNotes((prev) => [
       {
         id: `note_${Date.now()}`,
+        companyId: currentCompany.id,
+        unitId: currentUnit.id,
         petId: data.petId,
         appointmentId: data.appointmentId,
         authorName: currentProfile.name,
@@ -2021,6 +2082,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // Tratamento vira registro próprio (aba Tratamentos do pet) e evento Meu Bichu
     if (isTratamento) {
       const treatment: TreatmentRecord = {
+        companyId: currentCompany.id,
+        unitId: currentUnit.id,
         id: `trm_${Date.now()}`,
         petId: data.petId,
         appointmentId: data.appointmentId,
@@ -2078,6 +2141,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newFeedback: TutorFeedback = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `fb_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -2105,6 +2170,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newExam: ClinicalExam = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `ex_${Date.now()}`,
       petId: data.petId,
       title: data.title,
@@ -2177,15 +2244,29 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const tutor = tutors.find((t) => t.id === pet?.tutorId)
     const bed = beds.find((b) => b.id === data.bedId)
     const occupied = stays.some((s) => s.bedId === data.bedId && s.status === 'internado')
-    if (!pet || !bed) {
-      toast.error('Paciente ou leito inválido.')
+    if (
+      !pet ||
+      !bed ||
+      !pet.authorizedCompanies.includes(currentCompany.id) ||
+      bed.companyId !== currentCompany.id ||
+      bed.unitId !== currentUnit.id
+    ) {
+      toast.error('Paciente ou leito inválido para a unidade ativa.')
       return false
     }
-    if (occupied) {
-      toast.error('Este leito já está ocupado por outro paciente.')
+    if (
+      occupied ||
+      stays.some(
+        (s) =>
+          s.petId === pet.id &&
+          s.status === 'internado' &&
+          beds.some((b) => b.id === s.bedId && b.companyId === currentCompany.id),
+      )
+    ) {
+      toast.error('Leito ou paciente já possui internação ativa.')
       return false
     }
-    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const timestamp = clinicalLocalDateTime().replace('T', ' ')
     const newStay: HospitalizationStay = {
       id: `stay_${Date.now()}`,
       bedId: data.bedId,
@@ -2210,6 +2291,15 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const stay = stays.find((s) => s.id === stayId)
     if (!stay) return
     const bed = beds.find((b) => b.id === stay.bedId)
+    if (
+      !bed ||
+      bed.companyId !== currentCompany.id ||
+      bed.unitId !== currentUnit.id ||
+      stay.status !== 'internado'
+    ) {
+      toast.error('Internação ativa não encontrada na unidade.')
+      return
+    }
     setStays((prev) => prev.map((s) => (s.id === stayId ? { ...s, status: 'alta_concedida' } : s)))
     toast.success(
       `Alta hospitalar concedida: ${stay.petName} (leito ${bed?.code || '-'}) liberado.`,
@@ -2222,15 +2312,58 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     observation: string
     appetite: boolean
     hydration: boolean
-    medicationsGiven: boolean
+    shiftDate: string
+    medicationAdministrations: HospitalizationAdministrationInput[]
   }) => {
     if (!canEditClinical) {
       toast.error('Evolução de internação exige CRMV ativo.')
       return false
     }
-    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const stay = stays.find((s) => s.id === data.stayId && s.status === 'internado')
+    const bed = beds.find((b) => b.id === stay?.bedId)
+    const window = clinicalShiftWindow(data.shiftDate, data.shift)
+    if (!stay || !bed || bed.companyId !== currentCompany.id || bed.unitId !== currentUnit.id) {
+      toast.error('Internação ativa não encontrada na unidade.')
+      return false
+    }
+    if (
+      !data.observation.trim() ||
+      !window ||
+      window.start > new Date() ||
+      window.end <= new Date(stay.admittedAt.replace(' ', 'T'))
+    ) {
+      toast.error('Informe uma evolução válida de um turno dentro da internação.')
+      return false
+    }
+    if (
+      data.medicationAdministrations.length > 30 ||
+      data.medicationAdministrations.some((m) => {
+        const when = new Date(m.administeredAt)
+        return (
+          !m.medication.trim() ||
+          !m.dose.trim() ||
+          !m.route.trim() ||
+          m.medication.length > 120 ||
+          m.dose.length > 80 ||
+          m.route.length > 80 ||
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(m.administeredAt) ||
+          Number.isNaN(when.getTime()) ||
+          clinicalLocalDateTime(when) !== m.administeredAt ||
+          when < window.start ||
+          when >= window.end ||
+          when > new Date() ||
+          when < new Date(stay.admittedAt.replace(' ', 'T'))
+        )
+      })
+    ) {
+      toast.error(
+        'Revise medicamento, dose, via e horário: a administração deve ter ocorrido no turno e dentro da internação.',
+      )
+      return false
+    }
+    const timestamp = clinicalLocalDateTime().replace('T', ' ')
     const newEvolution: HospitalizationEvolution = {
-      id: `evo_${Date.now()}`,
+      id: `evo_${crypto.randomUUID()}`,
       stayId: data.stayId,
       shift: data.shift,
       recordedAt: timestamp,
@@ -2238,7 +2371,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       observation: data.observation,
       appetite: data.appetite,
       hydration: data.hydration,
-      medicationsGiven: data.medicationsGiven,
+      shiftDate: data.shiftDate,
+      medicationsGiven: data.medicationAdministrations.length > 0,
+      medicationAdministrations: data.medicationAdministrations.map((m) => ({
+        id: crypto.randomUUID(),
+        medication: m.medication.trim(),
+        dose: m.dose.trim(),
+        route: m.route.trim(),
+        administeredAt: m.administeredAt.replace('T', ' '),
+        recordedBy: currentProfile.name,
+      })),
     }
     setEvolutions((prev) => [newEvolution, ...prev])
     toast.success('Evolução de turno registrada.')

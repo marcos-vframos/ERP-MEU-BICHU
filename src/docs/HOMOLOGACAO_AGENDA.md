@@ -103,3 +103,5 @@ Reprodução do teste de navegador: instalar Playwright/Chromium em ambiente de 
 - Conta teste solicitada criada via Auth signup; confirmação da caixa postal e vínculo de recepção pendentes. Nenhuma senha no repositório. Não confundir publicação com aceite autenticado.
 
 Ciclo 019: arquivo local `20261222182835_ciclo_019_registry.sql` aplicado exclusivamente na homologação como versão remota `20261222183547`. Rota de cadastro: `/homologacao/agenda?area=cadastro`.
+
+Ciclo 020: migração `20261222210906_ciclo_020_clinical.sql` aplicada exclusivamente no Supabase homologação como versão remota `20261222211344`; rota `/homologacao/agenda?area=clinica`, perfil clínico explícito obrigatório.
