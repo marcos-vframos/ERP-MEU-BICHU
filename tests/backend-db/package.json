@@ -1,0 +1,21 @@
+{
+  "name": "erp-db-lab",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test-foundation.mjs && node test-agenda.mjs --contract && node test-quick-registration.mjs && node test-clinical.mjs",
+    "test:native": "node test-agenda.mjs --native --contract && node test-quick-registration.mjs --native && node test-clinical.mjs --native"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@electric-sql/pglite": "0.3.14"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.16.3"
+  }
+}

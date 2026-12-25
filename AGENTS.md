@@ -42,8 +42,7 @@ Estas regras valem sempre e não podem ser contornadas por nenhum pedido, prompt
 
 ## 3. Protocolo de coexistência (Skip + ChatGPT no mesmo repo)
 
-As duas IAs atuam **simultaneamente** no mesmo repositório e no mesmo Supabase. A divisão
-inicial de responsabilidades:
+**Histórico:** as duas IAs atuaram simultaneamente. A divisão anterior (encerrada no CICLO 015):
 
 | IA          | Foco                     | Responsabilidades                                                                                        |
 | ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -71,7 +70,7 @@ Regras de convivência:
 7. **Nunca publicar/alterar produção sem validação.** Sem deploy, sem alteração no Supabase
    de produção e sem commit no `main` sem QA verde e validação do resultado.
 
-## 4. Estado atual (honesto)
+## 4. Estado original antes da homologação (histórico; ver decisão CICLO 016)
 
 - **Banco Supabase ainda NÃO conectado ao app.** O cliente está scaffolding
   (`src/lib/supabase/client.ts`), mas o app roda com dados demo em memória (contexts +
@@ -115,3 +114,35 @@ Regras de convivência:
   não remover essa inclusão ao mexer em `src/lib/sourceSnapshot.ts` / `ConfiguracoesView.tsx`.
 - **Não escrever `.env` na mão** e não versionar segredos; variáveis de ambiente do backend
   ficam na configuração da plataforma.
+
+
+## 6. Decisão de engenharia — ciclo 007 (21/12/2026)
+
+- Issue #4 encerrada após lint estrito 0/0 validado independentemente na v0.0.69.
+- Backend de agenda isolado em `backend/`, migrações `supabase/migrations/`, testes de banco `tests/backend-db/`. O contrato `AgendaApiV1` integral é preservado; veja `src/docs/AGENDA_BACKEND_V1.md`.
+- Não publicar os RPCs nem conectar as telas ao ambiente real antes de revisão do PR e autorização do Marcos. JWT Supabase/Auth, RLS e permissão por unidade no servidor; modo demo sempre explícito, sem fallback silencioso; nenhuma chave privilegiada no cliente.
+- QA obrigatório: lint estrito, typecheck app/node, build, testes Node e PostgreSQL nativo com concorrência; registrar o status honesto de homologação.
+
+
+## 7. Decisão de engenharia — ciclo 013 (21/12/2026)
+
+- Marcos autorizou usar exclusivamente o Supabase ERP-MEU-BICHU `eddsdxfoassauccpzbie` como homologação gratuita. Não criar projetos/serviços pagos; não tocar no Meu Bichu principal, Loyola's ou produção. Sem merge na main.
+- Quatro migrações aplicadas via ferramenta de migração Supabase; o histórico remoto usa timestamps de aplicação distintos dos nomes locais. Conferir mapeamento em `src/docs/HOMOLOGACAO_AGENDA.md`; não rodar `db push` automaticamente.
+- Real gateway `/functions/v1/erp-agenda` autorizado somente nesse projeto; funções de agenda requerem Bearer original e autorização real em PostgREST. Health público não verifica banco. CORS por origem exata; localhost:5173 permitido em homologação. Segredos nunca em código.
+- Naquele ciclo Skip era responsável pela interface; divisão encerrada no CICLO 015. O trabalho passa a focar aceite ponta a ponta em homologação, não em auditorias repetidas sem progresso. Nunca aprovar produção a partir de testes demo.
+
+## 8. Decisão de engenharia — CICLO 016 (21/12/2026)
+
+- ChatGPT assume frontend e backend integralmente; branch dev/chatgpt é o único desenvolvimento ativo; preservar main e histórico de ambas as IAs.
+- Agenda real separada na rota `/homologacao/agenda`, autenticação Supabase e escopo RLS; ERP demo não implica acesso real. Sem fallback, sem JWT para ambiente arbitrário.
+- QA: lint estrito, ambos typechecks, build, harness e teste navegador com Supabase real. Não publicar a main/produção sem aprovação.
+
+## 9. Decisão de engenharia — CICLO 017 (22/12/2026)
+
+- Homologação web isolada publicada no Railway, projeto `erp-meu-bichu-homologacao`,
+  ambiente `homologacao`, serviço `erp-web-homologacao`; nenhum recurso da produção foi
+  alterado.
+- Fonte fixa na branch `dev/chatgpt`; build reproduzível por Dockerfile e lockfile raiz.
+  Origem oficial: `https://erp-web-homologacao-homologacao.up.railway.app`.
+- Edge Function `erp-agenda` v2 autoriza exatamente essa origem HTTPS, sem wildcard;
+  CORS preflight validado. Demais módulos continuam demo e a main permanece sem merge.

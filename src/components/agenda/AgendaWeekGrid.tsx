@@ -1,33 +1,22 @@
 import React from 'react'
 import { Plus } from 'lucide-react'
-import { AppointmentRecord } from '@/types/petErp'
+import type { AppointmentRecord } from '@/types/petErp'
+import {
+  GRID_DURATION,
+  GRID_START,
+  HOUR_HEIGHT,
+  dropSlot,
+  layoutDay,
+  minutesToSlot,
+  slotToMinutes,
+} from './agendaGridLayout'
 
-const TIME_SLOTS = [
-  '08:00',
-  '09:00',
-  '10:00',
-  '11:00',
-  '12:00',
-  '13:00',
-  '14:00',
-  '15:00',
-  '16:00',
-  '17:00',
-  '18:00',
-  '19:00',
-  '20:00',
-  '21:00',
-]
-
+const TIME_SLOTS = Array.from({ length: GRID_DURATION / 60 }, (_, i) =>
+  minutesToSlot(GRID_START + i * 60),
+)
 const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-
-const slotToMinutes = (slot: string) => {
-  const [h, m] = slot.split(':').map(Number)
-  return (h || 0) * 60 + (m || 0)
-}
-
-/** Situações que NÃO ocupam quadro na grade (não bloqueiam marcação) */
-const NON_BLOCKING_STATUS = ['cancelled', 'no_show']
+const BOOKING_GUTTER = 28
+const GRID_HEIGHT = TIME_SLOTS.length * HOUR_HEIGHT
 
 interface AgendaWeekGridProps {
   weekDays: string[]
@@ -35,30 +24,19 @@ interface AgendaWeekGridProps {
   weekAppointments: AppointmentRecord[]
   onSelectAppointment: (appointmentId: string) => void
   onOpenBooking: (slot: string, day: string) => void
+  bookingEnabled?: boolean
   onSelectDay?: (day: string) => void
   getDotColor: (service: string) => string
-}
-
-type GridCell = { kind: 'start'; span: number; apts: AppointmentRecord[] } | { kind: 'covered' }
-
-interface PlacedBlock {
-  apts: AppointmentRecord[]
-  startIdx: number
-  endIdx: number // exclusivo
+  highlightedServices?: readonly string[]
+  /** Keep the record unchanged until its caller confirms the move against its data source. */
+  onMoveAppointment?: (appointmentId: string, slot: string, day: string) => void
+  canMoveAppointment?: (appointment: AppointmentRecord) => boolean
 }
 
 /**
- * Grade semanal em <table>. Regra de ocupação (Fase 1):
- * um bloco de N horas consome os QUADROS DE HORÁRIO ABAIXO na MESMA coluna
- * de dia — nunca os dias ao lado. O bloco nasce no slot inicial com rowSpan
- * da sua duração; os slots cobertos deixam de existir (sem célula), então
- * não há onde marcar naquele horário.
- *
- * Geometria sempre válida (sem deslocamento lateral):
- * - início encaixado no quadro de 1h anterior mais próximo;
- * - rowSpan limitado ao último quadro da grade;
- * - blocos que começariam DENTRO de um bloco já posicionado são absorvidos
- *   (mesmo slot) ou ocultados — a coluna nunca perde células.
+ * One fixed-height hour cell per day, with independently positioned cards above it.
+ * The card height and top represent actual minutes. Half-open overlapping intervals
+ * use parallel lanes without hiding appointments or blocking bookings for other staff.
  */
 export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
   weekDays,
@@ -66,81 +44,72 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
   weekAppointments,
   onSelectAppointment,
   onOpenBooking,
+  bookingEnabled = true,
   onSelectDay,
   getDotColor,
+  highlightedServices,
+  onMoveAppointment,
+  canMoveAppointment,
 }) => {
-  // Mapa dia|slot -> célula da grade (início de bloco com rowSpan, ou coberta)
-  const cellMap = React.useMemo(() => {
-    const map = new Map<string, GridCell>()
+  const dayLayouts = React.useMemo(
+    () => weekDays.map((day) => layoutDay(weekAppointments.filter((apt) => apt.date === day))),
+    [weekDays, weekAppointments],
+  )
+  const drag = React.useRef<{ id: string; grabOffset: number } | null>(null)
+  const canMove = (apt: AppointmentRecord) =>
+    !!onMoveAppointment &&
+    (canMoveAppointment?.(apt) ?? ['confirmed', 'rescheduled'].includes(apt.status))
 
-    weekDays.forEach((day) => {
-      const active = weekAppointments.filter(
-        (apt) => apt.date === day && !NON_BLOCKING_STATUS.includes(apt.status),
-      )
+  function onDragStart(
+    e: React.DragEvent<HTMLButtonElement>,
+    apt: AppointmentRecord,
+    start: number,
+  ) {
+    if (!canMove(apt)) {
+      e.preventDefault()
+      return
+    }
+    const rect = e.currentTarget.getBoundingClientRect()
+    const grabOffset =
+      start - slotToMinutes(apt.timeSlot) + ((e.clientY - rect.top) * 60) / HOUR_HEIGHT
+    drag.current = { id: apt.id, grabOffset }
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('application/x-meu-bichu-appointment', apt.id)
+  }
 
-      // Converte cada atendimento para intervalo de índices de slot
-      const blocks = active.map((apt) => {
-        const startMin = slotToMinutes(apt.timeSlot)
-        // Encaixa o início no quadro de 1h igual ou anterior (grade de 08:00 às 21:00)
-        let startIdx = 0
-        for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
-          if (slotToMinutes(TIME_SLOTS[i]) <= startMin) {
-            startIdx = i
-            break
-          }
-        }
-        const rawSpan = Math.max(1, Math.ceil(apt.durationMinutes / 60))
-        // Limite ao último quadro da grade (nunca estoura a tabela)
-        const endIdx = Math.min(startIdx + rawSpan, TIME_SLOTS.length)
-        return { apt, startIdx, endIdx }
-      })
+  function onDrop(e: React.DragEvent<HTMLDivElement>, day: string) {
+    const current = drag.current
+    if (!current || !onMoveAppointment) return
+    e.preventDefault()
+    drag.current = null
+    if (e.dataTransfer.getData('application/x-meu-bichu-appointment') !== current.id) return
+    const apt = weekAppointments.find((item) => item.id === current.id)
+    if (!apt || !canMove(apt)) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const pointerMinute = GRID_START + ((e.clientY - rect.top) * 60) / HOUR_HEIGHT
+    const slot = dropSlot(pointerMinute, current.grabOffset, apt.durationMinutes)
+    if (slot && (apt.date !== day || apt.timeSlot !== slot)) onMoveAppointment(apt.id, slot, day)
+  }
 
-      // Mais longos primeiro em empate de horário (dono do rowSpan)
-      blocks.sort((a, b) => a.startIdx - b.startIdx || b.endIdx - a.endIdx)
-
-      const placed: PlacedBlock[] = []
-
-      blocks.forEach((block) => {
-        // Colisão com bloco já posicionado no MESMO slot inicial: empilha na célula
-        const sameStart = placed.find(
-          (p) => p.startIdx === block.startIdx && block.startIdx < p.endIdx,
-        )
-        if (sameStart) {
-          sameStart.apts.push(block.apt)
-          sameStart.endIdx = Math.max(sameStart.endIdx, block.endIdx)
-          return
-        }
-        // Começo DENTRO de um bloco já posicionado (horário já consumido):
-        // sem célula própria — o slot permanece ocupado pelo bloco maior.
-        const inside = placed.some((p) => block.startIdx > p.startIdx && block.startIdx < p.endIdx)
-        if (inside) return
-
-        placed.push({ apts: [block.apt], startIdx: block.startIdx, endIdx: block.endIdx })
-      })
-
-      placed.forEach((group) => {
-        map.set(`${day}|${TIME_SLOTS[group.startIdx]}`, {
-          kind: 'start',
-          span: group.endIdx - group.startIdx,
-          apts: group.apts,
-        })
-        for (let i = group.startIdx + 1; i < group.endIdx; i++) {
-          map.set(`${day}|${TIME_SLOTS[i]}`, { kind: 'covered' })
-        }
-      })
-    })
-
-    return map
-  }, [weekDays, weekAppointments])
+  const columnWidths = dayLayouts.map(({ maxLanes }) =>
+    Math.max(134, maxLanes * 108 + BOOKING_GUTTER),
+  )
+  const minWidth = 64 + columnWidths.reduce((sum, width) => sum + width, 0)
 
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full min-w-[880px] border-collapse">
+      <table className="w-full table-fixed border-separate border-spacing-0" style={{ minWidth }}>
+        <colgroup>
+          <col style={{ width: 64 }} />
+          {weekDays.map((day, i) => (
+            <col key={day} style={{ width: columnWidths[i] }} />
+          ))}
+        </colgroup>
         <thead>
-          <tr className="border-b border-border/60 bg-muted/40">
+          <tr className="bg-muted/40">
             <th
               scope="col"
-              className="p-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground text-center w-16"
+              className="p-2 border-b border-border/60 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground text-center w-16"
             >
               Hora
             </th>
@@ -152,7 +121,7 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                 <th
                   key={day}
                   scope="col"
-                  className={`p-0 border-l border-border/40 ${isSelected ? 'bg-primary/10' : ''}`}
+                  className={`p-0 border-b border-l border-border/40 ${isSelected ? 'bg-primary/10' : ''}`}
                 >
                   <button
                     type="button"
@@ -169,9 +138,7 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
                       {WEEKDAY_LABELS[idx]}
                     </span>
                     <span
-                      className={`block text-sm font-bold ${
-                        isSelected ? 'text-primary' : 'text-foreground'
-                      }`}
+                      className={`block text-sm font-bold ${isSelected ? 'text-primary' : 'text-foreground'}`}
                     >
                       {d}
                     </span>
@@ -182,83 +149,128 @@ export const AgendaWeekGrid: React.FC<AgendaWeekGridProps> = ({
           </tr>
         </thead>
         <tbody>
-          {TIME_SLOTS.map((slot, slotIdx) => (
-            <tr
-              key={slot}
-              className={`border-b border-border/40 ${slotIdx === TIME_SLOTS.length - 1 ? 'border-b-0' : ''}`}
-            >
-              <th
-                scope="row"
-                className="p-1.5 font-mono text-[11px] font-semibold text-foreground text-center align-top w-16"
+          <tr>
+            <td className="p-0 align-top">
+              {TIME_SLOTS.map((slot) => (
+                <div
+                  key={slot}
+                  data-agenda-hour={slot}
+                  style={{ height: HOUR_HEIGHT }}
+                  className="p-1.5 border-b border-border/40 font-mono text-[11px] font-semibold text-foreground text-center"
+                >
+                  {slot}
+                </div>
+              ))}
+            </td>
+            {weekDays.map((day, i) => (
+              <td
+                key={day}
+                className={`p-0 border-l border-border/40 align-top ${day === selectedDate ? 'bg-primary/[0.04]' : ''}`}
               >
-                {slot}
-              </th>
-              {weekDays.map((day) => {
-                const key = `${day}|${slot}`
-                const cell = cellMap.get(key)
-
-                // Quadro consumido pela duração de um bloco em andamento: sem célula
-                if (cell?.kind === 'covered') return null
-
-                if (cell?.kind === 'start') {
-                  return (
-                    <td
-                      key={key}
-                      rowSpan={cell.span}
-                      className={`relative border-l border-border/40 p-1 align-top ${
-                        day === selectedDate ? 'bg-primary/[0.04]' : ''
-                      }`}
+                <div
+                  data-agenda-day={day}
+                  className="relative"
+                  style={{ height: GRID_HEIGHT }}
+                  onDragOver={(e) => {
+                    if (!drag.current || !onMoveAppointment) return
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                  }}
+                  onDrop={(e) => onDrop(e, day)}
+                >
+                  {TIME_SLOTS.map((slot) => (
+                    <div
+                      key={slot}
+                      style={{ height: HOUR_HEIGHT }}
+                      className="border-b border-border/40"
                     >
-                      <div className="flex flex-col gap-1 h-full">
-                        {cell.apts.map((apt) => (
-                          <button
-                            key={apt.id}
-                            type="button"
-                            className="w-full h-full text-left p-1.5 rounded-md border text-[11px] leading-tight transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary flex flex-col justify-start"
-                            onClick={() => onSelectAppointment(apt.id)}
-                            aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, duração ${apt.durationMinutes} minutos, ocupa ${cell.span} quadro(s) de horário`}
-                            title={`Abrir painel de atendimento • ocupa ${cell.span} quadro(s) de horário`}
-                          >
-                            <span className="flex items-center gap-1 font-medium text-foreground">
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${getDotColor(apt.service)}`}
-                                aria-hidden="true"
-                              />
-                              <span className="truncate">{apt.petName}</span>
-                            </span>
-                            <span className="block truncate opacity-80">{apt.serviceLabel}</span>
-                            <span className="flex items-center gap-1 opacity-75">
-                              <span className="truncate">{apt.staffName}</span>
-                              <span className="shrink-0">• {apt.durationMinutes} min</span>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </td>
-                  )
-                }
-
-                return (
-                  <td
-                    key={key}
-                    className={`relative border-l border-border/40 p-1 align-top ${
-                      day === selectedDate ? 'bg-primary/[0.04]' : ''
-                    }`}
+                      <button
+                        type="button"
+                        className="group h-full w-full text-right px-1.5 hover:bg-primary/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                        disabled={!bookingEnabled}
+                        onClick={() => onOpenBooking(slot, day)}
+                        aria-label={`Encaixar atendimento em ${day.split('-').reverse().join('/')} às ${slot}`}
+                        title="Encaixar neste horário"
+                      >
+                        {bookingEnabled && (
+                          <Plus className="inline-block w-3.5 h-3.5 text-muted-foreground/70 group-hover:text-foreground" />
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                  <div
+                    className="pointer-events-none absolute inset-y-0 left-0"
+                    style={{ right: BOOKING_GUTTER }}
                   >
-                    <button
-                      type="button"
-                      className="group h-full min-h-[48px] w-full rounded-md border border-dashed border-transparent hover:border-primary/40 hover:bg-primary/5 transition-colors flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                      onClick={() => onOpenBooking(slot, day)}
-                      aria-label={`Encaixar atendimento em ${day.split('-').reverse().join('/')} às ${slot}`}
-                      title="Encaixar neste horário"
-                    >
-                      <Plus className="w-3.5 h-3.5 text-muted-foreground/0 group-hover:text-foreground transition-colors" />
-                    </button>
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
+                    {dayLayouts[i].blocks.map(({ apt, start, end, lane, lanes }) => {
+                      const filtering = !!highlightedServices?.length
+                      const highlighted = !!highlightedServices?.includes(apt.service)
+                      const movable = canMove(apt)
+                      const height = ((end - start) * HOUR_HEIGHT) / 60
+                      return (
+                        <button
+                          key={apt.id}
+                          type="button"
+                          data-agenda-appointment={apt.id}
+                          draggable={movable}
+                          onDragStart={(e) => onDragStart(e, apt, start)}
+                          onDragEnd={() => {
+                            drag.current = null
+                          }}
+                          style={{
+                            top: ((start - GRID_START) * HOUR_HEIGHT) / 60,
+                            height,
+                            left: `${(lane / lanes) * 100}%`,
+                            width: `${100 / lanes}%`,
+                          }}
+                          className={`pointer-events-auto absolute flex flex-col justify-start items-stretch rounded-md border overflow-hidden text-left bg-card shadow-sm text-[11px] leading-tight transition-[opacity,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:z-20 ${
+                            movable ? 'cursor-grab active:cursor-grabbing' : ''
+                          } ${
+                            filtering
+                              ? highlighted
+                                ? 'border-primary ring-2 ring-primary/70 shadow-md z-10'
+                                : 'opacity-40 hover:opacity-100 focus-visible:opacity-100'
+                              : 'border-border hover:border-primary/60 hover:shadow-md'
+                          }`}
+                          onClick={() => onSelectAppointment(apt.id)}
+                          aria-label={`Abrir atendimento de ${apt.petName}, serviço ${apt.serviceLabel}, profissional ${apt.staffName}, duração ${apt.durationMinutes} minutos, horário ${apt.timeSlot}`}
+                          title={`${apt.timeSlot} · ${apt.petName} · ${apt.serviceLabel} · ${apt.staffName} · ${apt.durationMinutes} min`}
+                        >
+                          {highlighted && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 rounded-md bg-primary/10 motion-safe:animate-pulse"
+                            />
+                          )}
+                          <span
+                            className={`absolute inset-y-0 left-0 w-1 ${getDotColor(apt.service)}`}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={`relative block pl-2 pr-1 ${height >= 24 ? 'py-1' : ''}`}
+                          >
+                            <span className="block truncate font-medium text-foreground">
+                              {apt.petName}
+                            </span>
+                            {height >= 28 && (
+                              <span className="block truncate opacity-80">
+                                {apt.timeSlot} · {apt.serviceLabel}
+                              </span>
+                            )}
+                            {height >= 48 && (
+                              <span className="block truncate opacity-75">
+                                {apt.staffName} · {apt.durationMinutes} min
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </td>
+            ))}
+          </tr>
         </tbody>
       </table>
     </div>

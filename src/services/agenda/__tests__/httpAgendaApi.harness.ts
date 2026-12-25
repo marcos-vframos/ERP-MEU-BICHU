@@ -1,3 +1,4 @@
+import { prepareBookingIntent } from '../bookingIntent'
 /**
  * Harness de testes do adapter HTTP da agenda (CICLO 011 — reauditoria do
  * PR #5, comentário 7918885549).
@@ -681,7 +682,11 @@ async function testRotasOficiaisEredirect(): Promise<void> {
         return jsonResponse(200, { success: true, message: 'ok' })
       }
       if (u.endsWith('/v1/agenda/appointments')) {
-        return jsonResponse(200, { success: true, message: 'ok', data: [FAKE_APPOINTMENT] })
+        return jsonResponse(200, {
+          success: true,
+          message: 'ok',
+          data: init?.method === 'POST' ? FAKE_APPOINTMENT : [FAKE_APPOINTMENT],
+        })
       }
       if (u.endsWith('/v1/agenda/availability')) {
         // Grade COMPLETA da janela curta enviada pelo teste (09:00–09:30,
@@ -972,7 +977,7 @@ async function testUuidV7ECaseInsensitive(): Promise<void> {
     petId: UUID_V7,
     staffId: UUID_V7,
   }
-  const deps = makeDeps(() => jsonResponse(200, { success: true, message: 'ok', data: apptV7 }))
+  const deps = makeDeps(() => jsonResponse(200, { success: true, message: 'ok', data: [apptV7] }))
   const api = buildHttpAgendaApi(deps)
   const res = await api.listAgendamentos()
   assertEqual(res.success, true, 'uuid-v7: agendamento com UUID v7 aceito')
@@ -1208,12 +1213,71 @@ async function testSlotsQuantidadeSequenciaAlinhamento(): Promise<void> {
   assertEqual(resZero.success, true, 'slots-exatos (zero slots, janela menor): success=true')
 }
 
+async function testPrefixoEdgeReal(): Promise<void> {
+  const base = 'https://eddsdxfoassauccpzbie.supabase.co/functions/v1/erp-agenda'
+  const seen: string[] = []
+  let tokenReads = 0
+  const api = buildHttpAgendaApi({
+    baseUrl: base,
+    getSessionToken: async () => {
+      tokenReads++
+      return 'fake-jwt-token'
+    },
+    fetchImpl: (async (url: string | URL | Request) => {
+      seen.push(String(url))
+      return jsonResponse(200, { success: true, message: 'ok', data: [] })
+    }) as typeof fetch,
+  })
+  await api.listAgendamentos({ companyId: UUID.company })
+  assertEqual(
+    seen[0],
+    base + '/v1/agenda/appointments?companyId=' + UUID.company,
+    'prefixo Edge preservado',
+  )
+  for (const path of [
+    '/v1/agenda/appointments#x',
+    '/v1/agenda/appointments/../appointments',
+    'https://evil.invalid/v1/agenda/appointments',
+    '//evil.invalid/v1/agenda/appointments',
+    '/v1/agenda/appointments?unknown=1',
+  ]) {
+    assertEqual(
+      (await api.request('GET', path)).success,
+      false,
+      'prefixo: caminho inválido bloqueado',
+    )
+  }
+  assertEqual(tokenReads, 1, 'prefixo: JWT não lido em destinos inválidos')
+  assertEqual(seen.length, 1, 'prefixo: apenas uma chamada legítima')
+}
+
+async function testIntencaoFormulario(): Promise<void> {
+  const first = prepareBookingIntent(CREATE_PAYLOAD, null)
+  const retry = prepareBookingIntent({ ...CREATE_PAYLOAD }, first)
+  assertEqual(
+    first.payload.idempotencyKey,
+    retry.payload.idempotencyKey,
+    'retry formulário conserva chave',
+  )
+  const changed = prepareBookingIntent(
+    { ...CREATE_PAYLOAD, durationMinutes: CREATE_PAYLOAD.durationMinutes + 60 },
+    retry,
+  )
+  assertEqual(
+    first.payload.idempotencyKey === changed.payload.idempotencyKey,
+    false,
+    'alteração deliberada cria nova intenção',
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Execução
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
   const cases: [string, () => Promise<void>][] = [
+    ['prefixo da Edge Function e bloqueio de rotas', testPrefixoEdgeReal],
+    ['intenção idempotente do formulário', testIntencaoFormulario],
     ['envelope de sucesso', testEnvelopeSucesso],
     ['409: conflito visível (200) vs bloqueado (409) vs colisão de chave', testConflito409],
     ['resposta não-JSON', testRespostaNaoJson],

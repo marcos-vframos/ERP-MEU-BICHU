@@ -192,20 +192,22 @@ function sameOrigin(finalUrl: string, baseUrl: string): boolean {
  * qualquer outro caminho é bloqueado — e o método lógico da API vem EXCLU-
  * SIVAMENTE daqui (nunca do chamador).
  */
-function resolveOfficialRoute(method: 'GET' | 'POST', finalUrl: URL): OfficialRoute | undefined {
-  return OFFICIAL_ROUTES.find((route) => {
-    if (route.method !== method) return false
-    try {
-      const routeUrl = new URL(route.path, finalUrl.origin)
-      if (routeUrl.pathname !== finalUrl.pathname) return false
-      // Apenas a listagem (GET) aceita query string (filtros); os demais
-      // métodos carregam o payload no corpo — sem query, sem hash.
-      const allowsQuery = method === 'GET' && route.path === '/v1/agenda/appointments'
-      return allowsQuery || (finalUrl.search === '' && finalUrl.hash === '')
-    } catch {
-      return false
+function resolveOfficialRoute(method: 'GET' | 'POST', path: string): OfficialRoute | undefined {
+  // Only a literal contract path is accepted, not an absolute URL or a path
+  // normalized by URL() after a traversal/encoded separator.
+  if (!path.startsWith('/v1/agenda/') || path.includes('#') || path.includes('\\')) return undefined
+  const [pathname, ...query] = path.split('?')
+  const route = OFFICIAL_ROUTES.find((r) => r.method === method && r.path === pathname)
+  if (!route || (query.length && method !== 'GET') || query.length > 1) return undefined
+  if (query.length) {
+    const keys = new Set<string>()
+    for (const [key] of new URLSearchParams(query[0])) {
+      if (!['companyId', 'unitId', 'date', 'staffId'].includes(key) || keys.has(key))
+        return undefined
+      keys.add(key)
     }
-  })
+  }
+  return route
 }
 
 function safeParse(raw: string): unknown {
@@ -264,17 +266,22 @@ export function buildHttpAgendaApi(deps: HttpAgendaApiDeps): HttpAgendaApiV1 {
 
     // Resolve o destino final ANTES de obter o token: se não for rota oficial
     // na MESMA origem da baseUrl, falha fechada SEM enviar o JWT.
+    const route = resolveOfficialRoute(method, path)
+    if (!route) return fail<T>(AGENDA_API_FOREIGN_ORIGIN_MESSAGE)
     let finalUrl: URL
     try {
-      finalUrl = new URL(path, baseUrl)
+      const base = new URL(baseUrl)
+      const prefix = base.pathname.replace(/\/+$/, '')
+      // Joining raw whitelist path preserves the Edge Function prefix.
+      finalUrl = new URL(base.origin + prefix + path)
+      if (
+        !sameOrigin(finalUrl.toString(), baseUrl) ||
+        finalUrl.pathname !== prefix + route.path ||
+        finalUrl.hash
+      ) {
+        return fail<T>(AGENDA_API_FOREIGN_ORIGIN_MESSAGE)
+      }
     } catch {
-      return fail<T>(AGENDA_API_FOREIGN_ORIGIN_MESSAGE)
-    }
-    if (!sameOrigin(finalUrl.toString(), baseUrl)) {
-      return fail<T>(AGENDA_API_FOREIGN_ORIGIN_MESSAGE)
-    }
-    const route = resolveOfficialRoute(method, finalUrl)
-    if (!route) {
       return fail<T>(AGENDA_API_FOREIGN_ORIGIN_MESSAGE)
     }
 

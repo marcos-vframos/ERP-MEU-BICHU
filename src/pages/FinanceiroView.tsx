@@ -643,7 +643,7 @@ export const FinanceiroView: React.FC = () => {
             <Wallet className="h-5 w-5 text-muted-foreground" /> Financeiro
           </h1>
           <p className="text-xs text-muted-foreground">
-            {currentCompany.name} • contas, caixa e comissões da operação
+            {currentCompany.name} • contas, caixa e comissões da operação • DEMO
           </p>
           <p className="text-[10px] text-muted-foreground tabular-nums">
             Última atualização {lastUpdateLabel}

@@ -35,6 +35,7 @@ import {
   Search,
 } from 'lucide-react'
 import { getPetSectionsForSegments } from '@/lib/segmentServices'
+import { Link } from 'react-router-dom'
 import { EmptyState } from '@/components/EmptyState'
 import {
   PetSegmentSections,
@@ -71,6 +72,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
 
   // Estado do Modal de Cadastro Rápido Local
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
+  const [existingTutorId, setExistingTutorId] = useState<string | undefined>()
+  const [registerError, setRegisterError] = useState('')
   const [formTutorName, setFormTutorName] = useState('')
   const [formTutorPhone, setFormTutorPhone] = useState('')
   const [formTutorEmail, setFormTutorEmail] = useState('')
@@ -84,8 +87,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
   const [formSpecies, setFormSpecies] = useState<'canino' | 'felino' | 'outro'>('canino')
   const [formBreed, setFormBreed] = useState('')
   const [formGender, setFormGender] = useState<'macho' | 'femea'>('macho')
-  const [formBirthDate, setFormBirthDate] = useState('2023-01-01')
-  const [formWeight, setFormWeight] = useState(10.5)
+  const [formBirthDate, setFormBirthDate] = useState('')
+  const [formWeight, setFormWeight] = useState(0)
   const [formBcs, setFormBcs] = useState(5)
   const [formCoat, setFormCoat] = useState('')
   const [formAllergies, setFormAllergies] = useState('')
@@ -108,7 +111,9 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
     ? appointments.filter((a) => a.tutorId === activeTutor.id && a.companyId === currentCompany.id)
     : []
 
-  const handleOpenRegister = () => {
+  const handleOpenRegister = (existing?: string) => {
+    setExistingTutorId(existing)
+    setRegisterError('')
     setFormTutorName('')
     setFormTutorPhone('')
     setFormTutorEmail('')
@@ -119,8 +124,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
     setFormSpecies('canino')
     setFormBreed('')
     setFormGender('macho')
-    setFormBirthDate('2023-01-01')
-    setFormWeight(10.5)
+    setFormBirthDate('')
+    setFormWeight(0)
     setFormBcs(5)
     setFormCoat('')
     setFormAllergies('')
@@ -130,58 +135,59 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
 
   const handleSubmitRegister = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formTutorName || !formPetName || !formBreed) return
-
-    const { tutor } = registerTutorAndPet({
-      tutorName: formTutorName,
-      tutorPhone: formTutorPhone || '(11) 90000-0000',
-      tutorEmail: formTutorEmail || 'tutor@exemplo.com.br',
-      tutorDocument: formTutorDoc || '000.000.000-00',
-      tutorAddress: formTutorAddress || 'São Paulo/SP',
-      petName: formPetName,
-      species: formSpecies,
-      breed: formBreed,
-      gender: formGender,
-      birthDate: formBirthDate,
-      weightKg: formWeight,
-      bcs: formBcs,
-      coatDescription: formCoat || 'Pelagem padrão da raça',
-      allergies: formAllergies,
-      // Seções condicionais: só enviamos o que pertence aos segmentos ativos
-      isSterilized: petSections.includes('clinico') ? formSegment.isSterilized : undefined,
-      usualFoodBrand: petSections.includes('recompra')
-        ? formSegment.foodBrand || undefined
-        : undefined,
-      usualFoodWeightKg:
-        petSections.includes('recompra') && formSegment.foodWeightKg
-          ? Number(formSegment.foodWeightKg)
-          : undefined,
-      feedingNotes: petSections.includes('recompra')
-        ? formSegment.feedingNotes || undefined
-        : undefined,
-      lastPurchaseDate: petSections.includes('recompra')
-        ? formSegment.lastPurchase || undefined
-        : undefined,
-      // Estética e comportamento reaproveitam campos livres existentes no prontuário
-      ...(petSections.includes('estetica') && formSegment.groomingNotes
-        ? { coatDescription: formCoat || formSegment.groomingNotes }
-        : {}),
-      ...(petSections.includes('comportamento') && formSegment.behaviorNotes
-        ? { allergies: formAllergies || formSegment.behaviorNotes }
-        : {}),
-    })
-
-    // Aceite EXPLÍCITO: só registra quando o usuário marcou o checkbox na tela.
-    if (formConsentChecked) {
-      grantConsent(
-        tutor.id,
-        ['dados_cadastrais', 'atendimento', 'comunicacao_meu_bichu'],
-        'checkbox-cadastro-tutor',
-      )
+    setRegisterError('')
+    if ((!existingTutorId && !formTutorName.trim()) || !formPetName.trim() || !formBreed.trim()) {
+      setRegisterError('Preencha os dados obrigatórios.')
+      return
     }
+    try {
+      const { tutor } = registerTutorAndPet({
+        existingTutorId,
+        consentChecked: !existingTutorId && formConsentChecked,
+        tutorName: formTutorName,
+        tutorPhone: formTutorPhone,
+        tutorEmail: formTutorEmail,
+        tutorDocument: formTutorDoc,
+        tutorAddress: formTutorAddress,
+        petName: formPetName,
+        species: formSpecies,
+        breed: formBreed,
+        gender: formGender,
+        birthDate: formBirthDate,
+        weightKg: formWeight,
+        bcs: formBcs,
+        coatDescription: formCoat || 'Pelagem padrão da raça',
+        allergies: formAllergies,
+        // Seções condicionais: só enviamos o que pertence aos segmentos ativos
+        isSterilized: petSections.includes('clinico') ? formSegment.isSterilized : undefined,
+        usualFoodBrand: petSections.includes('recompra')
+          ? formSegment.foodBrand || undefined
+          : undefined,
+        usualFoodWeightKg:
+          petSections.includes('recompra') && formSegment.foodWeightKg
+            ? Number(formSegment.foodWeightKg)
+            : undefined,
+        feedingNotes: petSections.includes('recompra')
+          ? formSegment.feedingNotes || undefined
+          : undefined,
+        lastPurchaseDate: petSections.includes('recompra')
+          ? formSegment.lastPurchase || undefined
+          : undefined,
+        // Estética e comportamento reaproveitam campos livres existentes no prontuário
+        ...(petSections.includes('estetica') && formSegment.groomingNotes
+          ? { coatDescription: formCoat || formSegment.groomingNotes }
+          : {}),
+        ...(petSections.includes('comportamento') && formSegment.behaviorNotes
+          ? { allergies: formAllergies || formSegment.behaviorNotes }
+          : {}),
+      })
 
-    setSelectedTutorId(tutor.id)
-    setIsRegisterOpen(false)
+      setSelectedTutorId(tutor.id)
+      setSearchTerm('')
+      setIsRegisterOpen(false)
+    } catch (e) {
+      setRegisterError(e instanceof Error ? e.message : 'Não foi possível cadastrar.')
+    }
   }
 
   return (
@@ -200,9 +206,12 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
           </p>
         </div>
 
-        <Button onClick={handleOpenRegister} className="gap-2 text-xs font-medium">
+        <Button onClick={() => handleOpenRegister()} className="gap-2 text-xs font-medium">
           <Plus className="w-4 h-4" />
           Novo tutor e pet
+        </Button>
+        <Button variant="secondary" asChild>
+          <Link to="/homologacao/agenda?area=cadastro">Cadastro em homologação</Link>
         </Button>
       </div>
 
@@ -390,6 +399,14 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <PawPrint className="w-4 h-4 text-muted-foreground" />
                     Pets do tutor ({activeTutorPets.length})
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="ml-auto"
+                      onClick={() => handleOpenRegister(activeTutor.id)}
+                    >
+                      <Plus /> Novo animal
+                    </Button>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4">
@@ -521,7 +538,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2">
               <Plus className="w-5 h-5 text-muted-foreground" />
-              Novo cadastro — tutor e pet
+              {existingTutorId ? 'Novo animal do tutor' : 'Novo cadastro — tutor e pet'}
             </DialogTitle>
             <DialogDescription className="text-xs">
               Cadastre o tutor e o pet para agendamento imediato na unidade {currentCompany.name}.
@@ -529,8 +546,16 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
           </DialogHeader>
 
           <form onSubmit={handleSubmitRegister} className="space-y-4 py-2 text-xs">
+            {registerError && (
+              <p role="alert" className="text-sm text-destructive">
+                {registerError}
+              </p>
+            )}
             {/* Bloco do Tutor */}
-            <div className="p-3 rounded-lg border border-border/70 bg-muted/10 space-y-3">
+            <div
+              hidden={!!existingTutorId}
+              className="p-3 rounded-lg border border-border/70 bg-muted/10 space-y-3"
+            >
               <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                 <Users className="w-4 h-4" /> Dados do tutor
               </span>
@@ -540,6 +565,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                   <Label htmlFor="form-tutor-name">Nome Completo *</Label>
                   <Input
                     id="form-tutor-name"
+                    disabled={!!existingTutorId}
                     value={formTutorName}
                     onChange={(e) => setFormTutorName(e.target.value)}
                     placeholder="Ex.: Carolina Mendes"
@@ -551,6 +577,7 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                   <Label htmlFor="form-tutor-phone">Telefone (WhatsApp) *</Label>
                   <Input
                     id="form-tutor-phone"
+                    disabled={!!existingTutorId}
                     type="tel"
                     inputMode="tel"
                     value={formTutorPhone}
@@ -665,6 +692,8 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                   <Input
                     id="form-pet-weight"
                     type="number"
+                    min={0.1}
+                    required
                     step="0.1"
                     value={formWeight}
                     onChange={(e) => setFormWeight(Number(e.target.value))}
@@ -683,6 +712,17 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
                 </div>
               </div>
 
+              <div className="space-y-1">
+                <Label htmlFor="form-pet-birth">Data de nascimento *</Label>
+                <Input
+                  id="form-pet-birth"
+                  type="date"
+                  required
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={formBirthDate}
+                  onChange={(e) => setFormBirthDate(e.target.value)}
+                />
+              </div>
               <div className="space-y-1">
                 <Label htmlFor="form-pet-coat">Descrição da Pelagem / Necessidades</Label>
                 <Input
@@ -705,7 +745,10 @@ export const TutoresPetsView: React.FC<TutoresPetsViewProps> = ({
             </div>
 
             {/* Consentimento LGPD — nasce pendente; só é concedido com aceite explícito aqui */}
-            <div className="p-3 rounded-lg border border-border/70 bg-muted/10 space-y-2">
+            <div
+              hidden={!!existingTutorId}
+              className="p-3 rounded-lg border border-border/70 bg-muted/10 space-y-2"
+            >
               <div className="flex items-start gap-2.5">
                 <Checkbox
                   id="form-tutor-consent"

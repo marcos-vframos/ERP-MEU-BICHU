@@ -1,8 +1,94 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
 
+## UNIFICAÇÃO — etapa 1 (preparação do acesso real, em homologação) — 25/12/2026
+
+- Base GitHub `7b93e5231b0a31d6033733d9b3b7f7234051ce8a`; AGENTS.md lido. PR #5 permanece draft, sem merge; fase 3 ainda aguarda aceite clínico, fase 4 não iniciada.
+- Alteração de interface: raiz `/` passa ao login Supabase real, preservando o link histórico `/homologacao/agenda` e a área clínica conforme vínculo. Todas as funcionalidades demonstrativas ficam em `/demo`, explicitamente em memória, sem alegação de integração automática. Identidade da sessão e perfis são exibidos a partir do acesso real; verificação TOTP por configuração manual, desafio e confirmação do Supabase; recarga dos vínculos após AAL2. Não é um bypass de RLS, nem concede autorização clínica ao proprietário.
+- Backup privado `Meu_Bichu_ERP_Backup_Pre_Unificacao_2026-12-22.json`: 75.744 bytes, SHA-256 `a332558eb9b25a8b6bedef5af9130b43b6d78adcae1aaa30217bf65b0227db3e`. Supabase ERP-MEU-BICHU `eddsdxfoassauccpzbie`: 26/26 tabelas com contagens idênticas e comparação de TODOS os registros via `EXCEPT ALL` bidirecional (JSONB), zero divergências. Laboratório PGlite efêmero, oito migrações da branch, restauração 26/26 com igualdade exata, FKs e restrições vigentes, apenas IDs Auth simulados. Script `tests/backend-db/verify-unification-backup.mjs`; não versionar o snapshot privado. O backup cobre registros ERP, não credenciais, Auth, Storage, schema externo ou funções. É suficiente para testar restauração dos registros ERP sob o schema versionado mantendo Auth intacto, não é backup integral de desastre.
+- QA local sem alteração remota: oxlint 158 arquivos, 0 diagnósticos; typecheck app/node e build verdes (bundle ~3,26 MB, aviso de tamanho). PostgreSQL nativo 64/64 agenda/contrato/ciclo 018, cadastro 22/22, clínica 14/14 incluindo concorrência. PGlite 16/16 fundação, 56/56 agenda/contrato/ciclo 018, 20/20 cadastro, 13/13 clínica. Node HTTP 22/22, grade 5/5. Chromium: unificação MFA com API integralmente interceptada 5/5; agenda demo 5/5, cadastro/demo 2/2, clínica demo 4/4, visual 4/4 e clínica com fixture 5/5. A fixture não comprova MFA/conta externa.
+- Estado remoto: e-mail definitivo confirmado; vínculo ativo de recepção na Unidade Homologação A; zero fatores MFA verificados. Existem apenas duas clínicas fictícias A/B. Owner é um vínculo de EMPRESA, exige AAL2; não há papel global e não será concedido a empresa B nem a todas as empresas por inferência. Necessários: confirmação da empresa/unidade definitiva (nome e segmento), provisionamento aditivo e versionado, MFA pelo titular, teste externo de proprietário e isolamento; manter recepção até confirmar continuidade. Nenhum vínculo, tabela, registro ou credencial foi removido/modificado nesta etapa; nenhuma migração de schema necessária.
+- Rollback preparado: preservar Auth e IDs; identificar e aprovar lista exata de registros fictícios antes de qualquer exclusão; conferir snapshot imediatamente antes, congelar alterações concorrentes, restaurar apenas IDs afetados em transação respeitando ordem pai→filho indicada pelo script e abortar na primeira divergência, sem sobrescrever registros posteriores ao snapshot. Não truncar tabelas, não apagar usuários/sessões/auditoria, não remover vínculos nem catálogos operacionais até validar conta definitiva. Reversão de interface pelo deploy anterior `163deae9-c27a-41ab-9947-85dd52bb5f95` (Railway informa canRollback=true, commit `336ae08`); registro de restore lógico local não substitui teste autenticado.
+- Endereço existente confirmado HTTP 200 (bundle anterior `index-sy88ln_U.js`): https://erp-web-homologacao-homologacao.up.railway.app/ — neste registro, ainda não contém a nova etapa. Serviço único `erp-web-homologacao`, ambiente `homologacao`, projeto `erp-meu-bichu-homologacao`. Nenhum novo serviço, banco persistente, ambiente, projeto ou recurso pago. Faltam publicação isolada e aceite real, sem fase 4.
+
+
+## CICLO 020 — Fase 3/10 (publicada em homologação, aceite clínico pendente) — 22/12/2026
+
+- Demo: botão Buscar histórico junto de Emitir receitas, pesquisa por animal/tutor, histórico com atendimentos, prescrições e internações; medicamentos efetivamente administrados (nome, dose com unidade, via, data/hora, autor) no turno correspondente, sem inferir uso a partir da prescrição. Registros demo restritos ao escopo da unidade, em memória da sessão.
+- Homologação real: rota `/homologacao/agenda?area=clinica`, busca, prontuário, registro clínico, internação, evolução, administração e alta, trilha imutável, idempotência e travas concorrentes. Turnos 06–12, 12–18, 18–06 (madrugada do turno anterior); autor e fuso do estabelecimento. Não são sugestões de medicamentos ou doses. Veterinário: leitura e escrita; auxiliar: leitura, evolução e administração; recepção e outros perfis negados, inclusive proprietário sem perfil clínico.
+- Migração local `20261222210906_ciclo_020_clinical.sql`, aplicada somente ao Supabase homologação como `20261222211344`. Três RPCs públicos SECURITY INVOKER sem execução anônima, cinco tabelas privadas com RLS e sem acesso direto; advisor 13 INFO de RLS sem policy (negação intencional) e WARN prévio de senhas vazadas.
+- QA: PostgreSQL nativo 14/14, PGlite 13/13 (inclui isolamento, auditoria, limites de turno, idempotência e concorrência real). QA navegador demo 4/4 e mock isolado da interface clínica 5/5; regressões de agenda, cadastro e identidade visual aprovadas por revisão independente; lint estrito, typecheck app/node e build verdes.
+- QA remoto: transação SQL no banco de homologação com perfil clínico fictício temporário e claims simuladas: busca, internação, administração, histórico e rollback total aprovados; pós-rollback 0 memberships clínicos, 0 internações e 0 administrações. RPC real anônimo e conta real com perfil recepção bloqueados. Não houve elevação permanente da conta do proprietário.
+- Publicação Railway: deploy `163deae9-c27a-41ab-9947-85dd52bb5f95` SUCCESS, commit `336ae0855d24d0463e019e43dbbdd58f30c532fe`; HTTP 200 em / e /homologacao/agenda?area=clinica; bundle `index-sy88ln_U.js` contém RPC clínico, prontuário, busca e administrações. Hashes de 14 arquivos de código e testes conferidos com o GitHub.
+- Pendências: teste externo autenticado com perfil veterinário e aceite humano. Progressão formal mantém 2/10 (20%); a fase 3 está implementada. Busca limitada a 100 resultados; histórico ainda sem paginação; bundle com aviso de tamanho. Produção, main e demais ambientes preservados. Próximo ciclo 021 — Compras, somente depois do aceite.
+
+
+## ACEITE FINAL — CICLOS 018 e 019 — 22/12/2026
+
+- **CONCLUÍDAS: Fase 1 (CICLO 018) e Fase 2 (CICLO 019). Progresso: 2/10 fases, 20%.**
+- Aceite humano explícito do proprietário na conversa MEU BICHU WORK: “confirmo e valido a homologação”.
+- Supabase exclusivo de homologação: confirmação de e-mail efetivada, login registrado às 15h55 BRT e membership ativo de recepção na Unidade Homologação A. Contagem de quatro comandos de agenda associados à conta do testador antes da verificação adicional.
+- Validação pós-aceite via API real autenticada, cinco verificações PASS: login; criação de tutor independente e vínculo de pet; leitura posterior com persistência; edição de pet e leitura da revisão; isolamento da Unidade B com erro 42501. Dois registros fictícios de QA identificáveis por prefixo QA FICTICIO foram mantidos na unidade de testes para rastreabilidade. Encerrada apenas a sessão local do teste. O navegador externo foi aceito pelo proprietário; o teste adicional automatizado utilizou API, não navegador remoto.
+- Evidências locais anteriores dos ciclos 018/019 mantidas abaixo. Deploy de referência: `bb27b9bd-9dbc-4c3d-bcdf-0d7a5c069c66` SUCCESS. Link: https://erp-web-homologacao-homologacao.up.railway.app/
+- Dívidas não impeditivas: teste de arraste touch ainda não validado (edição manual equivalente), tamanho de bundle, proteção contra senhas vazadas no plano gratuito. Financeiro e estoque avançados previstos em fases próprias; produção não alterada.
+- Próxima fase: 3/10, CICLO 020 — histórico clínico, internação e integração dos medicamentos administrados à evolução de turno. Aguardar comando AVANCE.
+
+
+## CICLO 019 — Fase 2 de 10 (concluída em homologação) — 22/12/2026
+
+- Cadastro independente de tutor (sem animal), novo pet vinculado, edição de tutor e animal, busca por tutor, telefone e pet, e reutilização imediata do catálogo na agenda autenticada. Dados adicionais opcionais sem inventar contatos na demo; consentimento explícito. Demo aceita tutor+pet e inclusão de novos animais, sem persistência real.
+- RPCs versionadas `erp_registry_list_v1` e `erp_registry_save_v1`, validação, idempotência, bloqueio de duplicidades entre cadastro rápido e independente, revisão otimista, isolamento empresa/unidade, MFA e sessão ativa, bloqueio de reatribuição. Dados adicionais privados protegidos por RLS, sem acesso direto de authenticated. Sem exclusão de registros.
+- Financeiro e Estoque diretamente visíveis no menu de proprietário de qualquer segmento; Financeiro restrito a perfis autorizados. Financeiro atual permanece demonstrativo, integração contábil, vouchers e fluxo real previstos nas fases 6–7.
+- QA local: PostgreSQL nativo cadastro 22/22, PGlite 20/20, lint estrito, typecheck app/node, build e navegador Chromium: Financeiro na clínica e varejo, estoque, cadastro de tutor com dois animais e busca; regressões da agenda e da identidade visual aprovadas. Bundle ainda tem aviso de tamanho.
+- Supabase homologação: migração remota `20261222183547` (ciclo_019_registry), conferência de permissões RPC: anon não executa, authenticated executa, wrappers públicos SECURITY INVOKER; três tabelas novas com RLS e sem SELECT por authenticated. Advisor: oito INFO de RLS sem policy (negação intencional nas tabelas privadas) e WARN preexistente de proteção de senhas vazadas. Nenhuma alteração de produção.
+- Publicação Railway: deploy `bb27b9bd-9dbc-4c3d-bcdf-0d7a5c069c66` SUCCESS, commit `c34c2c122e5f1df5a72228fa13eddbbe6128f231`; HTTP 200 em / e /homologacao/agenda?area=cadastro; bundle remoto `index-BTvCqUMH.js` contém RPC, cadastro e Financeiro. Navegador local testou a aplicação compilada; tentativa Chromium direto no domínio externo bloqueada por ERR_EMPTY_RESPONSE no ambiente de execução.
+- Aceite e verificação autenticada concluídos conforme registro acima; 2/10 fases concluídas.
+
+
 > Status por fase do documento mestre "MEU BICHU ERP 2.0". Atualizado na Fase 00 (auditoria),
 > referente ao estado original do código (v0.0.50). Sem banco de dados conectado: tudo em
 > estado em memória (`src/contexts/` + `src/data/`).
+
+## Complemento do CICLO 018 — identidade visual e visibilidade da agenda (22/12/2026)
+
+- Caso Sede Pompeia (Casa de Ração do Zé): catálogo vazio permitia gravar fallback de banho, omitido pelo filtro de serviços. Bloqueio explícito da criação sem serviço habilitado, caminho para configurar segmentos; registros existentes não desaparecem ao desativar segmento. A criação/edição volta à data e limpa filtros de profissional/situação para localizar o registro. Chave idempotente por intenção na agenda demo.
+- Identidade aprovada: tokens claros/escuros globais (incluindo notificações), navegação lateral recolhível e agrupada, botão voltar, seções de configurações navegáveis, controles com feedback e relevo, transições suaves com preferência de movimento reduzido; grade proporcional preservada. Estilos compartilhados aplicados às áreas existentes, sem substituição por mockup.
+- QA da versão compilada: lint estrito, typecheck app/node, build, 5 testes da grade, 5 cenários do navegador do ciclo 018 e regressão adicional `tests/homologation/browser-visual-agenda.cjs`: tema, recolhimento, grupos, retorno, bloqueio de catálogo vazio, criação visível após ativação, registro preservado após desativação e responsividade 320/390/768/1366 px. Dados demo exclusivamente; nenhuma alteração de banco. Bundle ainda emite aviso de tamanho (quando maior que 500 kB). 
+- Publicação: Railway homologação `2e22b158-a0f0-4781-8f53-d9cd3eb71a5d` SUCCESS, commit `416fc3b1f30aa682626842b21422b3b172b1f42b`. HTTP 200 nas rotas / e /homologacao/agenda; JS e CSS publicados contêm a correção e identidade visual. Teste autenticado de banco continua pendente.
+- Fase 1 aceita em homologação conforme registro acima. Sem merge em main.
+
+## CICLO 018 — Fase 1 de 10 (concluída em homologação)
+
+- Cadastro rápido tutor+pet e pet de tutor existente; separação explícita entre demo e API real. RPC transacional com RLS, autorização, idempotência e bloqueio de duplicidades.
+- Grade proporcional por minuto, até 600 minutos (10 horas); edição de procedimento, profissional, duração, data e horário; arraste no desktop, destaque e pulso por serviço; atendimento simultâneo respeita capacidade e recursos.
+- Auditoria independente encontrou limites da janela e corrida de reatribuição de profissional; ambos corrigidos no servidor, com testes de regressão.
+- QA local aprovado: PostgreSQL nativo 64/64 (agenda e contrato) + cadastro 15/15, PGlite 56/56 + cadastro 13/13, HTTP 22/22, Edge 1/1, grade 5/5, harness 28 casos/166 asserts, Chromium demo 5/5. Lint estrito, typechecks e build aprovados.
+- Homologação publicada em 22/12/2026: commit `275644117ec76ab6082dc067be9cdaba27108d3a` em `dev/chatgpt`; Railway deploy `e5c064ef-4c31-4638-a5a4-fef0db902dcd` SUCCESS. HTTP 200 nas duas rotas e bundle publicado contém o RPC de cadastro, editor e grade. Migrações remotas `20261222160133` (cadastro) e `20261222161913` (edição), Edge `erp-agenda` v3, health 200 e preflight 204 com origem exata. SQL remoto confirma limite 600 nos dois serviços atuais e RPCs sem execução anônima.
+- Auditoria Supabase: cinco INFO RLS sem policy em tabelas privadas (negação intencional); um WARN de proteção de senhas vazadas desativada, avaliar disponibilidade no plano gratuito, sem alterar configurações. Não usar credencial de teste em produção.
+- Conta de teste confirmada, vinculada à recepção e aceite externo registrado acima. Arraste touch não validado; alternativa via edição. Nenhuma alteração em produção ou main.
+
+## CICLO 017 — Homologação externa navegável (22/12/2026)
+
+- Publicação isolada concluída no Railway: projeto `erp-meu-bichu-homologacao`, ambiente
+  `homologacao`, serviço `erp-web-homologacao`, fonte `dev/chatgpt`.
+- Link oficial: https://erp-web-homologacao-homologacao.up.railway.app; rota real da agenda:
+  `/homologacao/agenda`. HTTP 200, fallback SPA e alternância claro/escuro verificados.
+- Build tornado reproduzível com `package-lock.json` raiz e Dockerfile. Corrigido hook React
+  chamado em `try/catch`; o `RetailStateProvider` já envolve obrigatoriamente o
+  `PurchaseStateProvider`.
+- Edge Function `erp-agenda` v2 publicada no Supabase exclusivo de homologação. Preflight
+  externo respondeu 204 com a origem Railway exata; sem wildcard e sem chave privilegiada.
+- QA: oxlint com `--deny-warnings`, typechecks app/node, build Vite e teste do handler Edge
+  verdes. O aviso de bundle JS grande (~3,04 MB; 731,57 kB gzip) permanece como dívida de
+  desempenho. Produção e main não foram alteradas; demais módulos continuam demo.
+
+## CICLO 016 — Centralização e primeira operação da agenda ponta a ponta
+
+- Handoff Skip v0.0.79, main `259e2f79`, recebido. ChatGPT agora desenvolve todas as camadas; documentos históricos reconciliados preservando conteúdo.
+- A agenda real foi implementada em rota própria `/homologacao/agenda`, com login/logout Supabase, seleção de empresa/unidade autorizada por membership/RLS, catálogo filtrado, reserva estrita, disponibilidade, conflito e ações de status. Modo demo continua independente. Sem dados reais de clientes.
+- QA frontend: oxlint 0/0, typechecks app/node e build verdes; harness 28 casos, 166 asserts, zero falhas; backend HTTP 22/22.
+- Navegador Chromium com Vite local e relay HTTPS real (rede direta do navegador bloqueada pelo ambiente): login, unidade A, disponibilidade/conflito, criação de reserva de 120 min, rowspan 2 e altura visual 105px versus 57px da linha, recarga, 409 na tentativa duplicada, início/conclusão e logout aprovados. Modo claro/escuro. Registros fictícios em homologação. API remota real, nenhuma resposta simulada nesses testes.
+- A interface deste ciclo foi publicada posteriormente no CICLO 017. Não houve merge ou
+  alteração em produção. Demais módulos permanecem demo.
 
 ## CICLO 015 — Transferência integral do desenvolvimento ao ChatGPT
 
@@ -46,6 +132,17 @@ O guia completo de transição está em `TRANSFERENCIA_CHATGPT.md` (raiz do repo
 - **Transferência**: ver `TRANSFERENCIA_CHATGPT.md` na raiz (arquitetura, o que funciona de
   verdade vs. demo vs. incompleto, bugs conhecidos, variáveis de ambiente, endereço de
   homologação, como rodar QA/harness e regras de coexistência).
+
+## CICLO 013 — Homologação real da agenda (ChatGPT, 21/12/2026)
+
+Marcos autorizou expressamente reconciliar os documentos e dedicar o projeto Supabase ERP-MEU-BICHU `eddsdxfoassauccpzbie` à homologação gratuita, inicialmente vazio. Nenhum outro projeto, produção ou serviço pago foi alterado.
+
+- **Banco e segurança:** quatro migrações aplicadas, 13 tabelas públicas + 4 privadas com RLS; cinco RPCs SECURITY INVOKER. Duas empresas, dois usuários de Auth e registros estritamente fictícios; segregação real testada.
+- **Agenda:** 19/19 testes HTTP locais com Auth/PostgREST remotos passaram; uma reserva de 120 minutos ocupou 08h e 09h, não 10h. Concorrência: uma reserva confirmada e uma rejeitada; retry idempotente devolveu o mesmo UUID; status persistido; revogação de sessão bloqueou a mutação.
+- **Gateway remoto:** Edge Function `erp-agenda` v1, no plano gratuito do mesmo projeto, com chave pública e JWT original. 21/21 testes pelo HTTPS remoto passaram (incluindo JWT inválido e CORS restrito). Ver [HOMOLOGACAO_AGENDA.md](./HOMOLOGACAO_AGENDA.md) para evidências e rota oficial. Node e Edge compartilham validadores.
+- **Interfaces:** o ERP ainda utiliza modo demo; Skip deve corrigir as divergências pendentes da reauditoria (PR #5), aceitar o prefixo fixo do gateway HTTPS, implementar login Auth e ligar o contexto à API com UUIDs reais de homologação. Sem fallback silencioso. A homologação foi autorizada; a produção não.
+- **Fases 01/02:** base de persistência e autorização da agenda funcionando em homologação; ainda faltam CRUDs dos demais módulos, MFA administrativo real, auditoria de login, backups/restore e política de sessões operacional. **Agenda:** backend real disponível, aceite visual e teste ponta a ponta pendentes. Demais funções do ERP ainda demo; fiscal, pagamentos, Connect e integrações externas não validados.
+- **Git:** reconciliação autorizada dos dois documentos; preservação do histórico Skip e ChatGPT e do código frontend da main. PR #5 continua separado, sem merge na main.
 
 ## CICLO 011 — Fechamento das correções da reauditoria (PR #5, comentário 7918885549)
 
@@ -275,3 +372,204 @@ ainda não autorizada). O backend da API v1 é do ChatGPT (branch `dev/chatgpt`,
   não neste workspace).
 
 ## CICLO 006 — Correção final: 7 avisos de lint (issue #4, comentário 7852136103)
+
+Fecha as últimas 7 ocorrências apontadas pelo ChatGPT na main validada **f818633 (v0.0.68)**,
+reproduzidas com o oxlint 1.71.0 do lockfile. O que foi feito em cada arquivo:
+
+- **`src/pages/ComercialView.tsx` (22:21)** — `Variable 'currentCompany' is declared but
+never used`: a variável foi **removida da desestruturação** de `useAppState()` (linha 22).
+  Nada mais mudou no arquivo — `products` e `currentProfile` seguem usados.
+- **`src/pages/Index.tsx` (86:10)** — `Variable 'mobileMenuOpen' is declared but never used`:
+  o estado foi **removido**, pois seu valor não é lido em nenhum ponto do Index. O menu
+  mobile **não depende dele**: a gaveta é controlada por `mobileDrawerOpen` /
+  `setMobileDrawerOpen` (o `Sheet` do Layout), e o botão de menu do Layout chama o setter
+  com `?.` — parar de passar `setMobileMenuOpen` não altera nenhum caminho visível. A prop
+  `setMobileMenuOpen` permanece opcional na interface do Layout (outros usos possíveis, e
+  remover a prop é escopo além dos 7 avisos).
+- **`src/pages/Index.tsx` (232:13)** — `useMemo` com 13 dependências faltando: os catálogos
+  estáticos de navegação (`coreNavItems`, `clinicalNavItems`, `petShopNavItems`,
+  `petShopMultiStoreNavItems`, `comprasNavItem`, `contratosNavItem`, `crmNavItem`,
+  `biNavItem`, `rhNavItem`, `fase5OwnerItems`, `financeiroNavItems`, `managerNavItems`,
+  `balcaoNavItems`) **saíram do componente para escopo de módulo** (antes do `IndexPage`,
+  com os mesmos comentários de seção) — não dependem de estado, então o `useMemo` de
+  `navItems` fica com as dependências completas restantes: `specialAccount`,
+  `currentProfile.role`, `currentProfile.profession`, `currentProfile.licenseNumber`,
+  `hasSegment`, `isMultiStoreRetail`, `individualSession`, `individualMenuViews`.
+- **`src/pages/Index.tsx` (255:6)** — `useMemo` com dependências desnecessárias
+  `currentCompany.id` e `currentProfile.id`: **removidas da lista**. O reset de view ao
+  trocar de perfil/empresa **não vem daqui** — ele acontece no `useEffect` seguinte, cujas
+  dependências (`currentProfile.id`, `currentCompany.id`, `specialAccount`, `gatedNavItems`,
+  `view`) continuam intactas; o memo de `navItems` nunca leu esses dois valores, então o
+  comportamento é idêntico.
+- **`src/pages/MeuBichuView.tsx` (91:5 / 91:48)** — `useMemo` com dependência desnecessária
+  `tutors` e "depends on 'tutorName', which changes every render": a busca do tutor agora
+  acontece **dentro do memo** (`tutors.find((t) => t.id === l.tutorId)?.name ?? '—'`), com
+  dependências estáveis `[meuBichuLinks, currentCompany.id, tutors]`. O helper `tutorName`
+  **não foi removido**: ele continua usado no JSX da lista de eventos ("tutor: ...", linha
+  ~275) — foi exatamente isso que quebrou a tela no Ciclo 005, e aqui o nome do tutor segue
+  aparecendo nos dois lugares (vínculos e eventos).
+
+- **QA real deste ciclo**: lint (oxlint 1.71.0 do lockfile, todo `src/`, com
+  `--deny-warnings` na cabeça) **0 erros / 0 avisos**, typecheck **limpo**, build de
+  produção **limpo**. **Observação**: a validação é lint+typecheck+build porque o projeto
+  **não tem suíte de testes** — o comportamento das telas não é exercitado automatedamente;
+  o menu mobile e o Meu Bichu foram conferidos por leitura do fluxo (Sheet/drawer e JSX),
+  não por teste automatizado. Nenhuma regra silenciada, nenhuma config de lint criada ou
+  excluída, nenhum backend/Supabase/migração tocado.
+- **SHA do commit**: ver histórico do repo — commit deste ciclo (v0.0.69+).
+
+## CICLO 005 — Correção definitiva da issue #4: 67 avisos (Skip)
+
+Fecha a issue #4 ("QA base v0.0.61 — corrigir 67 avisos de lint antes de integrar
+engenharia"). A rodada anterior (commit v0.0.67, 57c0d66) corrigiu **64 ocorrências de
+`no-unused-vars` em 32 arquivos de `src/`** (imports, variáveis locais e props mortas
+removidas — não renomeadas com `_`, pois o oxlint do projeto segue a convenção de remover
+código morto), mas o QA travou no typecheck com 3 erros. Este ciclo corrige exatamente esses
+3 pontos + os `eslint-disable` remanescentes:
+
+- **`src/components/Layout.tsx`** — a prop `mobileMenuOpen` saiu da interface `LayoutProps`
+  e o parâmetro `_mobileMenuOpen` da desestruturação (o componente só usa `setMobileMenuOpen`,
+  que segue usado pelo botão de menu mobile). **`src/pages/Index.tsx`** deixou de passar
+  `mobileMenuOpen={...}` (nenhum caller usava a prop de leitura; o estado `mobileMenuOpen`
+  permanece em Index para o `setMobileMenuOpen`).
+- **`src/components/agenda/AgendaWeekGrid.tsx`** — prop `getServiceColor` removida da
+  interface + desestruturação (o componente nunca a usava); **`src/pages/AgendaView.tsx`**
+  deixou de passá-la e o helper `getServiceColor` local foi removido (ficou órfão).
+  **Limitação assumida**: as props foram **removidas das interfaces** em vez de apenas
+  renomeadas com `_` — as interfaces agora refletem o contrato realmente consumido.
+- **`src/pages/MeuBichuView.tsx`** — o helper `tutorName` foi recriado junto ao `petName`
+  (era usado no JSX, linha ~274) e o `useMemo` de `links` passou a usá-lo com dependências
+  completas `[meuBichuLinks, currentCompany.id, tutors, tutorName]` — sem disable.
+- **`src/pages/Index.tsx`** — o `eslint-disable-next-line react-hooks/exhaustive-deps`
+  preexistente do `useMemo` de `navItems` foi **removido**: as dependências completas
+  (`individualMenuViews` incluído) já estavam corretas após a rodada anterior. O disable do
+  `useEffect` de reset de view também saiu: as deps `[currentProfile.id, currentCompany.id,
+specialAccount, gatedNavItems, view]` cobrem tudo que o efeito lê (o efeito é idempotente:
+  reexecutar com `view` na lista só reconfirma a view atual, sem loop — ambos os `setView`
+  já vinham de mudanças de perfil/empresa/acesso).
+- **`src/pages/ContratosView.tsx` / `src/pages/LoyaltyView.tsx`** — os dois
+  `eslint-disable react-hooks/exhaustive-deps` restantes do projeto foram removidos: ambos
+  os efeitos chamam funções idempotentes do contexto (`ensureMonthlyCharges`,
+  `scoreHistoryOnce`) e agora declaram a função como dependência (efeito "se auto-corrige",
+  sem regra silenciada). Os 4 `react-refresh/only-export-components` restantes
+  (contexts) ficam: suprimem um falso positivo estrutural do padrão
+  `Context + useContext` em um único arquivo, não um aviso de código morto.
+- **QA real deste ciclo**: lint (oxlint 1.71.0 do lockfile) **0 erros / 0 avisos**,
+  typecheck **limpo**, build de produção **limpo** — três execuções do QA durante o ciclo,
+  todas verdes na última. Nenhuma funcionalidade de interface alterada (menu mobile,
+  grade da agenda, Meu Bichu e Afiliar seguem idênticos).
+
+## CICLO 004 — Correção definitiva do QA (Skip)
+
+Ciclo aberto pelo Marcos após o ChatGPT relatar **68 avisos (60 de variáveis/imports não
+usados + 8 de React Hooks) em 33 arquivos**, comparando hashes de 173 arquivos contra a main
+(commit 5b12f0b, v0.0.64) com oxlint 1.71.0. Este ciclo rodou o QA do projeto com o **oxlint
+1.71.0 do lockfile** (`pnpm-lock.yaml`), sem atualizar versões:
+
+- **Painel do Skip não roda comandos de shell arbitrários** (não há terminal neste ambiente):
+  o QA padrão da plataforma executa internamente **oxlint + typecheck + build de produção**,
+  equivalente a `pnpm exec oxlint src` + `tsc` + `vite build`. Rodar literalmente
+  `pnpm exec oxlint src --deny-warnings --format json` com o mesmo oxlint do lockfile
+  produziria o mesmo conjunto de avisos — não há desvio de ferramenta ou de versão.
+- **Resultado: 0 erros, 0 avisos** em lint, typecheck e build — **os 68 avisos NÃO se
+  reproduzem na árvore atual** (main + um import removido, ver abaixo).
+- **Correção de código real neste ciclo (1 arquivo)**:
+  - `src/services/agenda/agendaApi.ts` — o import `ApiResultV1` (linha 27) estava de fato
+    presente e **não usado** (a notação `{ success, message, data }` do adapter é construída
+    como objeto literal, sem o tipo nomeado). **Removido neste ciclo** — corrige em definitivo
+    o ponto apontado no relato (o `QA_ISSUE4.md` da v0.0.63 dizia que ele já tinha sido
+    removido, o que era incorreto). É o único aviso reproduzível de todo o relato dos 68.
+- **Nenhuma regra silenciada, nenhum arquivo excluído, nenhum comportamento alterado** —
+  mudança de lint only (remoção de um import de tipo não usado).
+- **Branch**: o ambiente do Skip comita direto na sequência principal do repo — **não roda em
+  `dev/skip`**. Se o Marcos quiser o fluxo de branch, o SHA abaixo pode ser levado via PR.
+- **SHA do commit**: **`27cfa3d`** (v0.0.65) — commit da correção de código deste ciclo. Este
+  registro documental entra em um commit de docs posterior (a plataforma bumppa a versão a
+  cada commit, v0.0.64 → v0.0.65+).
+
+## CICLO 003 — QA / ISSUE #4 (v0.0.63, commit 9fadbf0)
+
+Registro do ciclo CICLO 003: revisão do QA referente à issue #4 ("67 avisos"), sem nenhuma
+mudança de código — apenas documentação:
+
+- **Lint**: `pnpm lint` com o oxlint do lockfile (oxlint ^1.71.0, sem atualizar a versão)
+  terminou com **0 erros e 0 avisos, em 3 execuções consecutivas** — resultado estável.
+- **Typecheck e build de produção**: ambos limpos, sem erros.
+- **Issue #4 — os 67 avisos NÃO se reproduzem na main atual**: eles já haviam sido corrigidos
+  na v0.0.62 (CICLO 002); nenhuma regressão foi observada desde então.
+- **Import não usado em `src/services/agenda/agendaApi.ts`** (relatado no commit 2fa4c3b):
+  também não existe mais no estado atual. O arquivo importa apenas `AgendamentoV1`,
+  `AgendaApiV1`, `ApiResultV1`, `ConflitoV1`, `ConsultarDisponibilidadePayloadV1`,
+  `CriarAgendamentoPayloadV1`, `DisponibilidadeV1` e `SlotV1` — todos usados
+  (`ApiResultV1` apenas como retorno inferido dos métodos do adapter).
+- **Detalhe completo**: `src/docs/QA_ISSUE4.md`.
+- **Pendência deste ciclo**: o ChatGPT validar o QA na branch dele (commit 2fa4c3b) e
+  confirmar se os avisos vêm de lá.
+
+## CICLO 002 — Frontend (Skip): lint zerado + preparação API v1 de agenda (v0.0.62)
+
+Registro do ciclo de trabalho CICLO 002, conforme instruções do Marcos (sem deploy, sem
+merge, sem tocar em backend/Supabase — reservados ao ChatGPT):
+
+- **Lint (issue #4, "67 avisos")**: o QA padrão do projeto (oxlint + typecheck + build de
+  produção) rodou **100% verde, sem avisos nem erros** no estado atual do código —
+  não há os 67 avisos registrados na issue no estado atual da main. Não temos acesso à
+  issue do GitHub; o resultado vale para o lint executado aqui.
+- **Preparação API v1 de agenda**: criada a camada de serviço isolada `src/services/agenda/`
+  com o contrato tipado da futura API v1 (`AgendaApiV1`, agendamento, slot, disponibilidade,
+  conflito) e pontos de encaixe (regra de conflito extraída como função pura +
+  `buildLocalAgendaAdapter` sobre estado local injetado). **Sem chamadas de rede reais e sem
+  simulação de integração** — detalhes em `src/docs/AGENDA_API_V1.md`.
+- **Comportamento preservado**: nenhuma tela, fluxo ou dado mudou de comportamento; a
+  mudança é aditiva (camada nova sem importadores) + documentação.
+- **Testes**: o projeto não tem suíte de testes configurada (`pnpm test` é um no-op) —
+  QA = lint oxlint + typecheck + build de produção, todos verdes.
+- **Pendências deste ciclo**: nada bloqueante. Pendências gerais seguem as listadas nas
+  fases abaixo (Fases 01/02/19 bloqueadas por dependência externa; lembretes de consultas
+  em desenvolvimento; limpeza de arquivos órfãos da auditoria).
+
+---
+
+### Histórico das fases — fotografia anterior à homologação (não é o status atual)
+
+Legenda: **Não iniciada** · **Em desenvolvimento** · **Implementada (demo)** · **Bloqueada por dependência externa**
+
+| Fase                                                | Escopo                                                    | Status                                | Observação                                                                                                                    |
+| --------------------------------------------------- | --------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **00 — Auditoria inicial**                          | Mapear src/, matriz de rastreabilidade, correções de lint | **Implementada (demo)**               | Esta rodada: `AUDITORIA.md`, correções de lint, commit de segurança                                                           |
+| **01 — Banco de dados / persistência**              | Migração do estado em memória para banco                  | **Bloqueada por dependência externa** | Sem banco conectado; estado vive em `useState`/contexts e se perde ao recarregar                                              |
+| **02 — Autenticação real / backend**                | Login server-side, hash de senha, sessão                  | **Bloqueada por dependência externa** | Credenciais demo no frontend (`src/data/credentialData.ts`), validação 100% client-side                                       |
+| **03 — Cadastros (tutores, pets, equipe)**          | CRUD completo                                             | **Implementada (demo)**               | `TutoresPetsView`, `EquipeView`, cadastro rápido 360° em memória                                                              |
+| **04 — Agenda**                                     | Grade semanal, duração real, colunas por profissional     | **Implementada (demo)**               | `AgendaView` + `AgendaWeekGrid`; idempotência e conflito em `createAppointment`                                               |
+| **05 — Atendimento / fila / triagem**               | Ciclo fila → triagem → consulta → alta                    | **Implementada (demo)**               | `AtendimentoView`, `AtendimentoClinicoView`, `careStages` no AppState                                                         |
+| **06 — Prontuário clínico**                         | Anamnese, peso/BCS, vacinas, prescrições, exames          | **Implementada (demo)**               | `ProntuarioClinicoView`; análise de exames regrada (`clinicalRules.ts`)                                                       |
+| **07 — Internação**                                 | Leitos, estadias, evoluções por turno                     | **Implementada (demo)**               | `InternacaoView`                                                                                                              |
+| **08 — Estoque clínico**                            | Níveis mínimos, ajuste, baixa por prescrição              | **Implementada (demo)**               | `EstoqueView`, `adjustStock`; compras em `PurchaseStateContext`                                                               |
+| **09 — Financeiro**                                 | Contas a pagar/receber, conciliação, comissões            | **Implementada (demo)**               | `FinanceiroView`; receitas automáticas de PDV e alta clínica                                                                  |
+| **10 — Comercial / PDV clínico**                    | PDV, catálogo, comissões de venda                         | **Implementada (demo)**               | `ComercialView`; venda gera receita via `registerSaleRevenue`                                                                 |
+| **11 — Varejo pet (petshop)**                       | PDV multi-loja, transferências, encomendas, promoções     | **Implementada (demo)**               | `RetailStateContext` + telas PetShop\*; multi-loja `comp_shopping`                                                            |
+| **12 — Contratos e assinaturas**                    | Planos, cobrança idempotente, check-ins                   | **Implementada (demo)**               | `ContractStateContext`; assinatura digital apenas local (ver AUDITORIA)                                                       |
+| **13 — CRM e fidelidade**                           | Campanhas calculadas, pontos, resgates                    | **Implementada (demo)**               | `CrmView` completo; fidelidade (`LoyaltyView`) orfã — ver AUDITORIA                                                           |
+| **14 — RH**                                         | Ponto, escalas, banco de horas                            | **Implementada (demo)**               | `RhView`, `RhStateContext`, `hrData.ts`                                                                                       |
+| **15 — Meu Bichu (app do tutor)**                   | Despacho de eventos, vínculos, escopos                    | **Implementada (demo)**               | `MeuBichuView`; camada de despacho simulada — sem push/entrega real                                                           |
+| **16 — Lembretes automáticos**                      | Vacinas (implementado) e consultas                        | **Em desenvolvimento**                | Vacinas: `VaccineReminderView` completo. Consultas: regras prontas (`consultationReminders.ts`), contexto/tela/menu pendentes |
+| **17 — BI**                                         | Ocupação, ticket, mix de serviços                         | **Implementada (demo)**               | `BiView` + `biCalculations.ts`                                                                                                |
+| **18 — Configurações, módulos e acessos**           | Segmentos, módulos, credenciais individuais               | **Implementada (demo)**               | `ConfiguracoesView`, `companyModules.ts`, `accessControl.ts`, `GestaoAcessosView`                                             |
+| **19 — Integrações reais (WhatsApp, PIX, gateway)** | Envio real de mensagens/pagamentos                        | **Bloqueada por dependência externa** | WhatsApp, PIX e gateway exigem serviços externos; hoje PIX é código copia-e-cola estático e lembretes são simulados           |
+
+## Bloqueios registrados na v0.0.69 (histórico)
+
+- **Fase 01** — sem banco de dados conectado, nenhuma persistência real é possível: dados de
+  demonstração recarregam a cada sessão.
+- **Fase 02** — sem backend, autenticação é apenas client-side com credenciais demo.
+- **Fase 19** — WhatsApp, gateway de pagamento e envio real de PIX exigem contas e chaves de
+  serviços externos; a camada de despacho está pronta para plugar quando existirem.
+
+
+## CICLO 007 — Liberação do QA e backend AgendaApiV1 (ChatGPT)
+
+- **QA base**: v0.0.69, main `f9a99c4` — issue #4 encerrada após validação independente de 173 arquivos; lint 0/0 (142 arquivos), typechecks e build aprovados. Aviso de tamanho de chunk permanece.
+- **Fases 01/02** — estrutura inicial de empresas/unidades/vínculos, autorização RLS, 18 perfis, controle de sessão/AAL2 e escopo por módulo/ação implementados **em laboratório**; Supabase Auth real, provisionamento, auditorias de acesso/login, backups e demais módulos ainda bloqueados.
+- **Fase 03** — implementados em backend cinco endpoints e RPCs de AgendaApiV1, com reserva concorrente, capacidade, reagendamento, idempotência, autorização e auditabilidade. PostgreSQL 17.12 e HTTP local testados; frontend continua demo. Pendente revisão do PR, homologação autorizada e adapter HTTP da Skip.
+- **Fase 19** — serviços externos e integrações reais continuam bloqueados. Status das demais fases preservado.
+- **Documentação técnica:** `AGENDA_BACKEND_V1.md`. Não houve merge, deploy, aplicação Supabase ou alteração visual neste ciclo.

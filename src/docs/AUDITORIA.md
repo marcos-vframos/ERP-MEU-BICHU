@@ -1,5 +1,38 @@
 # AUDITORIA — Fase 00 (v0.0.51)
 
+## CICLO 020 — Fase 3/10 (publicada em homologação, aceite clínico pendente) — 22/12/2026
+
+- Demo: botão Buscar histórico junto de Emitir receitas, pesquisa por animal/tutor, histórico com atendimentos, prescrições e internações; medicamentos efetivamente administrados (nome, dose com unidade, via, data/hora, autor) no turno correspondente, sem inferir uso a partir da prescrição. Registros demo restritos ao escopo da unidade, em memória da sessão.
+- Homologação real: rota `/homologacao/agenda?area=clinica`, busca, prontuário, registro clínico, internação, evolução, administração e alta, trilha imutável, idempotência e travas concorrentes. Turnos 06–12, 12–18, 18–06 (madrugada do turno anterior); autor e fuso do estabelecimento. Não são sugestões de medicamentos ou doses. Veterinário: leitura e escrita; auxiliar: leitura, evolução e administração; recepção e outros perfis negados, inclusive proprietário sem perfil clínico.
+- Migração local `20261222210906_ciclo_020_clinical.sql`, aplicada somente ao Supabase homologação como `20261222211344`. Três RPCs públicos SECURITY INVOKER sem execução anônima, cinco tabelas privadas com RLS e sem acesso direto; advisor 13 INFO de RLS sem policy (negação intencional) e WARN prévio de senhas vazadas.
+- QA: PostgreSQL nativo 14/14, PGlite 13/13 (inclui isolamento, auditoria, limites de turno, idempotência e concorrência real). QA navegador demo 4/4 e mock isolado da interface clínica 5/5; regressões de agenda, cadastro e identidade visual aprovadas por revisão independente; lint estrito, typecheck app/node e build verdes.
+- QA remoto: transação SQL no banco de homologação com perfil clínico fictício temporário e claims simuladas: busca, internação, administração, histórico e rollback total aprovados; pós-rollback 0 memberships clínicos, 0 internações e 0 administrações. RPC real anônimo e conta real com perfil recepção bloqueados. Não houve elevação permanente da conta do proprietário.
+- Publicação Railway: deploy `163deae9-c27a-41ab-9947-85dd52bb5f95` SUCCESS, commit `336ae0855d24d0463e019e43dbbdd58f30c532fe`; HTTP 200 em / e /homologacao/agenda?area=clinica; bundle `index-sy88ln_U.js` contém RPC clínico, prontuário, busca e administrações. Hashes de 14 arquivos de código e testes conferidos com o GitHub.
+- Pendências: teste externo autenticado com perfil veterinário e aceite humano. Progressão formal mantém 2/10 (20%); a fase 3 está implementada. Busca limitada a 100 resultados; histórico ainda sem paginação; bundle com aviso de tamanho. Produção, main e demais ambientes preservados. Próximo ciclo 021 — Compras, somente depois do aceite.
+
+
+## ACEITE FINAL — CICLOS 018 e 019 — 22/12/2026
+
+- **CONCLUÍDAS: Fase 1 (CICLO 018) e Fase 2 (CICLO 019). Progresso: 2/10 fases, 20%.**
+- Aceite humano explícito do proprietário na conversa MEU BICHU WORK: “confirmo e valido a homologação”.
+- Supabase exclusivo de homologação: confirmação de e-mail efetivada, login registrado às 15h55 BRT e membership ativo de recepção na Unidade Homologação A. Contagem de quatro comandos de agenda associados à conta do testador antes da verificação adicional.
+- Validação pós-aceite via API real autenticada, cinco verificações PASS: login; criação de tutor independente e vínculo de pet; leitura posterior com persistência; edição de pet e leitura da revisão; isolamento da Unidade B com erro 42501. Dois registros fictícios de QA identificáveis por prefixo QA FICTICIO foram mantidos na unidade de testes para rastreabilidade. Encerrada apenas a sessão local do teste. O navegador externo foi aceito pelo proprietário; o teste adicional automatizado utilizou API, não navegador remoto.
+- Evidências locais anteriores dos ciclos 018/019 mantidas abaixo. Deploy de referência: `bb27b9bd-9dbc-4c3d-bcdf-0d7a5c069c66` SUCCESS. Link: https://erp-web-homologacao-homologacao.up.railway.app/
+- Dívidas não impeditivas: teste de arraste touch ainda não validado (edição manual equivalente), tamanho de bundle, proteção contra senhas vazadas no plano gratuito. Financeiro e estoque avançados previstos em fases próprias; produção não alterada.
+- Próxima fase: 3/10, CICLO 020 — histórico clínico, internação e integração dos medicamentos administrados à evolução de turno. Aguardar comando AVANCE.
+
+
+## CICLO 019 — Fase 2 de 10 (concluída em homologação) — 22/12/2026
+
+- Cadastro independente de tutor (sem animal), novo pet vinculado, edição de tutor e animal, busca por tutor, telefone e pet, e reutilização imediata do catálogo na agenda autenticada. Dados adicionais opcionais sem inventar contatos na demo; consentimento explícito. Demo aceita tutor+pet e inclusão de novos animais, sem persistência real.
+- RPCs versionadas `erp_registry_list_v1` e `erp_registry_save_v1`, validação, idempotência, bloqueio de duplicidades entre cadastro rápido e independente, revisão otimista, isolamento empresa/unidade, MFA e sessão ativa, bloqueio de reatribuição. Dados adicionais privados protegidos por RLS, sem acesso direto de authenticated. Sem exclusão de registros.
+- Financeiro e Estoque diretamente visíveis no menu de proprietário de qualquer segmento; Financeiro restrito a perfis autorizados. Financeiro atual permanece demonstrativo, integração contábil, vouchers e fluxo real previstos nas fases 6–7.
+- QA local: PostgreSQL nativo cadastro 22/22, PGlite 20/20, lint estrito, typecheck app/node, build e navegador Chromium: Financeiro na clínica e varejo, estoque, cadastro de tutor com dois animais e busca; regressões da agenda e da identidade visual aprovadas. Bundle ainda tem aviso de tamanho.
+- Supabase homologação: migração remota `20261222183547` (ciclo_019_registry), conferência de permissões RPC: anon não executa, authenticated executa, wrappers públicos SECURITY INVOKER; três tabelas novas com RLS e sem SELECT por authenticated. Advisor: oito INFO de RLS sem policy (negação intencional nas tabelas privadas) e WARN preexistente de proteção de senhas vazadas. Nenhuma alteração de produção.
+- Publicação Railway: deploy `bb27b9bd-9dbc-4c3d-bcdf-0d7a5c069c66` SUCCESS, commit `c34c2c122e5f1df5a72228fa13eddbbe6128f231`; HTTP 200 em / e /homologacao/agenda?area=cadastro; bundle remoto `index-BTvCqUMH.js` contém RPC, cadastro e Financeiro. Navegador local testou a aplicação compilada; tentativa Chromium direto no domínio externo bloqueada por ERR_EMPTY_RESPONSE no ambiente de execução.
+- Aceite e verificação autenticada concluídos conforme registro acima; 2/10 fases concluídas.
+
+
 Auditoria inicial do ERP Meu Bichu 2.0, feita antes de qualquer funcionalidade nova da rodada.
 Escopo: todo o `src/` (páginas, componentes, contexts, tipos, lib e dados), permissões,
 isolamento entre empresas, cálculos financeiros e regras de agendamento.
@@ -15,6 +48,38 @@ Legenda da coluna **Estado**:
   dependência externa.
 
 ---
+
+## Complemento do CICLO 018 — identidade visual e visibilidade da agenda (22/12/2026)
+
+- Caso Sede Pompeia (Casa de Ração do Zé): catálogo vazio permitia gravar fallback de banho, omitido pelo filtro de serviços. Bloqueio explícito da criação sem serviço habilitado, caminho para configurar segmentos; registros existentes não desaparecem ao desativar segmento. A criação/edição volta à data e limpa filtros de profissional/situação para localizar o registro. Chave idempotente por intenção na agenda demo.
+- Identidade aprovada: tokens claros/escuros globais (incluindo notificações), navegação lateral recolhível e agrupada, botão voltar, seções de configurações navegáveis, controles com feedback e relevo, transições suaves com preferência de movimento reduzido; grade proporcional preservada. Estilos compartilhados aplicados às áreas existentes, sem substituição por mockup.
+- QA da versão compilada: lint estrito, typecheck app/node, build, 5 testes da grade, 5 cenários do navegador do ciclo 018 e regressão adicional `tests/homologation/browser-visual-agenda.cjs`: tema, recolhimento, grupos, retorno, bloqueio de catálogo vazio, criação visível após ativação, registro preservado após desativação e responsividade 320/390/768/1366 px. Dados demo exclusivamente; nenhuma alteração de banco. Bundle ainda emite aviso de tamanho (quando maior que 500 kB). 
+- Publicação: Railway homologação `2e22b158-a0f0-4781-8f53-d9cd3eb71a5d` SUCCESS, commit `416fc3b1f30aa682626842b21422b3b172b1f42b`. HTTP 200 nas rotas / e /homologacao/agenda; JS e CSS publicados contêm a correção e identidade visual. Teste autenticado de banco continua pendente.
+- Fase 1 aceita em homologação conforme registro acima. Sem merge em main.
+
+## CICLO 018 — Fase 1 de 10 (concluída em homologação)
+
+- Cadastro rápido tutor+pet e pet de tutor existente; separação explícita entre demo e API real. RPC transacional com RLS, autorização, idempotência e bloqueio de duplicidades.
+- Grade proporcional por minuto, até 600 minutos (10 horas); edição de procedimento, profissional, duração, data e horário; arraste no desktop, destaque e pulso por serviço; atendimento simultâneo respeita capacidade e recursos.
+- Auditoria independente encontrou limites da janela e corrida de reatribuição de profissional; ambos corrigidos no servidor, com testes de regressão.
+- QA local aprovado: PostgreSQL nativo 64/64 (agenda e contrato) + cadastro 15/15, PGlite 56/56 + cadastro 13/13, HTTP 22/22, Edge 1/1, grade 5/5, harness 28 casos/166 asserts, Chromium demo 5/5. Lint estrito, typechecks e build aprovados.
+- Homologação publicada em 22/12/2026: commit `275644117ec76ab6082dc067be9cdaba27108d3a` em `dev/chatgpt`; Railway deploy `e5c064ef-4c31-4638-a5a4-fef0db902dcd` SUCCESS. HTTP 200 nas duas rotas e bundle publicado contém o RPC de cadastro, editor e grade. Migrações remotas `20261222160133` (cadastro) e `20261222161913` (edição), Edge `erp-agenda` v3, health 200 e preflight 204 com origem exata. SQL remoto confirma limite 600 nos dois serviços atuais e RPCs sem execução anônima.
+- Auditoria Supabase: cinco INFO RLS sem policy em tabelas privadas (negação intencional); um WARN de proteção de senhas vazadas desativada, avaliar disponibilidade no plano gratuito, sem alterar configurações. Não usar credencial de teste em produção.
+- Conta de teste confirmada, vinculada à recepção e aceite externo registrado acima. Arraste touch não validado; alternativa via edição. Nenhuma alteração em produção ou main.
+
+## Atualização CICLO 017 — publicação isolada e QA de infraestrutura
+
+- Homologação navegável publicada em
+  https://erp-web-homologacao-homologacao.up.railway.app, exclusivamente pela branch
+  `dev/chatgpt`. Produção e `main` permaneceram intactas.
+- Falha inicial de imagem causada por ausência do lockfile raiz e referência inexistente no
+  Dockerfile. Corrigido com lockfile versionado e `npm ci --legacy-peer-deps`.
+- O lint atualizado encontrou `useRetailState` dentro de `try/catch`; corrigido para
+  chamada direta e incondicional. A hierarquia obrigatória de providers foi preservada.
+- CORS do gateway validado externamente: 204 e `Access-Control-Allow-Origin` exato para a
+  homologação Railway; nenhuma origem wildcard.
+- Pendência real: bundle principal ~3,04 MB (731,57 kB gzip), requer code splitting. Os demais
+  módulos seguem demonstrativos e não foram reclassificados como concluídos.
 
 ## 1. Matriz de rastreabilidade — problemas conhecidos (levantados pelo usuário)
 
@@ -96,3 +161,27 @@ fica preservado sem alteração.
 - **Preparação API v1 de agenda**: contrato tipado + pontos de encaixe criados em
   `src/services/agenda/` (ver `src/docs/AGENDA_API_V1.md`), sem chamadas de rede e sem
   alterar comportamento das telas.
+
+
+## Atualização CICLO 007 — QA e backend de agenda (21/12/2026)
+
+- **Issue #4 encerrada**: main `f9a99c43fe07bdb7273a2cd7424e52506a4cfa92` v0.0.69, idêntica em código a `2247d9a`; 173 hashes textuais conferidos, instalação frozen, oxlint 1.71.0 (142 arquivos analisados) 0 erros/0 avisos com --deny-warnings, typecheck app/node aprovado, build aprovado com alerta de chunk >500kB. Evidência: comentário 7913144734.
+- API de agenda: cinco endpoints HTTP e cinco RPCs v1, migrações versionadas, teste de isolamento por empresa/unidade, MFA administrativo, sessão revogada, autorização, conflito transacional e idempotência. Ver `AGENDA_BACKEND_V1.md`.
+- Sem alteração em UI, sem dados reais, sem aplicação de migrações no Supabase. Testes de PostgreSQL usam Auth/JWT em fixtures; gateway HTTP usa upstream fixture; integração real, advisors e restore ainda pendentes. Não declarar fases 01, 02 ou 03 concluídas.
+- **Testes reexecutados nos arquivos versionados:** PGlite 16/16 fundação, 28/28 núcleo e 19/19 contrato; PostgreSQL nativo 17.12 33/33 núcleo + 20/20 contrato incluindo concorrência; Node HTTP 21/21 no runner (20 subtestes e agregador), com fixture PostgREST.
+
+
+## CICLO 013 — evidências da homologação gratuita
+
+- Projeto vazio autorizado, migrações versionadas aplicadas; ver mapeamento e testes em [HOMOLOGACAO_AGENDA.md](./HOMOLOGACAO_AGENDA.md).
+- RLS habilitada nas 13 tabelas públicas e quatro privadas; advisors de segurança: 4 INFO sobre ausência de políticas nas tabelas privadas (negação intencional), sem alerta de segurança reportado. Advisors de desempenho: 8 INFO de FK sem índice e 7 de índices sem uso (banco recém-criado); revisar após carga representativa.
+- 19/19 testes API Node + Auth/PostgREST reais. Gateway gratuito disponível; teste remoto no relatório. Não confundir estes testes com aprovação do ERP completo.
+- Revogação de sessão, segregação de duas empresas, concorrência e idempotência testadas. MFA AAL2, proteção contra tentativas de login, restauração de backup, escala, CRUD restante e outros módulos ainda não homologados.
+- A função temporária de bootstrap Auth foi desativada substituindo-a por resposta 410, verificada. Sem credenciais/tokens no Git. Os usuários e dados do ambiente são fictícios.
+- Adapter Skip e interface continuam pendentes; reauditoria CICLO 012 no PR #5 permanece o registro de divergências do harness e dos validadores. Nenhuma alteração nas telas ou contextos.
+
+
+## CICLO 016 — aceite funcional da agenda em laboratório real
+
+Corrigidos os bloqueios do PR #5 comentário 7924438081: prefixo Edge preservado, whitelist fixa, payload exato, intenção idempotente, autenticação real, catálogo e listagem por empresa/unidade, status/disponibilidade/conflito, eliminação do fallback demo. Grade exibe 120 min em dois quadros contíguos; sobreposições entre profissionais não ocultam registros. 
+Harness 28 casos, 166 asserts aprovadas. Navegador Chromium executou a interface local contra Supabase real via relay HTTPS do executor, sem mocks de API; fluxo completo validado, incluindo 409 e logout. Temporário bootstrap reencerrado em 410. A autenticação integral dos outros módulos e a publicação externa da interface não foram validadas. Sem produção.
