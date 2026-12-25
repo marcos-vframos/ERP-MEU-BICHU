@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
+import { AccountMfa } from '@/components/AccountMfa'
 import { ClinicalWorkspace } from '@/components/clinical/ClinicalWorkspace'
 import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
 import { QuickRegistration } from '@/components/agenda/QuickRegistration'
@@ -106,6 +107,8 @@ function ErrorNotice({ message }: { message: string }) {
 export function HomologAgendaView() {
   const { theme, toggleTheme } = useAppTheme()
   const [session, setSession] = useState<Session | null>(null)
+  const [mfaOpen, setMfaOpen] = useState(false)
+  const [accessRevision, setAccessRevision] = useState(0)
   const [initializing, setInitializing] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -118,6 +121,7 @@ export function HomologAgendaView() {
     } = supabase.auth.onAuthStateChange((_evt, next) => {
       if (mounted) {
         setSession(next)
+        if (!next) setMfaOpen(false)
         setInitializing(false)
       }
     })
@@ -163,11 +167,11 @@ export function HomologAgendaView() {
           <div>
             <div className="flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-primary" />
-              <h1 className="text-xl font-semibold">Meu Bichu Work · Agenda</h1>
+              <h1 className="text-xl font-semibold">Meu Bichu Work</h1>
               <span className="rounded-full border px-2 py-0.5 text-xs">Homologação</span>
             </div>
             <p className="text-sm text-muted-foreground mt-1">
-              Ambiente de testes com dados fictícios persistidos.
+              Ambiente de homologação · Agenda, cadastros e clínica usam o banco autorizado.
             </p>
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -175,8 +179,13 @@ export function HomologAgendaView() {
               {theme === 'carbon-grid' ? 'Modo claro' : 'Modo escuro'}
             </Button>
             <Button variant="outline" asChild>
-              <Link to="/">Voltar ao ERP demo</Link>
+              <Link to="/demo">Laboratório demo separado</Link>
             </Button>
+            {session && (
+              <Button variant="outline" onClick={() => setMfaOpen((open) => !open)}>
+                Autenticação em duas etapas
+              </Button>
+            )}
             {session && (
               <Button variant="outline" onClick={() => void logout()} disabled={busy}>
                 <LogOut className="mr-2 h-4 w-4" />
@@ -189,7 +198,19 @@ export function HomologAgendaView() {
         {initializing ? (
           <p role="status">Verificando sessão...</p>
         ) : session ? (
-          <AuthorizedAgenda key={session.user.id} userId={session.user.id} />
+          <>
+            <p className="text-sm text-muted-foreground">Conta autenticada: {session.user.email}</p>
+            {mfaOpen && (
+              <AccountMfa
+                key={session.user.id}
+                onVerified={() => setAccessRevision((r) => r + 1)}
+              />
+            )}
+            <AuthorizedAgenda
+              key={session.user.id + ':' + accessRevision}
+              userId={session.user.id}
+            />
+          </>
         ) : (
           <Card className="mx-auto mt-10 max-w-md">
             <CardHeader>
@@ -290,6 +311,10 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
       )}
       {unit ? (
         <div className="space-y-5">
+          <p className="text-sm text-muted-foreground">
+            Perfis autorizados:{' '}
+            {unit.roles.includes('owner') ? 'Proprietário' : unit.roles.join(', ')}
+          </p>
           <nav aria-label="Áreas de homologação" className="flex gap-2 flex-wrap">
             <Button
               variant={selectedSection === 'agenda' ? 'default' : 'secondary'}
@@ -337,7 +362,10 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
           )}
         </div>
       ) : !loading && !error ? (
-        <p>Nenhuma unidade autorizada para esta conta.</p>
+        <p>
+          Nenhuma unidade autorizada nesta sessão. Acessos administrativos exigem autenticação em
+          duas etapas e vínculo ativo.
+        </p>
       ) : null}
     </>
   )

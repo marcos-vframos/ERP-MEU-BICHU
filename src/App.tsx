@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -30,7 +30,21 @@ const App = () => (
                       <Sonner richColors position="top-right" />
                       <BrowserRouter>
                         <Routes>
-                          <Route path="/" element={<Index />} />
+                          <Route path="/" element={<HomologAgendaView />} />
+                          <Route
+                            path="/demo"
+                            element={
+                              <>
+                                <div className="bg-amber-100 text-amber-950 px-4 py-2 text-sm font-medium">
+                                  DEMONSTRAÇÃO — dados em memória, sem conexão operacional.{' '}
+                                  <Link className="underline" to="/">
+                                    Voltar ao acesso real
+                                  </Link>
+                                </div>
+                                <Index />
+                              </>
+                            }
+                          />
                           <Route path="/homologacao/agenda" element={<HomologAgendaView />} />
                           <Route path="*" element={<NotFound />} />
                         </Routes>

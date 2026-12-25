@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
  const browser = await chromium.launch({executablePath:process.env.ERP_QA_CHROMIUM,headless:true,args:['--no-sandbox']});
  try {
   const page=await browser.newPage({viewport:{width:1440,height:960}});page.setDefaultTimeout(10000);
-  await page.goto(process.env.ERP_QA_DEMO_URL||'http://localhost:5173/');
+  await page.goto(process.env.ERP_QA_DEMO_URL||'http://localhost:5173/demo');
   await page.getByRole('button',{name:'Agenda',exact:true}).click();
   const card=page.getByRole('button',{name:/Abrir atendimento de Pipoca/});await card.waitFor();
   const height=(await page.locator('[data-agenda-hour]').first().boundingBox()).height;

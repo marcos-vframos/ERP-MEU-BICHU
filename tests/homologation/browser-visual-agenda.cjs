@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
  try {
   const page=await browser.newPage({viewport:{width:1366,height:768}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
-  await page.goto(process.env.ERP_QA_DEMO_URL||'http://localhost:8080/');
+  await page.goto(process.env.ERP_QA_DEMO_URL||'http://localhost:8080/demo');
   const nav=page.getByRole('navigation',{name:'Navegação principal'});
   await nav.getByRole('button',{name:'Configurações',exact:true}).click();
   await page.getByRole('heading',{name:'Configurações',exact:true}).waitFor();

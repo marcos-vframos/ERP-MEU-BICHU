@@ -8,7 +8,7 @@ const assert = require('node:assert/strict')
     page.setDefaultTimeout(10000)
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.goto(process.env.ERP_QA_DEMO_URL || 'http://localhost:5173/')
+    await page.goto(process.env.ERP_QA_DEMO_URL || 'http://localhost:5173/demo')
     const nav = page.getByRole('navigation', { name: 'Navegação principal' })
     await nav.getByRole('button', { name: 'Clínica', exact: true }).click()
     await nav.getByRole('button', { name: 'Painel do Profissional', exact: true }).click()
