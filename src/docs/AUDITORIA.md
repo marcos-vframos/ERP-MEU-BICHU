@@ -1,5 +1,15 @@
 # AUDITORIA — Fase 00 (v0.0.51)
 
+## CICLO 021 — Fase 4/10: Compras (implementação e QA local, sem publicação) — 26/12/2026
+
+- Marcos autorizou desenvolver a fase 4 em paralelo mantendo a fase 3 pendente de validação clínica; não autorizou mudança na produção.
+- Base `7b1f174`; entrega em branch isolada `dev/chatgpt-ciclo-021`, preservando `dev/chatgpt` e `main`. Migração aditiva `20261226084000_ciclo_021_purchases.sql`: fornecedores, catálogo, cotações, pedidos, aprovação, cancelamento, recebimentos parciais/totais, entradas de estoque e obrigações financeiras em uma mesma transação. Consulta por unidade; RLS, papéis, MFA, idempotência e auditoria. Acesso financeiro restrito; reconciliação de comando após queda de conexão.
+- UI real em `/?area=compras` (somente no código da branch isolada), sem fallback demonstrativo. Reposição considerando pedidos aprovados e curva ABC por valor adquirido. Estoque de compras não é saldo de estoque geral; títulos não são pagamentos efetuados.
+- QA local: compras 11/11 PGlite e 12/12 PostgreSQL nativo; revisão independente 17/17 PGlite e 18/18 nativo; 6/6 cenários Chromium com SQL real em PGlite e Auth/HTTP fixture. Lint estrito, app/node typecheck e build aprovados; aviso de bundle grande. Revisão encontrou e corrigiu precisão e chave de operação incerta.
+- **Estado formal: 2/10 fases aceitas (20%).** Fase 3 não encerrada; fase 4 sem migração remota, sem deploy e sem aceite externo, portanto ainda não concluída. Próximo passo: autorização de publicação, backup e validação autenticada; depois seguir CRM (Ciclo 022) conforme plano.
+- Ver [COMPRAS_CICLO_021.md](./COMPRAS_CICLO_021.md) e testes em `tests/backend-db` e `tests/homologation`. Nenhuma alteração no banco ou Railway real.
+
+
 ## CICLO 020 — Fase 3/10 (publicada em homologação, aceite clínico pendente) — 22/12/2026
 
 - Demo: botão Buscar histórico junto de Emitir receitas, pesquisa por animal/tutor, histórico com atendimentos, prescrições e internações; medicamentos efetivamente administrados (nome, dose com unidade, via, data/hora, autor) no turno correspondente, sem inferir uso a partir da prescrição. Registros demo restritos ao escopo da unidade, em memória da sessão.

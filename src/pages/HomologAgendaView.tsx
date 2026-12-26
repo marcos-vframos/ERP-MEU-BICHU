@@ -19,6 +19,7 @@ import {
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
 import { AccountMfa } from '@/components/AccountMfa'
 import { ClinicalWorkspace } from '@/components/clinical/ClinicalWorkspace'
+import { PurchaseWorkspace } from '@/components/purchase/PurchaseWorkspace'
 import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
 import { QuickRegistration } from '@/components/agenda/QuickRegistration'
 import { GRID_START, GRID_END, slotToMinutes } from '@/components/agenda/agendaGridLayout'
@@ -171,7 +172,8 @@ export function HomologAgendaView() {
               <span className="rounded-full border px-2 py-0.5 text-xs">Homologação</span>
             </div>
             <p className="text-sm text-muted-foreground mt-1">
-              Ambiente de homologação · Agenda, cadastros e clínica usam o banco autorizado.
+              Ambiente de homologação · Agenda, cadastros, clínica e compras usam o banco
+              autorizado.
             </p>
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -254,9 +256,15 @@ export function HomologAgendaView() {
 function AuthorizedAgenda({ userId }: { userId: string }) {
   const [units, setUnits] = useState<HomologUnit[]>([])
   const [unitId, setUnitId] = useState('')
-  const [section, setSection] = useState<'agenda' | 'registry' | 'clinical'>(() => {
+  const [section, setSection] = useState<'agenda' | 'registry' | 'clinical' | 'purchase'>(() => {
     const area = new URLSearchParams(window.location.search).get('area')
-    return area === 'cadastro' ? 'registry' : area === 'clinica' ? 'clinical' : 'agenda'
+    return area === 'cadastro'
+      ? 'registry'
+      : area === 'clinica'
+        ? 'clinical'
+        : area === 'compras'
+          ? 'purchase'
+          : 'agenda'
   })
   const [registryBusy, setRegistryBusy] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -282,7 +290,13 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
   }, [userId])
   const unit = units.find((u) => u.id === unitId)
   const clinicalAccess = unit?.roles.some((r) => r === 'vet' || r === 'vet_assistant')
-  const selectedSection = section === 'clinical' && !clinicalAccess ? 'agenda' : section
+  const purchaseAccess = unit?.roles.some((r) =>
+    ['owner', 'admin', 'manager', 'buyer', 'stockkeeper', 'finance'].includes(r),
+  )
+  const selectedSection =
+    (section === 'clinical' && !clinicalAccess) || (section === 'purchase' && !purchaseAccess)
+      ? 'agenda'
+      : section
   return (
     <>
       <ErrorNotice message={error} />
@@ -339,7 +353,21 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
                 Prontuário e internação
               </Button>
             )}
+            {purchaseAccess && (
+              <Button
+                variant={selectedSection === 'purchase' ? 'default' : 'secondary'}
+                disabled={registryBusy}
+                onClick={() => setSection('purchase')}
+              >
+                Compras
+              </Button>
+            )}
           </nav>
+          {section === 'purchase' && !purchaseAccess && (
+            <p role="status" className="text-muted-foreground text-sm">
+              Área de compras restrita aos perfis autorizados desta unidade.
+            </p>
+          )}
           {section === 'clinical' && !clinicalAccess && (
             <p role="status" className="text-muted-foreground text-sm">
               Área clínica restrita ao perfil Veterinário ou Auxiliar autorizado.
@@ -351,6 +379,14 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
             <ClinicalWorkspace
               key={userId + ':' + unit.id}
               unit={unit}
+              onBusyChange={setRegistryBusy}
+            />
+          ) : selectedSection === 'purchase' ? (
+            <PurchaseWorkspace
+              key={userId + ':' + unit.id}
+              unitId={unit.id}
+              actorId={userId}
+              roles={unit.roles}
               onBusyChange={setRegistryBusy}
             />
           ) : (
