@@ -1,5 +1,15 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
 
+## CICLO 021 — Fase 4/10: publicação autorizada na conta principal (26/12/2026)
+
+- Titular autorizou backup, publicação e validação preservando dados. ERP ativo confirmado: Meu Bichu World / Meu Bichu Store, um vínculo owner. Nome histórico na Railway mantido; outros projetos e main intactos.
+- Backup lógico privado `Meu_Bichu_ERP_Backup_Pre_Fase_4_2026-12-26.json` (78.404 bytes, SHA-256 `1e4653a71957baa8e8ded2e5c7b06e3f522040d4dbbd797dcb8f9a6d3d8b2cf2`): 26 tabelas, 114 registros, 26/26 com checksum idêntico antes da migração. Restauração PGlite sobre as oito migrações anteriores: 26/26 e EXCEPT ALL bidirecional sem divergências; primeiro ensaio incluindo ciclo 021 apresentou apenas as 36 novas permissões esperadas, refeito sobre schema pré-migração. Snapshot guardado na Library privada; não contém Auth, Storage, credenciais; não é backup integral de desastre.
+- Migração Supabase `20261226165806 ciclo_021_purchases` aplicada no ERP `eddsdxfoassauccpzbie`, SQL idêntico ao blob `d16e32618de3f714693cd4a48035b0bf48568ba1`. 10/10 novas tabelas privadas RLS ativa, sem SELECT/INSERT direto de authenticated; 36 permissões específicas novas. 26/26 tabelas antigas com checksums iguais (role_permissions comparando regras preexistentes).
+- QA remoto em transação rollback, claims simuladas SQL sobre sessão existente do owner: leitura real na Store, bloqueio AAL1 e empresa alheia, criação de fornecedor/produto/cotação/pedido e aprovação em empresa fictícia temporária, recebimentos 1,5 + 2,5 unidades, saldo 4, títulos R$49, idempotência. Pós-rollback: zero registros QA e zero fornecedores/produtos/pedidos/recebimentos, novamente 26/26 checksums preexistentes iguais. Não é autenticação externa via navegador. Advisor INFO RLS sem policy (negação intencional) e WARN anterior proteção de senha vazada.
+- GitHub dev/chatgpt avançado sem force para `57d6619fd31302c4dc5e55345a46f00576f685eb`. Railway deploy `65661d65-a60c-4361-89a2-9a2a3b47396f` SUCCESS, commit exato; versão anterior `999a78e8-4900-4198-8265-3708f8ea8a73` disponível para rollback. HTTP 200 em /, /?area=compras, /?area=clinica, /?area=cadastro. Bundle `index-CnEAd7iD.js`, SHA-256 `31487e0c5a4ae94b649bca36e98aed34afaeeb4703f48180985fe0d1e4a66171`, contém ambas RPCs e ref do Supabase correto. Link: https://erp-web-homologacao-homologacao.up.railway.app/?area=compras .
+- **Publicada e validada tecnicamente; aceite humano ainda pendente. Progresso formal 2/10 (20%); fase 3 pendente de aceite clínico, fase 4 pendente de teste autenticado pelo titular.** Navegação autenticada externa requer MFA do titular; testes Chromium locais já registrados, não equivalem ao navegador remoto. Estoque geral e financeiro integral ainda são fases próprias. Próxima fase, após aceite: CRM (Ciclo 022).
+
+
 ## CICLO 021 — Fase 4/10: Compras (implementação e QA local, sem publicação) — 26/12/2026
 
 - Marcos autorizou desenvolver a fase 4 em paralelo mantendo a fase 3 pendente de validação clínica; não autorizou mudança na produção.
