@@ -7,3 +7,7 @@
 - Arquitetura comercial aprovada: World (empresa), Store (varejo), Aesthetic (estética), Care (veterinária), Play (creche/hotel), Academy (adestramento), Go (transporte), Club (benefícios), Work (ERP), Connect (integrações), Meu Bichu (app tutor). Somente World e Store persistidos por enquanto; as demais divisões ainda requerem modelagem e interface real, não são unidades físicas nem empresas jurídicas adicionais.
 - Preservadas ambas as entidades fictícias e todos os vínculos anteriores. Titular deve atualizar/reentrar no ERP para verificar o novo vínculo; solicitar aceite antes de limpar fixtures ou remover acessos. Acesso clínico permanece delegado a perfis autorizados, não permissões clínicas automáticas para proprietário.
 - Link atual: https://erp-web-homologacao-homologacao.up.railway.app/ . Progressão formal 2/10, fase 3 pendente de aceite clínico, compras não iniciadas.
+
+## Aceite externo do titular — 26/12/2026
+
+Marcos confirmou verbalmente que World e Store aparecem na seleção e que agenda, tutores e animais estão vazios. Leitura SQL independente: World tem 1 unidade, 0 tutores, 0 pets, 0 agendamentos. As duas clínicas de homologação permanecem separadas: A (2 tutores, 2 pets, 10 agendamentos), B (1 tutor, 1 pet, 2 agendamentos). Aceite de acesso proprietário registrado; não equivale a aceite clínico ou conclusão das divisões. Nenhum dado excluído. Antes de eventual limpeza, conferir snapshot imediatamente anterior e relacionar IDs afetados para autorização explícita.
