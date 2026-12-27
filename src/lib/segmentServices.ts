@@ -12,7 +12,14 @@ export const getServicesForSegments = (
   activeSegments: BusinessSegment[],
   companyServices: ServiceType[],
 ): ServiceType[] => {
-  const fromSegments = activeSegments.flatMap((seg) => SEGMENT_SERVICES[seg] ?? [])
+  const fromSegments = [...new Set(activeSegments.flatMap((seg) => SEGMENT_SERVICES[seg] ?? []))]
+  // O varejo pode oferecer serviços estéticos declarados explicitamente.
+  if (activeSegments.includes('petshop')) {
+    for (const service of companyServices) {
+      if (SEGMENT_SERVICES.banho_tosa.includes(service) && !fromSegments.includes(service))
+        fromSegments.push(service)
+    }
+  }
   if (companyServices.length === 0) return fromSegments
   return companyServices.filter((s) => fromSegments.includes(s))
 }

@@ -1,3 +1,4 @@
+import { getServicesForSegments } from '@/lib/segmentServices'
 import React, { createContext, useContext, useState } from 'react'
 import {
   BusinessCompany,
@@ -26,6 +27,7 @@ import {
   HospitalizationBed,
   HospitalizationStay,
   HospitalizationEvolution,
+  HospitalizationAdministrationInput,
   ShiftPeriod,
   StockItem,
   TeamMemberStatusMap,
@@ -308,7 +310,8 @@ interface AppStateContextType {
     observation: string
     appetite: boolean
     hydration: boolean
-    medicationsGiven: boolean
+    shiftDate: string
+    medicationAdministrations: HospitalizationAdministrationInput[]
   }) => boolean
 
   // Gestão de acessos (Fase 1): estado de liberação/revogação em memória
@@ -360,7 +363,14 @@ interface AppStateContextType {
   updateAppointmentStatus: (
     appointmentId: string,
     action: 'start' | 'complete' | 'cancel' | 'no_show' | 'reschedule',
-    params?: { newDate?: string; newTime?: string; reason?: string },
+    params?: {
+      newDate?: string
+      newTime?: string
+      reason?: string
+      newService?: ServiceType
+      newStaffId?: string
+      newDurationMinutes?: number
+    },
   ) => { success: boolean; message: string }
 
   // Cadastro rápido 360°
@@ -368,6 +378,8 @@ interface AppStateContextType {
   grantConsent: (tutorId: string, scopes: string[], origin: string) => boolean
 
   registerTutorAndPet: (data: {
+    existingTutorId?: string
+    consentChecked?: boolean
     tutorName: string
     tutorPhone: string
     tutorEmail: string
@@ -448,6 +460,30 @@ const AppStateContext = createContext<AppStateContextType | undefined>(undefined
 
 const IDEMPOTENCY_STORAGE_KEY = 'meubichu_idempotency_cache'
 
+/** Hora civil da demo, sem converter para UTC. */
+export function clinicalLocalDateTime(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+export function clinicalShiftWindow(
+  day: string,
+  shift: ShiftPeriod,
+): { start: Date; end: Date } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null
+  const start = new Date(day + 'T00:00')
+  if (Number.isNaN(start.getTime()) || clinicalLocalDateTime(start).slice(0, 10) !== day)
+    return null
+  start.setHours(shift === 'manha' ? 6 : shift === 'tarde' ? 12 : 18)
+  const end = new Date(start)
+  end.setHours(end.getHours() + (shift === 'noite' ? 12 : 6))
+  return { start, end }
+}
+
+const demoClinicScope = { companyId: 'comp_clinica', unitId: 'unit_clinica_matriz' }
+const scopedDemoClinicRecords = <T extends object>(records: T[]): T[] =>
+  records.map((record) => ({ ...demoClinicScope, ...record }))
+
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentProfile, setCurrentProfile] = useState<DemoProfile>(DEMO_PROFILES[0])
   const [currentCompanyId, setCurrentCompanyId] = useState<string>(DEMO_COMPANIES[0].id)
@@ -456,16 +492,32 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [appointments, setAppointments] = useState<AppointmentRecord[]>(DEMO_APPOINTMENTS)
   const [tutors, setTutors] = useState<TutorContact[]>(DEMO_TUTORS)
   const [pets, setPets] = useState<PetRecord[]>(DEMO_PETS)
-  const [vaccines, setVaccines] = useState<ClinicalVaccine[]>(DEMO_VACCINES)
-  const [exams, setExamsState] = useState<ClinicalExam[]>(DEMO_EXAMS)
-  const [clinicalNotes, setClinicalNotes] = useState<ClinicalNote[]>(DEMO_NOTES)
+  const [vaccines, setVaccines] = useState<ClinicalVaccine[]>(() =>
+    scopedDemoClinicRecords(DEMO_VACCINES),
+  )
+  const [exams, setExamsState] = useState<ClinicalExam[]>(() => scopedDemoClinicRecords(DEMO_EXAMS))
+  const [clinicalNotes, setClinicalNotes] = useState<ClinicalNote[]>(() =>
+    scopedDemoClinicRecords(DEMO_NOTES).map((note) =>
+      note.id === 'note_3'
+        ? { ...note, companyId: 'comp_grooming', unitId: 'unit_grooming_itaim' }
+        : note,
+    ),
+  )
   const [products] = useState<CatalogProduct[]>(DEMO_PRODUCTS)
 
   // Dados do módulo clínica veterinária
-  const [anamnesisRecords, setAnamnesisRecords] = useState<AnamnesisRecord[]>(DEMO_ANAMNESIS)
-  const [weightEntries, setWeightEntries] = useState<WeightEntry[]>(DEMO_WEIGHTS)
-  const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>(DEMO_PRESCRIPTIONS)
-  const [tutorFeedbacks, setTutorFeedbacks] = useState<TutorFeedback[]>(DEMO_FEEDBACKS)
+  const [anamnesisRecords, setAnamnesisRecords] = useState<AnamnesisRecord[]>(() =>
+    scopedDemoClinicRecords(DEMO_ANAMNESIS),
+  )
+  const [weightEntries, setWeightEntries] = useState<WeightEntry[]>(() =>
+    scopedDemoClinicRecords(DEMO_WEIGHTS),
+  )
+  const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>(() =>
+    scopedDemoClinicRecords(DEMO_PRESCRIPTIONS),
+  )
+  const [tutorFeedbacks, setTutorFeedbacks] = useState<TutorFeedback[]>(() =>
+    scopedDemoClinicRecords(DEMO_FEEDBACKS),
+  )
   const [triages, setTriages] = useState<TriageRecord[]>(DEMO_TRIAGES)
   const [discharges, setDischarges] = useState<ClinicalDischarge[]>([])
   const [beds] = useState<HospitalizationBed[]>(DEMO_BEDS)
@@ -483,10 +535,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [teamStatus, setTeamStatus] = useState<TeamMemberStatusMap>(DEMO_TEAM_STATUS)
   const [meuBichuLinks, setMeuBichuLinks] = useState<MeuBichuLink[]>(DEMO_MEU_BICHU_LINKS)
   const [meuBichuEvents, setMeuBichuEvents] = useState<MeuBichuEvent[]>(DEMO_MEU_BICHU_EVENTS)
-  const [treatments, setTreatments] = useState<TreatmentRecord[]>(DEMO_TREATMENTS)
+  const [treatments, setTreatments] = useState<TreatmentRecord[]>(() =>
+    scopedDemoClinicRecords(DEMO_TREATMENTS),
+  )
   // Documentos clínicos do painel do profissional (raio-x, laudo, encaminhamento…)
-  const [clinicalDocuments, setClinicalDocuments] =
-    useState<ClinicalDocument[]>(DEMO_CLINICAL_DOCUMENTS)
+  const [clinicalDocuments, setClinicalDocuments] = useState<ClinicalDocument[]>(() =>
+    scopedDemoClinicRecords(DEMO_CLINICAL_DOCUMENTS),
+  )
   // Conector de destino escolhido no painel Meu Bichu (fila classificada por escopo)
   const [meuBichuTargetConnector, setMeuBichuTargetConnector] =
     useState<MeuBichuConnectorType>('erp_app')
@@ -632,6 +687,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setClinicalNotes((prev) => [
       {
         id: `note_${Date.now()}`,
+        companyId: apt.companyId,
+        unitId: apt.unitId,
         petId: apt.petId,
         appointmentId: apt.id,
         authorName: currentProfile.name,
@@ -677,6 +734,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const doc: ClinicalDocument = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `doc_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -1091,6 +1150,30 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     notes: string
     idempotencyKey?: string
   }) => {
+    const minutes = /^([01]\d|2[0-3]):[0-5]\d$/.test(data.timeSlot)
+      ? Number(data.timeSlot.slice(0, 2)) * 60 + Number(data.timeSlot.slice(3))
+      : -1
+    if (
+      !Number.isInteger(data.durationMinutes) ||
+      data.durationMinutes < 1 ||
+      data.durationMinutes > 600 ||
+      minutes < 480 ||
+      minutes + data.durationMinutes > 1320
+    ) {
+      return {
+        success: false,
+        message: 'Duração ou horário fora da grade de 08:00 a 22:00 (máximo 600 min).',
+      }
+    }
+    if (
+      !pets.some((p) => p.id === data.petId && p.tutorId === data.tutorId) ||
+      !tutors.some((t) => t.id === data.tutorId)
+    ) {
+      return { success: false, message: 'Selecione um tutor e seu animal.' }
+    }
+    if (!getServicesForSegments(activeSegments, currentCompany.services).includes(data.service)) {
+      return { success: false, message: 'Serviço não habilitado para esta empresa.' }
+    }
     // 1. Checagem de idempotência
     const idempotencyKey =
       data.idempotencyKey ||
@@ -1137,7 +1220,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const serviceDef = DEMO_SERVICES.find((s) => s.id === data.service)
 
     const newApt: AppointmentRecord = {
-      id: `apt_${Date.now()}`,
+      id: `apt_${crypto.randomUUID()}`,
       companyId: currentCompany.id,
       unitId: data.unitId,
       tutorId: data.tutorId,
@@ -1178,20 +1261,28 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const updateAppointmentStatus = (
     appointmentId: string,
     action: 'start' | 'complete' | 'cancel' | 'no_show' | 'reschedule',
-    params?: { newDate?: string; newTime?: string; reason?: string },
+    params?: {
+      newDate?: string
+      newTime?: string
+      reason?: string
+      newService?: ServiceType
+      newStaffId?: string
+      newDurationMinutes?: number
+    },
   ) => {
     const apt = appointments.find((a) => a.id === appointmentId)
-    if (!apt) {
-      return { success: false, message: 'Atendimento não encontrado.' }
+    if (!apt || apt.companyId !== currentCompany.id || apt.unitId !== currentUnit.id) {
+      return { success: false, message: 'Atendimento não encontrado nesta unidade.' }
     }
 
     let nextStatus: AppointmentStatus = apt.status
     let logMessage = ''
+    let edited: Partial<AppointmentRecord> = {}
 
     const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
 
     if (action === 'start') {
-      if (apt.status !== 'confirmed') {
+      if (!['confirmed', 'rescheduled'].includes(apt.status)) {
         toast.error('Somente atendimento confirmado pode ser iniciado.')
         return { success: false, message: 'Status incompatível para iniciar.' }
       }
@@ -1223,12 +1314,43 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const [h, m] = slot.split(':').map(Number)
         return (h || 0) * 60 + (m || 0)
       }
+      if (!['confirmed', 'rescheduled'].includes(apt.status))
+        return { success: false, message: 'Somente agendamentos pendentes podem ser editados.' }
+      const newStaff = params.newStaffId ?? apt.staffId
+      const newService = params.newService ?? apt.service
+      const newDuration = params.newDurationMinutes ?? apt.durationMinutes
+      const staff = DEMO_PROFILES.find((p) => p.id === newStaff)
+      const service = DEMO_SERVICES.find((s) => s.id === newService)
+      if (
+        !staff ||
+        !service ||
+        (newService !== apt.service &&
+          !getServicesForSegments(activeSegments, currentCompany.services).includes(newService))
+      )
+        return { success: false, message: 'Profissional ou procedimento indisponível.' }
       const startMin = slotToMinutes(params.newTime)
-      const endMin = startMin + apt.durationMinutes
+      const endMin = startMin + newDuration
+      if (
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(params.newTime) ||
+        !Number.isInteger(newDuration) ||
+        newDuration < 1 ||
+        newDuration > 600 ||
+        startMin < 480 ||
+        endMin > 1320
+      )
+        return { success: false, message: 'Horário ou duração fora da grade.' }
+      edited = {
+        staffId: newStaff,
+        staffName: staff.name,
+        service: newService,
+        serviceLabel: service.label,
+        durationMinutes: newDuration,
+        price: newService === apt.service ? apt.price : (service.price ?? SERVICE_FALLBACK_PRICE),
+      }
       const hasConflict = appointments.some((a) => {
         if (a.id === apt.id) return false
         if (a.companyId !== apt.companyId) return false
-        if (a.staffId !== apt.staffId) return false
+        if (a.staffId !== newStaff) return false
         if (a.date !== params.newDate) return false
         if (['cancelled', 'no_show'].includes(a.status)) return false
         const aStart = slotToMinutes(a.timeSlot)
@@ -1238,7 +1360,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (hasConflict) {
         const failRes = {
           success: false,
-          message: `Conflito de horário: ${apt.staffName} já possui atendimento sobreposto em ${params.newDate} às ${params.newTime}. Escolha outro horário.`,
+          message: `Conflito de horário: ${staff.name} já possui atendimento sobreposto em ${params.newDate} às ${params.newTime}. Escolha outro horário.`,
         }
         toast.error(failRes.message)
         return failRes
@@ -1252,6 +1374,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (item.id === appointmentId) {
           return {
             ...item,
+            ...edited,
             status: nextStatus,
             date: action === 'reschedule' && params?.newDate ? params.newDate : item.date,
             timeSlot: action === 'reschedule' && params?.newTime ? params.newTime : item.timeSlot,
@@ -1275,7 +1398,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       dispatchMeuBichuEvent('lembrete_retorno', apt.petId, {
         companyName: currentCompany.name,
         petName: apt.petName,
-        reason: apt.serviceLabel,
+        reason: edited.serviceLabel ?? apt.serviceLabel,
         newDate: params.newDate,
         newTime: params.newTime,
       })
@@ -1285,6 +1408,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Cadastro rápido 360° (Tutor + Pet)
   const registerTutorAndPet = (data: {
+    existingTutorId?: string
+    consentChecked?: boolean
     tutorName: string
     tutorPhone: string
     tutorEmail: string
@@ -1305,10 +1430,57 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     feedingNotes?: string
     lastPurchaseDate?: string
   }) => {
-    const newTutorId = `tut_${Date.now()}`
-    const newPetId = `pet_${Date.now()}`
+    const existingTutor = data.existingTutorId
+      ? tutors.find((t) => t.id === data.existingTutorId)
+      : undefined
+    if (data.existingTutorId && !existingTutor) throw Error('Tutor não encontrado.')
+    const norm = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR')
+    const phone = (v: string) => {
+      const d = v.replace(/\D/g, '')
+      return d.startsWith('55') && [12, 13].includes(d.length) ? d.slice(2) : d
+    }
+    if (
+      !data.petName.trim() ||
+      !data.breed.trim() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data.birthDate) ||
+      data.birthDate > new Date().toISOString().slice(0, 10) ||
+      !Number.isFinite(data.weightKg) ||
+      data.weightKg <= 0 ||
+      !Number.isInteger(data.bcs) ||
+      data.bcs < 1 ||
+      data.bcs > 9
+    )
+      throw Error('Revise os dados do animal.')
+    if (
+      !existingTutor &&
+      (!data.tutorName.trim() ||
+        !/^[0-9+().\s-]+$/.test(data.tutorPhone) ||
+        phone(data.tutorPhone).length < 10 ||
+        phone(data.tutorPhone).length > 15)
+    )
+      throw Error('Informe nome e telefone válidos.')
+    if (
+      !existingTutor &&
+      tutors.some(
+        (t) => norm(t.name) === norm(data.tutorName) && phone(t.phone) === phone(data.tutorPhone),
+      )
+    )
+      throw Error('Tutor já cadastrado. Selecione o tutor existente.')
+    if (
+      existingTutor &&
+      pets.some(
+        (p) =>
+          p.tutorId === existingTutor.id &&
+          p.species === data.species &&
+          norm(p.name) === norm(data.petName),
+      )
+    )
+      throw Error('Animal já cadastrado para este tutor.')
 
-    const newTutor: TutorContact = {
+    const newTutorId = existingTutor?.id ?? `tut_${crypto.randomUUID()}`
+    const newPetId = `pet_${crypto.randomUUID()}`
+
+    const newTutor: TutorContact = existingTutor ?? {
       id: newTutorId,
       name: data.tutorName,
       phone: data.tutorPhone,
@@ -1318,8 +1490,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Consentimento NASCE PENDENTE: nenhum aceite é concedido
       // automaticamente. O aceite explícito do tutor (checkbox com
       // finalidade/escopo) é registrado via grantConsent (LGPD).
-      consentGranted: false,
-      consentScopes: [],
+      consentGranted: data.consentChecked === true,
+      consentScopes: data.consentChecked
+        ? ['dados_cadastrais', 'atendimento', 'comunicacao_meu_bichu']
+        : [],
+      ...(data.consentChecked
+        ? { consentGrantedAt: new Date().toISOString(), consentOrigin: 'checkbox-cadastro-tutor' }
+        : {}),
       notes: 'Cadastro rápido realizado na recepção.',
     }
 
@@ -1348,10 +1525,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           : 'https://img.usecurling.com/p/200/200?q=dog',
     }
 
-    setTutors((prev) => [newTutor, ...prev])
+    if (!existingTutor) setTutors((prev) => [newTutor, ...prev])
     setPets((prev) => [newPet, ...prev])
 
-    toast.success(`Tutor ${newTutor.name} e pet ${newPet.name} cadastrados com sucesso!`)
+    toast.success(
+      existingTutor
+        ? `Pet ${newPet.name} cadastrado para ${newTutor.name}!`
+        : `Tutor ${newTutor.name} e pet ${newPet.name} cadastrados com sucesso!`,
+    )
     return { tutor: newTutor, pet: newPet }
   }
 
@@ -1404,6 +1585,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const newNote: ClinicalNote = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `note_${Date.now()}`,
       petId: data.petId,
       authorName: currentProfile.name,
@@ -1435,6 +1618,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const newVac: ClinicalVaccine = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `vac_${Date.now()}`,
       petId: data.petId,
       name: data.name,
@@ -1781,6 +1966,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newRecord: AnamnesisRecord = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `ana_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -1806,6 +1993,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newEntry: WeightEntry = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `wei_${Date.now()}`,
       petId: data.petId,
       date: new Date().toISOString().slice(0, 10),
@@ -1846,6 +2035,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newPrescription: PrescriptionRecord = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `pre_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -1873,6 +2064,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setClinicalNotes((prev) => [
       {
         id: `note_${Date.now()}`,
+        companyId: currentCompany.id,
+        unitId: currentUnit.id,
         petId: data.petId,
         appointmentId: data.appointmentId,
         authorName: currentProfile.name,
@@ -1889,6 +2082,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // Tratamento vira registro próprio (aba Tratamentos do pet) e evento Meu Bichu
     if (isTratamento) {
       const treatment: TreatmentRecord = {
+        companyId: currentCompany.id,
+        unitId: currentUnit.id,
         id: `trm_${Date.now()}`,
         petId: data.petId,
         appointmentId: data.appointmentId,
@@ -1946,6 +2141,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newFeedback: TutorFeedback = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `fb_${Date.now()}`,
       petId: data.petId,
       appointmentId: data.appointmentId,
@@ -1973,6 +2170,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false
     }
     const newExam: ClinicalExam = {
+      companyId: currentCompany.id,
+      unitId: currentUnit.id,
       id: `ex_${Date.now()}`,
       petId: data.petId,
       title: data.title,
@@ -2045,15 +2244,29 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const tutor = tutors.find((t) => t.id === pet?.tutorId)
     const bed = beds.find((b) => b.id === data.bedId)
     const occupied = stays.some((s) => s.bedId === data.bedId && s.status === 'internado')
-    if (!pet || !bed) {
-      toast.error('Paciente ou leito inválido.')
+    if (
+      !pet ||
+      !bed ||
+      !pet.authorizedCompanies.includes(currentCompany.id) ||
+      bed.companyId !== currentCompany.id ||
+      bed.unitId !== currentUnit.id
+    ) {
+      toast.error('Paciente ou leito inválido para a unidade ativa.')
       return false
     }
-    if (occupied) {
-      toast.error('Este leito já está ocupado por outro paciente.')
+    if (
+      occupied ||
+      stays.some(
+        (s) =>
+          s.petId === pet.id &&
+          s.status === 'internado' &&
+          beds.some((b) => b.id === s.bedId && b.companyId === currentCompany.id),
+      )
+    ) {
+      toast.error('Leito ou paciente já possui internação ativa.')
       return false
     }
-    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const timestamp = clinicalLocalDateTime().replace('T', ' ')
     const newStay: HospitalizationStay = {
       id: `stay_${Date.now()}`,
       bedId: data.bedId,
@@ -2078,6 +2291,15 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const stay = stays.find((s) => s.id === stayId)
     if (!stay) return
     const bed = beds.find((b) => b.id === stay.bedId)
+    if (
+      !bed ||
+      bed.companyId !== currentCompany.id ||
+      bed.unitId !== currentUnit.id ||
+      stay.status !== 'internado'
+    ) {
+      toast.error('Internação ativa não encontrada na unidade.')
+      return
+    }
     setStays((prev) => prev.map((s) => (s.id === stayId ? { ...s, status: 'alta_concedida' } : s)))
     toast.success(
       `Alta hospitalar concedida: ${stay.petName} (leito ${bed?.code || '-'}) liberado.`,
@@ -2090,15 +2312,58 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     observation: string
     appetite: boolean
     hydration: boolean
-    medicationsGiven: boolean
+    shiftDate: string
+    medicationAdministrations: HospitalizationAdministrationInput[]
   }) => {
     if (!canEditClinical) {
       toast.error('Evolução de internação exige CRMV ativo.')
       return false
     }
-    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const stay = stays.find((s) => s.id === data.stayId && s.status === 'internado')
+    const bed = beds.find((b) => b.id === stay?.bedId)
+    const window = clinicalShiftWindow(data.shiftDate, data.shift)
+    if (!stay || !bed || bed.companyId !== currentCompany.id || bed.unitId !== currentUnit.id) {
+      toast.error('Internação ativa não encontrada na unidade.')
+      return false
+    }
+    if (
+      !data.observation.trim() ||
+      !window ||
+      window.start > new Date() ||
+      window.end <= new Date(stay.admittedAt.replace(' ', 'T'))
+    ) {
+      toast.error('Informe uma evolução válida de um turno dentro da internação.')
+      return false
+    }
+    if (
+      data.medicationAdministrations.length > 30 ||
+      data.medicationAdministrations.some((m) => {
+        const when = new Date(m.administeredAt)
+        return (
+          !m.medication.trim() ||
+          !m.dose.trim() ||
+          !m.route.trim() ||
+          m.medication.length > 120 ||
+          m.dose.length > 80 ||
+          m.route.length > 80 ||
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(m.administeredAt) ||
+          Number.isNaN(when.getTime()) ||
+          clinicalLocalDateTime(when) !== m.administeredAt ||
+          when < window.start ||
+          when >= window.end ||
+          when > new Date() ||
+          when < new Date(stay.admittedAt.replace(' ', 'T'))
+        )
+      })
+    ) {
+      toast.error(
+        'Revise medicamento, dose, via e horário: a administração deve ter ocorrido no turno e dentro da internação.',
+      )
+      return false
+    }
+    const timestamp = clinicalLocalDateTime().replace('T', ' ')
     const newEvolution: HospitalizationEvolution = {
-      id: `evo_${Date.now()}`,
+      id: `evo_${crypto.randomUUID()}`,
       stayId: data.stayId,
       shift: data.shift,
       recordedAt: timestamp,
@@ -2106,7 +2371,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       observation: data.observation,
       appetite: data.appetite,
       hydration: data.hydration,
-      medicationsGiven: data.medicationsGiven,
+      shiftDate: data.shiftDate,
+      medicationsGiven: data.medicationAdministrations.length > 0,
+      medicationAdministrations: data.medicationAdministrations.map((m) => ({
+        id: crypto.randomUUID(),
+        medication: m.medication.trim(),
+        dose: m.dose.trim(),
+        route: m.route.trim(),
+        administeredAt: m.administeredAt.replace('T', ' '),
+        recordedBy: currentProfile.name,
+      })),
     }
     setEvolutions((prev) => [newEvolution, ...prev])
     toast.success('Evolução de turno registrada.')

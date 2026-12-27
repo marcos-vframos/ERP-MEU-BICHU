@@ -124,11 +124,7 @@ export interface LocalAgendaAdapterDeps {
     message: string
     appointment?: AgendamentoV1
   }
-  updateStatus: (payload: {
-    appointmentId: string
-    action: 'start' | 'complete' | 'cancel' | 'no_show' | 'reschedule'
-    params?: { newDate?: string; newTime?: string; reason?: string }
-  }) => { success: boolean; message: string }
+  updateStatus: (payload: AtualizarStatusPayloadV1) => { success: boolean; message: string }
 }
 
 export function buildLocalAgendaAdapter(deps: LocalAgendaAdapterDeps): AgendaApiV1 {

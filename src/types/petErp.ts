@@ -120,7 +120,13 @@ export interface PetRecord {
   isSterilized?: boolean
 }
 
-export interface ClinicalVaccine {
+/** Escopo de origem de registro clínico na demo. */
+export interface ClinicalRecordScope {
+  companyId?: string
+  unitId?: string
+}
+
+export interface ClinicalVaccine extends ClinicalRecordScope {
   id: string
   petId: string
   name: string
@@ -131,7 +137,7 @@ export interface ClinicalVaccine {
   crmv: string
 }
 
-export interface ClinicalExam {
+export interface ClinicalExam extends ClinicalRecordScope {
   id: string
   petId: string
   title: string
@@ -149,7 +155,7 @@ export interface ExamParameterResult {
   value: number
 }
 
-export interface ClinicalNote {
+export interface ClinicalNote extends ClinicalRecordScope {
   id: string
   petId: string
   /** Vínculo opcional com a consulta que gerou o registro (trilha operacional) */
@@ -166,7 +172,7 @@ export interface ClinicalNote {
 }
 
 /** Amostragem estruturada de anamnese clínica */
-export interface AnamnesisRecord {
+export interface AnamnesisRecord extends ClinicalRecordScope {
   id: string
   petId: string
   appointmentId?: string
@@ -183,7 +189,7 @@ export interface AnamnesisRecord {
 }
 
 /** Evolução de peso e BCS no tempo */
-export interface WeightEntry {
+export interface WeightEntry extends ClinicalRecordScope {
   id: string
   petId: string
   date: string
@@ -196,7 +202,7 @@ export interface WeightEntry {
 export type PrescriptionKind = 'medicamento' | 'tratamento'
 
 /** Prescrição assinada por médico veterinário (medicamento ou tratamento) */
-export interface PrescriptionRecord {
+export interface PrescriptionRecord extends ClinicalRecordScope {
   id: string
   petId: string
   appointmentId?: string
@@ -218,7 +224,7 @@ export interface PrescriptionRecord {
 }
 
 /** Devolutiva ao tutor (comunicação de alta/consulta) */
-export interface TutorFeedback {
+export interface TutorFeedback extends ClinicalRecordScope {
   id: string
   petId: string
   appointmentId?: string
@@ -285,6 +291,21 @@ export interface HospitalizationStay {
   status: 'internado' | 'alta_concedida'
 }
 
+/** Administração efetivamente registrada; não é uma prescrição nem uma dose sugerida. */
+export interface HospitalizationAdministration {
+  id: string
+  medication: string
+  dose: string
+  route: string
+  administeredAt: string // YYYY-MM-DD HH:mm (hora civil da unidade, na demo)
+  recordedBy: string
+}
+
+export type HospitalizationAdministrationInput = Omit<
+  HospitalizationAdministration,
+  'id' | 'recordedBy'
+>
+
 /** Evolução por turno (manhã/tarde/noite) dentro da internação */
 export interface HospitalizationEvolution {
   id: string
@@ -296,6 +317,10 @@ export interface HospitalizationEvolution {
   appetite: boolean
   hydration: boolean
   medicationsGiven: boolean
+  /** Data de início civil do turno; no turno da noite, pode anteceder a madrugada. */
+  shiftDate?: string
+  /** Registros legados podem ter medicationsGiven=true sem detalhamento. */
+  medicationAdministrations?: HospitalizationAdministration[]
 }
 
 export interface AppointmentRecord {
@@ -562,7 +587,7 @@ export interface DocumentSignature {
   signedAt: string // ISO date-time
 }
 
-export interface ClinicalDocument {
+export interface ClinicalDocument extends ClinicalRecordScope {
   id: string
   petId: string
   appointmentId?: string
@@ -594,7 +619,7 @@ export interface CompanyDocumentTemplate {
 }
 
 /** Tratamento receitado (sessões, periodicidade) — cai na área Tratamentos */
-export interface TreatmentRecord {
+export interface TreatmentRecord extends ClinicalRecordScope {
   id: string
   petId: string
   appointmentId?: string

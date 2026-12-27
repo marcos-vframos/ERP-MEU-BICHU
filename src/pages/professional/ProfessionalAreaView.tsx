@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
+import { ProntuarioClinicoView } from '@/pages/ProntuarioClinicoView'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ export const ProfessionalAreaView: React.FC = () => {
     tutors,
     pets,
     currentCompany,
+    currentUnit,
     currentProfile,
     createAppointment,
     addPrescription,
@@ -35,7 +37,7 @@ export const ProfessionalAreaView: React.FC = () => {
     clinicalDocuments,
   } = useAppState()
 
-  const [tab, setTab] = useState<'retorno' | 'receitas' | 'conexoes'>('retorno')
+  const [tab, setTab] = useState<'retorno' | 'receitas' | 'historico' | 'conexoes'>('retorno')
 
   // Atendimentos do próprio profissional logado (marcações vindas do balcão)
   const myAppointments = useMemo(
@@ -44,11 +46,12 @@ export const ProfessionalAreaView: React.FC = () => {
         .filter(
           (a) =>
             a.companyId === currentCompany.id &&
+            a.unitId === currentUnit.id &&
             a.staffId === currentProfile.id &&
             a.status !== 'cancelled',
         )
         .sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [appointments, currentCompany.id, currentProfile.id],
+    [appointments, currentCompany.id, currentUnit.id, currentProfile.id],
   )
 
   // Outros profissionais de saúde cadastrados no estabelecimento
@@ -130,11 +133,16 @@ export const ProfessionalAreaView: React.FC = () => {
     }
   }
 
-  const patients = pets.filter((p) =>
-    appointments.some(
-      (a) =>
-        a.petId === p.id && a.companyId === currentCompany.id && a.staffId === currentProfile.id,
-    ),
+  const patients = pets.filter(
+    (p) =>
+      p.authorizedCompanies.includes(currentCompany.id) &&
+      appointments.some(
+        (a) =>
+          a.petId === p.id &&
+          a.companyId === currentCompany.id &&
+          a.unitId === currentUnit.id &&
+          a.staffId === currentProfile.id,
+      ),
   )
 
   return (
@@ -159,6 +167,7 @@ export const ProfessionalAreaView: React.FC = () => {
           [
             { id: 'retorno', label: 'Agendar retorno', icon: CalendarPlus },
             { id: 'receitas', label: 'Emitir receitas', icon: Pill },
+            { id: 'historico', label: 'Buscar histórico', icon: History },
             { id: 'conexoes', label: 'Conexão entre profissionais', icon: UsersRound },
           ] as const
         ).map((t) => (
@@ -322,11 +331,25 @@ export const ProfessionalAreaView: React.FC = () => {
                 />
               </div>
             </div>
-            <Button type="button" onClick={handlePrescription} className="gap-1.5 text-xs">
-              <Pill className="w-3.5 h-3.5" /> Emitir receita
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={handlePrescription} className="gap-1.5 text-xs">
+                <Pill className="w-3.5 h-3.5" /> Emitir receita
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setTab('historico')}
+                className="gap-1.5 text-xs"
+              >
+                <History className="w-3.5 h-3.5" /> Buscar histórico
+              </Button>
+            </div>
           </CardContent>
         </Card>
+      )}
+
+      {tab === 'historico' && (
+        <ProntuarioClinicoView initialPetId={rxPetId} initialTab="historico" />
       )}
 
       {tab === 'conexoes' && (

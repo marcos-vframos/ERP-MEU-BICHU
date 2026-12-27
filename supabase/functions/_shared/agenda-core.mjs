@@ -103,7 +103,7 @@ function createParams(v) {
     p_service_type: v.service,
     p_date: date(v.date),
     p_time: time(v.timeSlot),
-    p_duration: positive(v.durationMinutes, 525600),
+    p_duration: positive(v.durationMinutes, 600),
     p_notes: str(v.notes, 2000),
     p_key: key,
   }
@@ -112,13 +112,21 @@ function statusParams(v) {
   exact(v, ['appointmentId', 'action'], ['params'])
   assert(ACTIONS.includes(v.action))
   const p = v.params === undefined ? {} : v.params
-  exact(p, v.action === 'reschedule' ? ['newDate', 'newTime'] : [], ['reason'])
+  exact(
+    p,
+    v.action === 'reschedule' ? ['newDate', 'newTime'] : [],
+    v.action === 'reschedule' ? ['reason', 'newService', 'newStaffId', 'newDurationMinutes'] : ['reason'],
+  )
+  if (Object.hasOwn(p, 'newService')) assert(SERVICES.includes(p.newService))
   return {
     p_appointment: uuid(v.appointmentId),
     p_action: v.action,
     p_date: p.newDate === undefined ? null : date(p.newDate),
     p_time: p.newTime === undefined ? null : time(p.newTime),
     p_reason: p.reason === undefined ? null : str(p.reason, 500),
+    ...(Object.hasOwn(p, 'newService') ? { p_service_type: p.newService } : {}),
+    ...(Object.hasOwn(p, 'newStaffId') ? { p_staff: uuid(p.newStaffId) } : {}),
+    ...(Object.hasOwn(p, 'newDurationMinutes') ? { p_duration: positive(p.newDurationMinutes, 600) } : {}),
   }
 }
 function availabilityParams(v) {
@@ -127,7 +135,7 @@ function availabilityParams(v) {
     p_staff: uuid(v.staffId),
     p_unit: uuid(v.unitId),
     p_date: date(v.date),
-    p_duration: positive(v.durationMinutes, 1440),
+    p_duration: positive(v.durationMinutes, 600),
     p_opens: time(v.opensAt),
     p_closes: time(v.closesAt, true),
   }
@@ -140,7 +148,7 @@ function conflictParams(v) {
     p_staff: uuid(v.staffId),
     p_date: date(v.date),
     p_time: time(v.timeSlot),
-    p_duration: positive(v.durationMinutes, 525600),
+    p_duration: positive(v.durationMinutes, 600),
   }
 }
 const unavailable =

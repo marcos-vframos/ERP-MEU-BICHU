@@ -1,19 +1,19 @@
 import React, { useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
-import { useAppTheme, ThemeMode } from '@/contexts/ThemeContext'
+import { useAppTheme } from '@/contexts/ThemeContext'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { SEGMENT_MATRIX } from '@/data/demoData'
 import { COMPANY_MODULES } from '@/lib/companyModules'
 import {
-  Settings,
   Palette,
   Building2,
   Layers,
-  Sparkles,
+  ArrowLeft,
+  ChevronRight,
+  Moon,
+  Sun,
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
@@ -49,6 +49,41 @@ export const ConfiguracoesView: React.FC = () => {
   // Toggles de módulo: proprietário e gerente (perfis demo e credenciais individuais)
   const canManageModules = ['owner', 'manager'].includes(currentProfile.role)
   const { theme, setTheme } = useAppTheme()
+  const [section, setSection] = useState<
+    'overview' | 'appearance' | 'company' | 'modules' | 'documents' | 'export'
+  >('overview')
+  const sections = [
+    {
+      id: 'appearance',
+      title: 'Aparência',
+      subtitle: 'Tema e contraste da interface',
+      icon: Palette,
+    },
+    {
+      id: 'company',
+      title: 'Dados da empresa',
+      subtitle: 'Identidade, endereço e serviços',
+      icon: Building2,
+    },
+    {
+      id: 'modules',
+      title: 'Módulos e integrações',
+      subtitle: 'Segmentos ativos e recursos da empresa',
+      icon: Layers,
+    },
+    {
+      id: 'documents',
+      title: 'Modelo de documentos',
+      subtitle: 'Identidade dos documentos emitidos',
+      icon: FileText,
+    },
+    {
+      id: 'export',
+      title: 'Exportação do projeto',
+      subtitle: 'Código-fonte e documentação',
+      icon: Download,
+    },
+  ] as const
   const [downloadState, setDownloadState] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
   const [downloadedName, setDownloadedName] = useState<string | null>(null)
 
@@ -98,149 +133,93 @@ export const ConfiguracoesView: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card/60 backdrop-blur-sm shadow-sm">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground flex items-center gap-2">
-            <Settings className="w-5 h-5 text-muted-foreground" />
-            Configurações e Aparência
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Seletor de tema (Carbon Grid e Editorial Ice), dados cadastrais, módulos ativos e
-            conexões planejadas.
-          </p>
-        </div>
-
-        <Badge variant="outline" className="text-xs font-mono">
-          Usuário: {currentProfile.username} ({currentProfile.name})
-        </Badge>
+      {section !== 'overview' && (
+        <Button variant="ghost" size="sm" onClick={() => setSection('overview')}>
+          <ArrowLeft /> Voltar às configurações
+        </Button>
+      )}
+      <div className="space-y-1">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {section === 'overview'
+            ? 'Configurações'
+            : sections.find((item) => item.id === section)?.title}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {section === 'overview'
+            ? 'Preferências e governança da unidade.'
+            : sections.find((item) => item.id === section)?.subtitle}
+        </p>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Seletor de Aparência (Critério de Aceite 5: Carbon Grid vs Editorial Ice com persistência) */}
-        <Card className="border shadow-sm">
-          <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
-            <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Palette className="w-4 h-4 text-muted-foreground" />
-              Seletor de Aparência e Temas
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Escolha entre os modelos oficiais aprovados. A preferência é salva e persistida para
-              este usuário.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="pt-4 space-y-4">
-            <RadioGroup
-              value={theme}
-              onValueChange={(val) => setTheme(val as ThemeMode)}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-            >
-              {/* Opção 1: Carbon Grid (Padrão) */}
-              <div
-                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                  theme === 'carbon-grid'
-                    ? 'border-primary bg-primary/10 shadow-sm'
-                    : 'border-border/60 hover:border-border'
-                }`}
-                onClick={() => setTheme('carbon-grid')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    setTheme('carbon-grid')
-                  }
-                }}
-                role="button"
-                tabIndex={0}
+      {section === 'overview' && (
+        <div className="max-w-3xl space-y-8 erp-reveal">
+          <section aria-label="Preferências da unidade" className="space-y-2">
+            <h2 className="text-base font-semibold mb-3">Preferências da unidade</h2>
+            {sections.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSection(item.id)}
+                className="erp-nav-item flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left hover:bg-muted focus-visible:outline focus-visible:outline-primary"
               >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="carbon-grid" id="theme-carbon" />
-                    <Label htmlFor="theme-carbon" className="font-bold text-xs cursor-pointer">
-                      Carbon Grid (Padrão)
-                    </Label>
-                  </div>
-                  {theme === 'carbon-grid' && (
-                    <Badge className="bg-primary text-primary-foreground text-[10px]">Ativo</Badge>
-                  )}
-                </div>
-
-                <p className="text-[11px] text-muted-foreground mb-3">
-                  Modelo 07: Fundo escuro grafite (#15191d), painéis (#222b32), contraste alto
-                  (#edf2f5) e destaque vinho (#783c50).
-                </p>
-
-                {/* Mini Preview de Cores Carbon Grid */}
-                <div className="flex items-center gap-1.5 p-2 rounded bg-[#15191d] border border-border">
-                  <div
-                    className="w-4 h-4 rounded bg-[#222b32] border border-white/10"
-                    title="Card"
-                  />
-                  <div className="w-4 h-4 rounded bg-[#783c50]" title="Vinho / Primary" />
-                  <div className="w-4 h-4 rounded bg-[#edf2f5]" title="Texto claro" />
-                  <span className="text-[10px] text-white/70 ml-auto font-mono">Modo Dark</span>
-                </div>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
+                  <item.icon className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{item.title}</span>
+                  <span className="block text-sm text-muted-foreground">{item.subtitle}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              </button>
+            ))}
+          </section>
+          <section>
+            <h2 className="text-base font-semibold mb-3">Unidade ativa</h2>
+            <div className="grid gap-4 sm:grid-cols-2 text-sm">
+              <div>
+                <p className="text-muted-foreground">Empresa</p>
+                <p className="font-medium">{currentCompany.name}</p>
               </div>
-
-              {/* Opção 2: Editorial Ice */}
-              <div
-                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                  theme === 'editorial-ice'
-                    ? 'border-primary bg-primary/10 shadow-sm'
-                    : 'border-border/60 hover:border-border'
-                }`}
-                onClick={() => setTheme('editorial-ice')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    setTheme('editorial-ice')
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="editorial-ice" id="theme-editorial" />
-                    <Label htmlFor="theme-editorial" className="font-bold text-xs cursor-pointer">
-                      Editorial Ice
-                    </Label>
-                  </div>
-                  {theme === 'editorial-ice' && (
-                    <Badge className="bg-primary text-primary-foreground text-[10px]">Ativo</Badge>
-                  )}
-                </div>
-
-                <p className="text-[11px] text-muted-foreground mb-3">
-                  Modelo 06: Fundo gelo suave (#f3f5f2), cartões brancos (#ffffff), verde editorial
-                  (#273a31) e ação em vinho (#783c50).
-                </p>
-
-                {/* Mini Preview de Cores Editorial Ice */}
-                <div className="flex items-center gap-1.5 p-2 rounded bg-[#f3f5f2] border border-[#273a31]/20">
-                  <div
-                    className="w-4 h-4 rounded bg-[#ffffff] border border-black/10"
-                    title="Card"
-                  />
-                  <div className="w-4 h-4 rounded bg-[#783c50]" title="Vinho / Primary" />
-                  <div className="w-4 h-4 rounded bg-[#273a31]" title="Texto verde bosque" />
-                  <span className="text-[10px] text-[#273a31] ml-auto font-mono">Modo Light</span>
-                </div>
+              <div>
+                <p className="text-muted-foreground">Unidade</p>
+                <p className="font-medium">{currentUnit.name}</p>
               </div>
-            </RadioGroup>
-
-            <div className="p-3 rounded-md bg-muted/40 border border-border/60 text-xs text-muted-foreground flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-              <span>
-                A preferência de tema é gravada em{' '}
-                <code className="font-mono text-foreground">localStorage</code> e permanece ativa
-                mesmo ao fechar e recarregar a página.
-              </span>
             </div>
-          </CardContent>
-        </Card>
+          </section>
+        </div>
+      )}
+      <div className="space-y-6">
+        {section === 'appearance' && (
+          <section className="max-w-3xl erp-reveal">
+            <h2 className="font-semibold mb-4">Tema da interface</h2>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium">Modo de visualização</p>
+                <p className="text-sm text-muted-foreground">
+                  A preferência é mantida ao reabrir o sistema.
+                </p>
+              </div>
+              <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
+                <Button
+                  aria-pressed={theme === 'editorial-ice'}
+                  variant={theme === 'editorial-ice' ? 'default' : 'ghost'}
+                  onClick={() => setTheme('editorial-ice')}
+                >
+                  <Sun /> Claro
+                </Button>
+                <Button
+                  aria-pressed={theme === 'carbon-grid'}
+                  variant={theme === 'carbon-grid' ? 'default' : 'ghost'}
+                  onClick={() => setTheme('carbon-grid')}
+                >
+                  <Moon /> Escuro
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Dados Cadastrais da Empresa Ativa */}
-        <Card className="border shadow-sm">
+        <Card className={section === 'company' ? 'max-w-3xl bg-transparent erp-reveal' : 'hidden'}>
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-base font-bold flex items-center gap-2">
               <Building2 className="w-4 h-4 text-muted-foreground" />
@@ -252,19 +231,19 @@ export const ConfiguracoesView: React.FC = () => {
           </CardHeader>
 
           <CardContent className="pt-4 space-y-3 text-xs">
-            <div className="flex justify-between py-1.5 border-b border-border/50">
+            <div className="flex flex-wrap justify-between gap-2 py-2">
               <span className="text-muted-foreground">Razão Social / Nome:</span>
               <span className="font-bold text-foreground">{currentCompany.name}</span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-border/50">
+            <div className="flex flex-wrap justify-between gap-2 py-2">
               <span className="text-muted-foreground">Segmento Primário:</span>
               <span className="font-medium text-foreground">{currentCompany.segmentLabel}</span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-border/50">
+            <div className="flex flex-wrap justify-between gap-2 py-2">
               <span className="text-muted-foreground">Unidade Operacional Ativa:</span>
               <span className="font-medium text-foreground">{currentUnit.name}</span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-border/50">
+            <div className="flex flex-wrap justify-between gap-2 py-2">
               <span className="text-muted-foreground">Endereço da Unidade:</span>
               <span className="font-medium text-foreground text-right">{currentUnit.address}</span>
             </div>
@@ -278,7 +257,7 @@ export const ConfiguracoesView: React.FC = () => {
         </Card>
 
         {/* Módulos do Sistema e Governança */}
-        <Card className="border shadow-sm lg:col-span-2">
+        <Card className={section === 'modules' ? 'bg-transparent erp-reveal' : 'hidden'}>
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-base font-bold flex items-center gap-2">
               <Layers className="w-4 h-4 text-muted-foreground" />
@@ -366,7 +345,7 @@ export const ConfiguracoesView: React.FC = () => {
         </Card>
 
         {/* Matriz de Módulos por Segmento */}
-        <Card className="border shadow-sm lg:col-span-2">
+        <Card className={section === 'modules' ? 'bg-transparent erp-reveal' : 'hidden'}>
           <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
             <CardTitle className="text-base font-bold flex items-center gap-2">
               <Layers className="w-4 h-4 text-muted-foreground" />
@@ -396,6 +375,7 @@ export const ConfiguracoesView: React.FC = () => {
                         variant={isActive ? 'default' : 'outline'}
                         className="h-7 text-[11px]"
                         aria-label={`${isActive ? 'Desativar' : 'Ativar'} segmento ${seg.label}`}
+                        disabled={!canManageModules}
                         onClick={() => toggleSegment(seg.id)}
                       >
                         {isActive ? 'Ativo' : 'Ativar'}
@@ -417,7 +397,7 @@ export const ConfiguracoesView: React.FC = () => {
         </Card>
 
         {/* Módulos liga/desliga da empresa ativa (peça 2 da segmentação) */}
-        <Card className="border shadow-sm lg:col-span-2">
+        <Card className={section === 'modules' ? 'bg-transparent erp-reveal' : 'hidden'}>
           <CardHeader className="pb-3 border-b border-border/50 bg-muted/20">
             <CardTitle className="text-base font-bold flex items-center gap-2">
               <Layers className="w-4 h-4 text-muted-foreground" />
@@ -468,15 +448,17 @@ export const ConfiguracoesView: React.FC = () => {
         </Card>
 
         {/* Editor do modelo de documento da empresa (logo, cabeçalho, rodapé, margens) */}
-        <DocumentTemplateEditor
-          template={documentTemplate}
-          companyName={currentCompany.name}
-          onUpdate={updateDocumentTemplate}
-          onReset={resetDocumentTemplate}
-        />
+        <div hidden={section !== 'documents'}>
+          <DocumentTemplateEditor
+            template={documentTemplate}
+            companyName={currentCompany.name}
+            onUpdate={updateDocumentTemplate}
+            onReset={resetDocumentTemplate}
+          />
+        </div>
 
         {/* Download do código-fonte e documentação */}
-        <Card className="border shadow-sm lg:col-span-2">
+        <Card className={section === 'export' ? 'bg-transparent erp-reveal' : 'hidden'}>
           <CardHeader className="pb-3 border-b border-border/50">
             <CardTitle className="text-base font-bold flex items-center gap-2">
               <Download className="w-4 h-4 text-muted-foreground" />

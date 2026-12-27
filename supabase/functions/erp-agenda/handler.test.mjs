@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createEdgeHandler} from './handler.mjs';
+const project='https://eddsdxfoassauccpzbie.supabase.co';
+const root=project+'/functions/v1/erp-agenda';
+const key='sb_publishable_fixture';
+test('Edge homologation routing, deny by default and original Bearer',async()=>{
+ let calls=[];
+ const handler=createEdgeHandler({supabaseUrl:project,publishableKey:key,allowedOrigins:['http://localhost:5173'],fetchImpl:async (url,init)=>{calls.push({url,init});return Response.json({success:true,message:'OK',data:[]});}});
+ const request=(path,opts)=>handler(new Request(root+path,opts));
+ assert.equal((await request('/health')).status,200);
+ assert.equal((await request('/v1/agenda/appointments')).status,401);
+ assert.equal((await request('/v1/agenda/appointments',{headers:{Origin:'https://evil.example',Authorization:'Bearer test'}})).status,403);
+ assert.equal((await request('/anything',{headers:{Authorization:'Bearer test'}})).status,404);
+ assert.equal((await request('/v1/agenda/appointments',{method:'OPTIONS',headers:{Origin:'http://localhost:5173','Access-Control-Request-Method':'GET'}})).status,204);
+ assert.equal(calls.length,0);
+ const ok=await request('/v1/agenda/appointments',{headers:{Origin:'http://localhost:5173',Authorization:'Bearer user-token'}});
+ assert.equal(ok.status,200);assert.equal(ok.headers.get('Access-Control-Allow-Origin'),'http://localhost:5173');
+ assert.equal(calls[0].url,project+'/rest/v1/rpc/erp_agenda_list_v1');assert.equal(calls[0].init.headers.Authorization,'Bearer user-token');assert.equal(calls[0].init.headers.apikey,key);
+ const bad=await request('/v1/agenda/appointments',{method:'POST',headers:{Authorization:'Bearer user-token','Content-Type':'application/json'},body:' '.repeat(16385)});
+ assert.equal(bad.status,413);assert.equal(calls.length,1);
+ assert.throws(()=>createEdgeHandler({supabaseUrl:'https://other.example',publishableKey:key}));
+ assert.throws(()=>createEdgeHandler({supabaseUrl:project,publishableKey:'sb_secret_bad'}));
+});

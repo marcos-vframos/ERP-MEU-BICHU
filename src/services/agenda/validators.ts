@@ -97,7 +97,7 @@ export function sameUuid(a: unknown, b: unknown): boolean {
 export function isValidIdempotencyKeyShape(value: unknown): value is string {
   if (!isString(value)) return false
   const trimmed = value.trim()
-  return trimmed.length > 0 && trimmed.length <= 200
+  return trimmed.length > 0 && value.length <= 200
 }
 
 /** HH:mm com HORA e MINUTO REAIS (00–23 / 00–59) — não só o formato. */

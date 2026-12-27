@@ -68,7 +68,7 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({ variant = 'sid
       <Button
         variant="outline"
         size="sm"
-        className="gap-1.5 max-w-[13rem] border-border"
+        className="gap-1.5 max-w-[9rem] sm:max-w-[13rem] min-w-0 border-border"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Empresa ativa: ${currentCompany.name}. Trocar empresa`}

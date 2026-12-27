@@ -204,6 +204,7 @@ export const PROFILE_MENU_VIEWS: Record<string, string[]> = {
     'balcao-retornos',
     'balcao-historico',
     'agenda',
+    'tutores-pets',
     'estoque',
     'comercial',
   ],

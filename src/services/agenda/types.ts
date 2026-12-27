@@ -45,7 +45,15 @@ export interface CriarAgendamentoPayloadV1 {
 export interface AtualizarStatusPayloadV1 {
   appointmentId: string
   action: AgendamentoAcaoV1
-  params?: { newDate?: string; newTime?: string; reason?: string }
+  params?: {
+    newDate?: string
+    newTime?: string
+    reason?: string
+    /** Omitir qualquer campo mantém o valor original (somente reschedule). */
+    newService?: ServiceType
+    newStaffId?: string
+    newDurationMinutes?: number
+  }
 }
 
 /** Slot de horário da grade de agenda (API v1) */

@@ -140,6 +140,7 @@ const balcaoNavItems = [
   { id: 'balcao-retornos', label: 'Confirmação de Retorno', icon: NotebookPen },
   { id: 'balcao-historico', label: 'Histórico de Visitas', icon: ClipboardList },
   { id: 'agenda', label: 'Agenda', icon: Calendar },
+  { id: 'tutores-pets', label: 'Tutores e Pets', icon: Users },
   { id: 'estoque', label: 'Controle de Estoque', icon: Boxes },
   { id: 'comercial', label: 'Comercial', icon: ShoppingBag },
   { id: 'agendamento-online', label: 'Agendamento Online', icon: Smartphone },
@@ -228,7 +229,12 @@ const IndexPage: React.FC = () => {
         ].includes(i.id),
       )
     const items = [...coreNavItems]
-    const clinical = hasSegment('clinica') ? clinicalNavItems : []
+    if (currentProfile.role === 'owner') items.splice(3, 0, financeiroNavItems[0])
+    const clinical = hasSegment('clinica')
+      ? clinicalNavItems
+      : currentProfile.role === 'owner'
+        ? clinicalNavItems.filter((i) => i.id === 'estoque')
+        : []
     const petshop = hasSegment('petshop')
       ? [...petShopNavItems, ...(isMultiStoreRetail ? petShopMultiStoreNavItems : [])]
       : []
@@ -278,10 +284,15 @@ const IndexPage: React.FC = () => {
   useEffect(() => {
     const home = ACCESS_HOME_VIEW[currentProfile.id]
     if (specialAccount) {
-      setView(ACCESS_HOME_VIEW[specialAccount] ?? 'financeiro')
+      if (!gatedNavItems.some((i) => i.id === view))
+        setView(ACCESS_HOME_VIEW[specialAccount] ?? 'financeiro')
       return
     }
-    if (home && gatedNavItems.some((i) => i.id === home)) {
+    if (
+      home &&
+      !gatedNavItems.some((i) => i.id === view) &&
+      gatedNavItems.some((i) => i.id === home)
+    ) {
       setView(home)
       return
     }
@@ -292,11 +303,21 @@ const IndexPage: React.FC = () => {
   }, [currentProfile.id, currentCompany.id, specialAccount, gatedNavItems, view])
 
   const renderView = () => {
-    switch (view) {
+    switch (
+      gatedNavItems.some((i) => i.id === view) ? view : (gatedNavItems[0]?.id ?? 'dashboard')
+    ) {
       case 'dashboard':
         return <DashboardView onNavigate={setView} />
       case 'agenda':
-        return <AgendaView />
+        return (
+          <AgendaView
+            onConfigure={
+              gatedNavItems.some((i) => i.id === 'configuracoes')
+                ? () => setView('configuracoes')
+                : undefined
+            }
+          />
+        )
       case 'atendimento':
         return <AtendimentoView />
       case 'atendimento-clinico':
@@ -316,8 +337,12 @@ const IndexPage: React.FC = () => {
       case 'tutores-pets':
         return (
           <TutoresPetsView
+            onNavigateToAgenda={
+              gatedNavItems.some((i) => i.id === 'agenda') ? () => setView('agenda') : undefined
+            }
             onNavigateToPetRecord={(petId) => {
-              setView('prontuario-clinico')
+              if (gatedNavItems.some((i) => i.id === 'prontuario-clinico'))
+                setView('prontuario-clinico')
               return petId
             }}
           />
@@ -393,6 +418,7 @@ const IndexPage: React.FC = () => {
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <CompanySwitcher variant="mobile" />
             <nav aria-label="Navegação do financeiro" className="hidden sm:flex items-center gap-1">
               {financeiroNavItems.map((item) => {
                 const Icon = item.icon

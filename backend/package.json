@@ -1,0 +1,13 @@
+{
+  "name": "meu-bichu-work-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node agenda-server.mjs",
+    "test": "node --test test-agenda-server.mjs"
+  }
+}

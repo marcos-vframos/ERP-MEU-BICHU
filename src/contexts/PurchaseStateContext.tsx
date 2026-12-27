@@ -66,7 +66,7 @@ export const PurchaseStateProvider: React.FC<{ children: React.ReactNode }> = ({
     retailSales,
     currentStore,
     addRetailStock,
-  } = useRetailStateSafe()
+  } = useRetailState()
 
   const companyId = currentCompany.id
 
@@ -377,23 +377,6 @@ const brlTot = (order: Pick<PurchaseOrder, 'items'>) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
     purchaseOrderTotal(order),
   )
-
-/** Acesso ao varejo tolerante: se o RetailProvider não estiver montado, devolve vazio */
-const useRetailStateSafe = () => {
-  try {
-    return useRetailState()
-  } catch {
-    return {
-      retailProducts: [],
-      retailStockEntries: [],
-      retailStores: [],
-      retailSales: [],
-      isMultiStore: false,
-      currentStore: undefined as never,
-      addRetailStock: () => false,
-    }
-  }
-}
 
 export const usePurchaseState = () => {
   const ctx = useContext(PurchaseStateContext)
