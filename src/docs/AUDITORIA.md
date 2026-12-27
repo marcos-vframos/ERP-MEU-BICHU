@@ -1,5 +1,14 @@
 # AUDITORIA — Fase 00 (v0.0.51)
 
+## CICLO 022 — Publicação técnica confirmada (27/12/2026)
+
+- Proprietário autorizou inclusive envio ao repositório público e publicação. Código integrado publicado no commit 5704ae65edba49f1278837f20817b18b595be281 (árvore idêntica à testada localmente), na branch dev/chatgpt. Main e demais serviços preservados.
+- Backup lógico privado de 36 tabelas/156 registros, restaurado e comparado 36/36 antes de publicar. Após migrações: 35/35 tabelas de dados com checksum idêntico; 83 permissões anteriores preservadas, 27 novas (110 total). Nove novas tabelas privadas com RLS, sem SELECT direto de authenticated; quatro RPCs públicas, nenhuma executável por anon.
+- Supabase: ciclo_022_crm 20261227125947; cadastro_profissionais 20261227125948; catalogo_servicos 20261227130027. O terceiro DDL foi efetivamente aplicado, mas o registro inicial da migração colidiu no timestamp. Verificados hashes exatos dos corpos das duas RPCs, RLS, ACL e permissões; histórico reconciliado por assertiva, sem repetir DDL.
+- Railway homologacao, serviço existente: deploy 6d6d262f-8588-4f0b-9937-16b052a0beb2 SUCCESS no commit acima. HTTP 200 em CRM, equipe, serviços, compras e cadastro; bundle index-Cogwk1vN.js com RPCs novas, busca e referência Supabase correta. Hash SHA-256 8d24e8599b44d9ed2876a00f682e66d5f9b959e5f9179acc9bb90466c2536d0c. Rollback do deploy anterior disponível. Nenhuma credencial nem backup enviado ao GitHub.
+- **Validação técnica concluída; aceite humano autenticado ainda pendente.** O titular deve testar com MFA e vínculo de proprietário. Progresso formal de fases aceitas permanece 2/10 (20%); fases 3, 4 e 5 aguardam aceite, financeiro/PDV integral permanece pendente. Não declarar integração de receita/estoque geral ou disparo automático de campanhas.
+
+
 ## CICLO 022 — Integração Fase 5 e correções de agenda (27/12/2026)
 
 - Autorização explícita para publicar no ERP existente; integração de fases em branch isolada, preservando ambas as alterações e o isolamento de perfis. Menu inclui CRM, equipe, serviços e compras conforme papéis. Nenhuma alteração de credencial/perfil.
