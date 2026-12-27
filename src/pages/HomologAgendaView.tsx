@@ -20,6 +20,7 @@ import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
 import { AccountMfa } from '@/components/AccountMfa'
 import { ClinicalWorkspace } from '@/components/clinical/ClinicalWorkspace'
 import { PurchaseWorkspace } from '@/components/purchase/PurchaseWorkspace'
+import { CrmWorkspace } from '@/components/crm/CrmWorkspace'
 import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
 import { QuickRegistration } from '@/components/agenda/QuickRegistration'
 import { GRID_START, GRID_END, slotToMinutes } from '@/components/agenda/agendaGridLayout'
@@ -172,7 +173,7 @@ export function HomologAgendaView() {
               <span className="rounded-full border px-2 py-0.5 text-xs">Homologação</span>
             </div>
             <p className="text-sm text-muted-foreground mt-1">
-              Ambiente de homologação · Agenda, cadastros, clínica e compras usam o banco
+              Ambiente de homologação · Agenda, cadastros, clínica, compras e CRM usam o banco
               autorizado.
             </p>
           </div>
@@ -256,16 +257,20 @@ export function HomologAgendaView() {
 function AuthorizedAgenda({ userId }: { userId: string }) {
   const [units, setUnits] = useState<HomologUnit[]>([])
   const [unitId, setUnitId] = useState('')
-  const [section, setSection] = useState<'agenda' | 'registry' | 'clinical' | 'purchase'>(() => {
-    const area = new URLSearchParams(window.location.search).get('area')
-    return area === 'cadastro'
-      ? 'registry'
-      : area === 'clinica'
-        ? 'clinical'
-        : area === 'compras'
-          ? 'purchase'
-          : 'agenda'
-  })
+  const [section, setSection] = useState<'agenda' | 'registry' | 'clinical' | 'purchase' | 'crm'>(
+    () => {
+      const area = new URLSearchParams(window.location.search).get('area')
+      return area === 'cadastro'
+        ? 'registry'
+        : area === 'clinica'
+          ? 'clinical'
+          : area === 'compras'
+            ? 'purchase'
+            : area === 'crm'
+              ? 'crm'
+              : 'agenda'
+    },
+  )
   const [registryBusy, setRegistryBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -293,8 +298,11 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
   const purchaseAccess = unit?.roles.some((r) =>
     ['owner', 'admin', 'manager', 'buyer', 'stockkeeper', 'finance'].includes(r),
   )
+  const crmAccess = unit?.roles.some((r) => ['owner', 'admin', 'manager'].includes(r))
   const selectedSection =
-    (section === 'clinical' && !clinicalAccess) || (section === 'purchase' && !purchaseAccess)
+    (section === 'clinical' && !clinicalAccess) ||
+    (section === 'purchase' && !purchaseAccess) ||
+    (section === 'crm' && !crmAccess)
       ? 'agenda'
       : section
   return (
@@ -362,7 +370,21 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
                 Compras
               </Button>
             )}
+            {crmAccess && (
+              <Button
+                variant={selectedSection === 'crm' ? 'default' : 'secondary'}
+                disabled={registryBusy}
+                onClick={() => setSection('crm')}
+              >
+                CRM e fidelidade
+              </Button>
+            )}
           </nav>
+          {section === 'crm' && !crmAccess && (
+            <p role="status" className="text-muted-foreground text-sm">
+              CRM restrito aos perfis administrativos autorizados desta unidade.
+            </p>
+          )}
           {section === 'purchase' && !purchaseAccess && (
             <p role="status" className="text-muted-foreground text-sm">
               Área de compras restrita aos perfis autorizados desta unidade.
@@ -379,6 +401,15 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
             <ClinicalWorkspace
               key={userId + ':' + unit.id}
               unit={unit}
+              onBusyChange={setRegistryBusy}
+            />
+          ) : selectedSection === 'crm' ? (
+            <CrmWorkspace
+              key={userId + ':' + unit.id}
+              unitId={unit.id}
+              actorId={userId}
+              roles={unit.roles}
+              timezone={unit.timezone}
               onBusyChange={setRegistryBusy}
             />
           ) : selectedSection === 'purchase' ? (
