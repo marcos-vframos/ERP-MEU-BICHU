@@ -1,5 +1,27 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
 
+## CICLO 022 — Integração Fase 5 e correções de agenda (27/12/2026)
+
+- Autorização explícita para publicar no ERP existente; integração de fases em branch isolada, preservando ambas as alterações e o isolamento de perfis. Menu inclui CRM, equipe, serviços e compras conforme papéis. Nenhuma alteração de credencial/perfil.
+- QA integrado: lint estrito, typechecks app/node, build, suites PGlite e PostgreSQL nativo e Chromium com transporte/Auth fixture aprovados (CRM 7/7, busca/navegação 4/4, serviços/equipe 3/3, cadastro staff e consulta→financeiro demo). Build mantém aviso de bundle grande.
+- Backup lógico privado criado e restauração isolada validada; as três migrações novas foram ensaiadas sobre dados restaurados e preservaram linhas existentes. Nenhum conteúdo do backup incluído no repositório.
+- Publicação e aceite externo serão registrados após verificação; financeiro/PDV completo ainda demo, agenda não é receita recebida; CRM não envia mensagens automaticamente.
+
+
+## Ajustes complementares de acesso, agenda e equipe (27/12/2026) — QA isolado
+
+- Diagnóstico do acesso de recepção e da unidade principal sem serviços ou profissionais; busca e cadastros operacionais preparados em branch independente. Ver [AJUSTES_ACESSO_AGENDA_EQUIPE_20261227.md](./AJUSTES_ACESSO_AGENDA_EQUIPE_20261227.md) para escopo, evidências, restrições e pendências. Sem publicação ou migração real, sem novo aceite de fase.
+
+## CICLO 022 — Fase 5/10: CRM e fidelização (implementação local validada; publicação pendente) — 27/12/2026
+
+- Marcos autorizou avançar a fase 5 enquanto valida as fases 3 e 4. Base oficial `64789f0`; branch isolada `dev/chatgpt-ciclo-022`, nenhuma alteração no banco remoto ou na Railway. Fases 3 e 4 permanecem publicadas e pendentes de aceite; progresso formal 2/10 (20%).
+- Migração aditiva `20261226095000_ciclo_022_crm.sql`, sete tabelas privadas RLS sem acesso direto autenticado; duas RPCs com escopo por unidade, sessão ativa, papéis owner/admin/manager e AAL2; validação autoritativa, trava, referência única, idempotência e auditoria. Consumos comprovados externamente (não PDV), cashback obrigatório na compra seguinte com saldo remanescente, taxa de 3% até 7% por milhares de compras, premium 8–10% a partir do 13º mês e reset após mais de 30 dias sem consumo. Base líquida paga, valores em centavos, token de prévia vinculado ao estado. Pressupostos de negócio constam no documento do ciclo.
+- CRM real em `/?area=crm` no código da branch, sem fallback demo: trajetória, ticket médio, frequência, itens, tutores/pets, consentimento, vouchers de 3 a 10%, campanha em rascunho, flyer PNG 1080×1350 com revalidação de consentimento/validade, simulação explícita de margem e linha de crédito opcional (sem concessão). Histórico integral nos indicadores; listas limitadas a 200 por tutor, preservando vouchers ativos; flag de truncagem.
+- Política de vencimento 90/60/30 dias, 10/20/30% implementada e testada como função pura. Campanhas de vencimento ficam indisponíveis até fonte real de estoque por lote; não há integração PDV, baixa estoque, pagamentos/financeiro geral ou mensagem enviada. Simulador de margem não é contabilidade.
+- QA CRM: 10/10 + 15/15 PGlite e 11/11 + 16/16 PostgreSQL nativo, incluindo concorrência, progressão e limites, isolamento, MFA, consentimento, idempotência e saldo; revisão independente revalidada. Chromium 7/7 com SQL real PGlite e Auth/HTTP fixture, incluindo 503 após commit, replay, cashback de R$3 e R$2,91, flyer PNG e bloqueio após revogação, 390px mobile e tema. Lint estrito, typechecks app/node e build aprovados; aviso de bundle grande. Regressões das fases anteriores aprovadas. Sem teste Auth externo nesta fase.
+- **Não concluída formalmente**: requer confirmação de premissas de negócio, autorização de backup/publicação, validação remota e aceite. Limitações adicionais: paginação ampla, reconciliação caso prévia fique obsoleta antes de confirmar comando perdido, integração de lotes e financeiro/PDV. Evidências e contrato em [CRM_CICLO_022.md](./CRM_CICLO_022.md).
+
+
 ## CICLO 021 — Fase 4/10: publicação autorizada na conta principal (26/12/2026)
 
 - Titular autorizou backup, publicação e validação preservando dados. ERP ativo confirmado: Meu Bichu World / Meu Bichu Store, um vínculo owner. Nome histórico na Railway mantido; outros projetos e main intactos.
