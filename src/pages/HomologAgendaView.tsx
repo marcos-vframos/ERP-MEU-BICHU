@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Link } from 'react-router-dom'
-import { CalendarDays, ChevronLeft, ChevronRight, LogOut, RefreshCw } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, LogOut, RefreshCw, Search } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useAppTheme } from '@/contexts/ThemeContext'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,8 @@ import { AccountMfa } from '@/components/AccountMfa'
 import { ClinicalWorkspace } from '@/components/clinical/ClinicalWorkspace'
 import { PurchaseWorkspace } from '@/components/purchase/PurchaseWorkspace'
 import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
+import { StaffDirectory } from '@/components/agenda/StaffDirectory'
+import { ServiceCatalogDirectory } from '@/components/agenda/ServiceCatalogDirectory'
 import { QuickRegistration } from '@/components/agenda/QuickRegistration'
 import { GRID_START, GRID_END, slotToMinutes } from '@/components/agenda/agendaGridLayout'
 import { buildHomologAgendaApi } from '@/services/agenda/agendaMode'
@@ -38,6 +40,15 @@ import type {
   CriarAgendamentoPayloadV1,
 } from '@/services/agenda/types'
 import { AGENDA_CONFLICT_MESSAGE } from '@/services/agenda/agendaApi'
+
+const normalizeSearch = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLocaleLowerCase('pt-BR')
+const matchesSearch = (query: string, ...values: string[]) =>
+  values.some((value) => normalizeSearch(value).includes(normalizeSearch(query)))
 
 const validAgendaWindow = (time: string, duration: number) => {
   const start = slotToMinutes(time)
@@ -172,7 +183,7 @@ export function HomologAgendaView() {
               <span className="rounded-full border px-2 py-0.5 text-xs">Homologação</span>
             </div>
             <p className="text-sm text-muted-foreground mt-1">
-              Ambiente de homologação · Agenda, cadastros, clínica e compras usam o banco
+              Ambiente de homologação · Os módulos disponíveis na sua unidade usam o banco
               autorizado.
             </p>
           </div>
@@ -253,10 +264,11 @@ export function HomologAgendaView() {
     </main>
   )
 }
+type RealSection = 'agenda' | 'registry' | 'clinical' | 'purchase' | 'staff' | 'services'
 function AuthorizedAgenda({ userId }: { userId: string }) {
   const [units, setUnits] = useState<HomologUnit[]>([])
   const [unitId, setUnitId] = useState('')
-  const [section, setSection] = useState<'agenda' | 'registry' | 'clinical' | 'purchase'>(() => {
+  const [section, setSection] = useState<RealSection>(() => {
     const area = new URLSearchParams(window.location.search).get('area')
     return area === 'cadastro'
       ? 'registry'
@@ -264,7 +276,11 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
         ? 'clinical'
         : area === 'compras'
           ? 'purchase'
-          : 'agenda'
+          : area === 'equipe'
+            ? 'staff'
+            : area === 'servicos'
+              ? 'services'
+              : 'agenda'
   })
   const [registryBusy, setRegistryBusy] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -275,7 +291,7 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
       .then((items) => {
         if (active) {
           setUnits(items)
-          setUnitId(items[0]?.id ?? '')
+          setUnitId((items.find((item) => item.roles.includes('owner')) ?? items[0])?.id ?? '')
         }
       })
       .catch((e) => {
@@ -293,10 +309,14 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
   const purchaseAccess = unit?.roles.some((r) =>
     ['owner', 'admin', 'manager', 'buyer', 'stockkeeper', 'finance'].includes(r),
   )
+  const managementAccess = unit?.roles.some((r) => ['owner', 'admin', 'manager'].includes(r))
   const selectedSection =
-    (section === 'clinical' && !clinicalAccess) || (section === 'purchase' && !purchaseAccess)
+    (section === 'clinical' && !clinicalAccess) ||
+    (section === 'purchase' && !purchaseAccess) ||
+    (['staff', 'services'].includes(section) && !managementAccess)
       ? 'agenda'
       : section
+  const [navOpen, setNavOpen] = useState(true)
   return (
     <>
       <ErrorNotice message={error} />
@@ -310,7 +330,10 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
             className={selectClass + ' max-w-md'}
             value={unitId}
             disabled={registryBusy}
-            onChange={(e) => setUnitId(e.target.value)}
+            onChange={(e) => {
+              setUnitId(e.target.value)
+              setSection('agenda')
+            }}
           >
             <option value="" disabled>
               Selecione uma unidade
@@ -329,73 +352,116 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
             Perfis autorizados:{' '}
             {unit.roles.includes('owner') ? 'Proprietário' : unit.roles.join(', ')}
           </p>
-          <nav aria-label="Áreas de homologação" className="flex gap-2 flex-wrap">
-            <Button
-              variant={selectedSection === 'agenda' ? 'default' : 'secondary'}
-              disabled={registryBusy}
-              onClick={() => setSection('agenda')}
-            >
-              Agenda
-            </Button>
-            <Button
-              variant={selectedSection === 'registry' ? 'default' : 'secondary'}
-              disabled={registryBusy}
-              onClick={() => setSection('registry')}
-            >
-              Tutores e animais
-            </Button>
-            {clinicalAccess && (
-              <Button
-                variant={selectedSection === 'clinical' ? 'default' : 'secondary'}
-                disabled={registryBusy}
-                onClick={() => setSection('clinical')}
-              >
-                Prontuário e internação
-              </Button>
-            )}
-            {purchaseAccess && (
-              <Button
-                variant={selectedSection === 'purchase' ? 'default' : 'secondary'}
-                disabled={registryBusy}
-                onClick={() => setSection('purchase')}
-              >
-                Compras
-              </Button>
-            )}
-          </nav>
-          {section === 'purchase' && !purchaseAccess && (
-            <p role="status" className="text-muted-foreground text-sm">
-              Área de compras restrita aos perfis autorizados desta unidade.
+          {!managementAccess && unit.roles.includes('reception') && (
+            <p className="text-sm text-muted-foreground">
+              Acesso de recepção: para administrar sua empresa, confirme a autenticação em duas
+              etapas e selecione uma unidade onde você tenha vínculo de proprietário.
             </p>
           )}
-          {section === 'clinical' && !clinicalAccess && (
-            <p role="status" className="text-muted-foreground text-sm">
-              Área clínica restrita ao perfil Veterinário ou Auxiliar autorizado.
-            </p>
-          )}
-          {selectedSection === 'agenda' ? (
-            <UnitAgenda key={userId + ':' + unit.id} unit={unit} userId={userId} />
-          ) : selectedSection === 'clinical' ? (
-            <ClinicalWorkspace
-              key={userId + ':' + unit.id}
-              unit={unit}
-              onBusyChange={setRegistryBusy}
-            />
-          ) : selectedSection === 'purchase' ? (
-            <PurchaseWorkspace
-              key={userId + ':' + unit.id}
-              unitId={unit.id}
-              actorId={userId}
-              roles={unit.roles}
-              onBusyChange={setRegistryBusy}
-            />
-          ) : (
-            <RegistryDirectory
-              key={userId + ':' + unit.id}
-              unit={unit}
-              onBusyChange={setRegistryBusy}
-            />
-          )}
+          <div className="flex justify-between items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={navOpen}
+              aria-controls="real-nav"
+              onClick={() => setNavOpen((previous) => !previous)}
+            >
+              {navOpen ? 'Recolher menu' : 'Expandir menu'}
+            </Button>
+            <Button variant="link" asChild>
+              <Link to="/demo">Explorar ERP completo (demo)</Link>
+            </Button>
+          </div>
+          <div className={navOpen ? 'lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-6' : ''}>
+            {navOpen && (
+              <nav
+                id="real-nav"
+                aria-label="Áreas de homologação"
+                className="flex gap-2 overflow-x-auto pb-3 lg:flex-col lg:overflow-visible lg:pb-0 lg:sticky lg:top-4 lg:self-start"
+              >
+                {[
+                  { id: 'agenda', label: 'Agenda', allowed: true },
+                  { id: 'registry', label: 'Tutores e animais', allowed: true },
+                  { id: 'staff', label: 'Equipe', allowed: managementAccess },
+                  { id: 'services', label: 'Serviços', allowed: managementAccess },
+                  { id: 'clinical', label: 'Prontuário e internação', allowed: clinicalAccess },
+                  { id: 'purchase', label: 'Compras', allowed: purchaseAccess },
+                ]
+                  .filter((entry) => entry.allowed)
+                  .map((entry) => (
+                    <Button
+                      key={entry.id}
+                      variant={selectedSection === entry.id ? 'default' : 'ghost'}
+                      className="shrink-0 lg:justify-start"
+                      aria-current={selectedSection === entry.id ? 'page' : undefined}
+                      disabled={registryBusy}
+                      onClick={() => setSection(entry.id as RealSection)}
+                    >
+                      {entry.label}
+                    </Button>
+                  ))}
+                {managementAccess && (
+                  <p className="hidden lg:block text-xs text-muted-foreground px-3 pt-4">
+                    Financeiro completo, PDV e outros módulos: integração em andamento. Explore-os
+                    na demonstração separada.
+                  </p>
+                )}
+              </nav>
+            )}
+            <div className="min-w-0 space-y-4">
+              {section === 'purchase' && !purchaseAccess && (
+                <p role="status" className="text-muted-foreground text-sm">
+                  Área de compras restrita aos perfis autorizados desta unidade.
+                </p>
+              )}
+              {section === 'clinical' && !clinicalAccess && (
+                <p role="status" className="text-muted-foreground text-sm">
+                  Área clínica restrita ao perfil Veterinário ou Auxiliar autorizado.
+                </p>
+              )}
+              {['staff', 'services'].includes(section) && !managementAccess && (
+                <p role="status" className="text-muted-foreground text-sm">
+                  Cadastro de equipe e serviços exige vínculo administrativo e autenticação em duas
+                  etapas.
+                </p>
+              )}
+              {selectedSection === 'agenda' ? (
+                <UnitAgenda key={userId + ':' + unit.id} unit={unit} userId={userId} />
+              ) : selectedSection === 'staff' ? (
+                <StaffDirectory
+                  key={userId + ':' + unit.id}
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                />
+              ) : selectedSection === 'services' ? (
+                <ServiceCatalogDirectory
+                  key={userId + ':' + unit.id}
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                />
+              ) : selectedSection === 'clinical' ? (
+                <ClinicalWorkspace
+                  key={userId + ':' + unit.id}
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                />
+              ) : selectedSection === 'purchase' ? (
+                <PurchaseWorkspace
+                  key={userId + ':' + unit.id}
+                  unitId={unit.id}
+                  actorId={userId}
+                  roles={unit.roles}
+                  onBusyChange={setRegistryBusy}
+                />
+              ) : (
+                <RegistryDirectory
+                  key={userId + ':' + unit.id}
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                />
+              )}
+            </div>
+          </div>
         </div>
       ) : !loading && !error ? (
         <p>
@@ -417,6 +483,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
   const [notice, setNotice] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [staffFilter, setStaffFilter] = useState('')
+  const [search, setSearch] = useState('')
   const [highlightedServices, setHighlightedServices] = useState<string[]>([])
   const moveLock = useRef(false)
   const [moving, setMoving] = useState(false)
@@ -471,6 +538,10 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
     }
   }, [unit, refresh])
   const filtered = appointments.filter((a) => !staffFilter || a.staffId === staffFilter)
+  const searchActive = normalizeSearch(search).length > 0
+  const searchResults = filtered.filter((a) =>
+    matchesSearch(search, a.tutorName, a.petName, a.staffName, a.serviceLabel),
+  )
   async function moveAppointment(id: string, time: string, day: string) {
     const appointment = appointments.find((a) => a.id === id)
     if (
@@ -569,6 +640,20 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
             {filtered.length} agendamentos na semana
           </span>
         </div>
+        <div className="relative max-w-md">
+          <Search
+            aria-hidden="true"
+            className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            className="pl-9"
+            aria-label="Buscar agendamentos por nome"
+            placeholder="Buscar tutor, animal ou profissional nesta semana"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
         <div className="flex flex-wrap gap-2" aria-label="Destacar procedimentos">
           {catalog?.services.map((service) => (
             <Button
@@ -610,6 +695,27 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
         )}
       </CardHeader>
       <CardContent className="space-y-4">
+        {searchActive && !loading && !error && (
+          <section aria-label="Resultados da busca na agenda" className="space-y-2">
+            <p role="status" className="text-sm text-muted-foreground">
+              {searchResults.length} resultado(s) nesta semana. A grade continua exibindo os
+              horários ocupados.
+            </p>
+            {searchResults.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className="w-full rounded-lg bg-muted/40 p-3 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setDetail(a)}
+              >
+                <strong>{a.petName}</strong> · {a.tutorName} · {a.staffName}
+                <span className="block text-sm text-muted-foreground">
+                  {a.date.split('-').reverse().join('/')} às {a.timeSlot} · {a.serviceLabel}
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
         {loading ? (
           <p role="status">Carregando agendamentos...</p>
         ) : error ? null : (
@@ -628,7 +734,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
             canMoveAppointment={(a) => !moving && ['confirmed', 'rescheduled'].includes(a.status)}
           />
         )}
-        {filtered.length > 0 && (
+        {!searchActive && filtered.length > 0 && (
           <div>
             <h3 className="mb-2 font-medium text-sm">Todos os registros da semana</h3>
             <div className="divide-y rounded-md border">
@@ -703,6 +809,12 @@ function BookingDialog({
   onSuccess: () => void
 }) {
   const [tutor, setTutor] = useState(catalog.tutors[0]?.id ?? '')
+  const [tutorSearch, setTutorSearch] = useState('')
+  const visibleTutors = catalog.tutors.filter(
+    (t) =>
+      matchesSearch(tutorSearch, t.name, t.phone ?? '') ||
+      catalog.pets.some((p) => p.tutor_id === t.id && matchesSearch(tutorSearch, p.name)),
+  )
   const [pet, setPet] = useState(catalog.pets.find((p) => p.tutor_id === tutor)?.id ?? '')
   const [serviceId, setService] = useState(catalog.services[0]?.id ?? '')
   const service = catalog.services.find((s) => s.id === serviceId)
@@ -869,6 +981,7 @@ function BookingDialog({
             )
               throw Error('Cadastro ainda não disponível no catálogo desta unidade.')
             onCatalogUpdated(updated)
+            setTutorSearch('')
             setTutor(tutorId)
             setPet(petId)
             setSlots([])
@@ -878,6 +991,30 @@ function BookingDialog({
         <form onSubmit={submit} className="space-y-3">
           <fieldset disabled={registrationActive || registrationBusy || busy} className="space-y-3">
             <div className="space-y-1">
+              <Label htmlFor="real-tutor-search">Buscar tutor ou animal</Label>
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                />
+                <Input
+                  id="real-tutor-search"
+                  type="search"
+                  className="pl-9"
+                  placeholder="Digite o nome do tutor ou pet"
+                  value={tutorSearch}
+                  onChange={(e) => {
+                    setTutorSearch(e.target.value)
+                    setTutor('')
+                    setPet('')
+                    setSlots([])
+                    setMessage('')
+                  }}
+                />
+              </div>
+              <p role="status" className="text-xs text-muted-foreground">
+                {visibleTutors.length} tutor(es) encontrado(s)
+              </p>
               <Label htmlFor="real-tutor">Tutor</Label>
               <select
                 id="real-tutor"
@@ -885,12 +1022,18 @@ function BookingDialog({
                 value={tutor}
                 onChange={(e) => {
                   setTutor(e.target.value)
-                  setPet(catalog.pets.find((p) => p.tutor_id === e.target.value)?.id ?? '')
+                  setPet(
+                    catalog.pets.find(
+                      (p) => p.tutor_id === e.target.value && matchesSearch(tutorSearch, p.name),
+                    )?.id ??
+                      catalog.pets.find((p) => p.tutor_id === e.target.value)?.id ??
+                      '',
+                  )
                 }}
                 required
               >
                 <option value="">Selecione</option>
-                {catalog.tutors.map((t) => (
+                {visibleTutors.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>

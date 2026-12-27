@@ -1,5 +1,9 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
 
+## Ajustes complementares de acesso, agenda e equipe (27/12/2026) — QA isolado
+
+- Diagnóstico do acesso de recepção e da unidade principal sem serviços ou profissionais; busca e cadastros operacionais preparados em branch independente. Ver [AJUSTES_ACESSO_AGENDA_EQUIPE_20261227.md](./AJUSTES_ACESSO_AGENDA_EQUIPE_20261227.md) para escopo, evidências, restrições e pendências. Sem publicação ou migração real, sem novo aceite de fase.
+
 ## CICLO 021 — Fase 4/10: publicação autorizada na conta principal (26/12/2026)
 
 - Titular autorizou backup, publicação e validação preservando dados. ERP ativo confirmado: Meu Bichu World / Meu Bichu Store, um vínculo owner. Nome histórico na Railway mantido; outros projetos e main intactos.
