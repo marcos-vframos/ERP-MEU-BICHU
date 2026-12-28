@@ -1,4 +1,12 @@
 # AUDITORIA — Fase 00 (v0.0.51)
+## Ciclo 025 — PDV em desenvolvimento local · 28/12/2026
+
+Migração local 20261228224000_ciclo_025_pdv.sql. Sem execução remota, backup de produção ou publicação nesta fase. Antes de publicar, confirmar escopo, obter autorização, atualizar backup privado e validar restauração. Após vendas reais, preservar o histórico e corrigir por migração compatível, sem remover tabelas.
+
+Em tests/backend-db, npm test e npm run test:native incluíram respectivamente 8 e 12 casos de PDV. PostgreSQL nativo cobriu concorrência pela mesma chave, pelo último saldo de lote, pelo cashback e pelo desfecho de tentativa em trânsito. Testes também cobriram sessão revogada, isolamento, MFA, voucher, validade, pagamento integral em cashback e rollback por falha injetada. Lotes sem validade cadastrada seguem disponíveis. Lotes que vencem hoje ou já venceram ficam bloqueados.
+
+Chromium local em tests/homologation/browser-phase8-pdv-local.cjs com autenticação e transporte simulados, SQL versionado no PGlite. Quatro cenários aprovados. Em tela de 390 px, 2 kg a R$ 10 com R$ 3 de cashback deram R$ 17 em Pix. Após perda da resposta, a conciliação preservou um recebimento, 3 kg restantes e uma venda visível no desktop. Acesso direto de recepção negado. Agenda e servidor passaram em 27 testes.
+
 ## Publicação técnica dos ciclos 023 e 024 — 28/12/2026
 
 - Railway confirmou SUCCESS em f289fcfc-e483-41ac-951b-724989433ac1 com o commit 2bf2f501d1791b30574f03246d5ec627f80a9726. Endereço mantido em https://erp-web-homologacao-homologacao.up.railway.app/. O pacote index-O-K4EfFE.js publicado corresponde ao build npm ci do commit, SHA-256 3806ab735a7fec80948e1b99ede5d0267a962824eb98c853ffb04080739e148e. Pacote acima do aviso de 500 kB.

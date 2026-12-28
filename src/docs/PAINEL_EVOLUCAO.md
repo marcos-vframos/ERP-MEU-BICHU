@@ -1,4 +1,16 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
+## Ciclo 025 — PDV em desenvolvimento local · 28/12/2026
+
+Escopo adotado para a fase 8, pendente de validação do proprietário. Em Área de trabalho → Nova venda ou PDV, gestão seleciona tutor, produto e lote, informa quantidade e preço, confere voucher, cashback e total e confirma o recebimento externo. O comando registra histórico no CRM, saída e recebimento líquido em conjunto. Venda integralmente coberta por benefícios não simula entrada de caixa.
+
+Validação manual após publicação autorizada
+1. Acessar como proprietário com MFA e conferir a unidade. Recepção deve ficar sem acesso ao PDV.
+2. Na próxima venda legítima, comparar o saldo do lote e o cashback antes e depois da operação. Não lançar outra vez no CRM ou no caixa.
+3. Atualizar a tela e conferir uma única venda no histórico e uma única entrada líquida se houver pagamento.
+4. Se faltar resposta, usar Conciliar tentativa na mesma aba antes de qualquer nova cobrança.
+
+Limites desta entrega incluem preço manual e um meio de pagamento por venda. Não há captura bancária, emissão fiscal ou devolução integrada. Estorno financeiro isolado de venda é bloqueado. O custo de referência não comprova a margem efetiva.
+
 ## Publicação técnica dos ciclos 023 e 024 — 28/12/2026
 
 - Railway confirmou SUCCESS em f289fcfc-e483-41ac-951b-724989433ac1 com o commit 2bf2f501d1791b30574f03246d5ec627f80a9726. Endereço mantido em https://erp-web-homologacao-homologacao.up.railway.app/. O pacote index-O-K4EfFE.js publicado corresponde ao build npm ci do commit, SHA-256 3806ab735a7fec80948e1b99ede5d0267a962824eb98c853ffb04080739e148e. Pacote acima do aviso de 500 kB.

@@ -110,6 +110,7 @@ export const workAreas = {
   clinica: { item: 'prontuario-clinico', label: 'Prontuário e internação' },
   estoque: { item: 'estoque', label: 'Estoque' },
   bi: { item: 'bi', label: 'Indicadores' },
+  pdv: { item: 'petshop-pdv', label: 'Ponto de venda' },
   financeiro: { item: 'financeiro', label: 'Financeiro' },
   compras: { item: 'compras', label: 'Compras' },
   crm: { item: 'crm', label: 'CRM e fidelidade' },

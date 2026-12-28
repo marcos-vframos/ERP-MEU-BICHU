@@ -224,16 +224,20 @@ export function Cash({ data, open, disabled }: { data: Ledger } & Controls) {
                 {m.direction === 'in' ? 'Entrada' : 'Saída'}{' '}
                 <strong className="text-lg">{money(m.amountCents)}</strong>
               </p>
-              {m.kind === 'settlement' && !m.reversed && (
-                <Button
-                  disabled={disabled}
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => open({ action: 'settlement.reverse', movement: m })}
-                >
-                  Estornar
-                </Button>
-              )}
+              {m.kind === 'settlement' &&
+                !m.reversed &&
+                (/^PDV:[a-f0-9-]{36}$/i.test(m.reference) ? (
+                  <span>Venda integrada · estorno avulso indisponível</span>
+                ) : (
+                  <Button
+                    disabled={disabled}
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => open({ action: 'settlement.reverse', movement: m })}
+                  >
+                    Estornar
+                  </Button>
+                ))}
             </div>
           </li>
         ))}
@@ -257,7 +261,8 @@ export function Discounts({
   return (
     <section className="space-y-4" aria-label="Descontos do CRM">
       <p className="text-sm">
-        Comprovantes pagos fora do ERP. O CRM não gera nova entrada em caixa.
+        Esta análise inclui vendas do PDV e comprovantes externos. Os descontos já estão deduzidos
+        do valor pago.
       </p>
       <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {stats.map(([name, v]) => (

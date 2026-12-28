@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test-foundation.mjs && node test-agenda.mjs --contract && node test-quick-registration.mjs && node test-clinical.mjs && npm run test:purchase && npm run test:crm && npm run test:stock && npm run test:finance",
-    "test:native": "node test-agenda.mjs --native --contract && node test-quick-registration.mjs --native && node test-clinical.mjs --native && npm run test:purchase:native && npm run test:crm:native && npm run test:stock:native && npm run test:finance:native",
+    "test": "node test-foundation.mjs && node test-agenda.mjs --contract && node test-quick-registration.mjs && node test-clinical.mjs && npm run test:purchase && npm run test:crm && npm run test:stock && npm run test:finance && npm run test:pdv",
+    "test:native": "node test-agenda.mjs --native --contract && node test-quick-registration.mjs --native && node test-clinical.mjs --native && npm run test:purchase:native && npm run test:crm:native && npm run test:stock:native && npm run test:finance:native && npm run test:pdv:native",
     "test:purchase": "node test-purchases.mjs && node test-purchase-review.mjs",
     "test:purchase:native": "node test-purchases.mjs --native && node test-purchase-review.mjs --native",
     "test:crm": "node test-crm.mjs && node test-crm-review.mjs",
@@ -13,7 +13,9 @@
     "test:stock": "node test-stock.mjs && node test-crm-expiry-leads.mjs",
     "test:stock:native": "node test-stock.mjs --native && node test-crm-expiry-leads.mjs --native",
     "test:finance": "node test-finance.mjs && node test-finance-crm.mjs",
-    "test:finance:native": "node test-finance.mjs --native && node test-finance-crm.mjs --native"
+    "test:finance:native": "node test-finance.mjs --native && node test-finance-crm.mjs --native",
+    "test:pdv": "node test-pdv.mjs",
+    "test:pdv:native": "node test-pdv.mjs --native"
   },
   "keywords": [],
   "author": "",

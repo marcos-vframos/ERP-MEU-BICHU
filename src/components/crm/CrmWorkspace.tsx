@@ -1419,9 +1419,9 @@ export function CrmWorkspace({
         }
       />
       <p className="text-sm text-muted-foreground">
-        O CRM registra comprovantes externos. Confira os descontos em Financeiro → Descontos e
-        margem. O registro não movimenta o caixa nem baixa o estoque. O histórico recente exibe até
-        200 registros por tutor.
+        As vendas do PDV já aparecem aqui e movimentam estoque e caixa. Registre manualmente apenas
+        comprovantes externos, sem nova movimentação. Confira os descontos em Financeiro → Descontos
+        e margem. O histórico recente exibe até 200 registros por tutor.
       </p>
       {data.historyTruncated && (
         <p role="status" className="text-sm text-muted-foreground">

@@ -133,9 +133,10 @@ export function BusinessReport({ unitId, timezone }: { unitId: string; timezone:
             ))}
           </div>
           <div className="space-y-2">
-            <h3 className="font-semibold text-lg">Comprovantes do CRM</h3>
+            <h3 className="font-semibold text-lg">Vendas do PDV e comprovantes externos</h3>
             <p className="text-sm text-muted-foreground">
-              Os valores recebidos fora do ERP ficam separados do caixa diário.
+              O caixa diário já inclui os recebimentos do PDV. Comprovantes externos entram apenas
+              nesta análise.
             </p>
             <dl className="grid gap-3 sm:grid-cols-2">
               {Object.entries({

@@ -1,3 +1,4 @@
+import { PosWorkspace } from '@/components/pdv/PosWorkspace'
 import { BusinessReport } from '@/components/BusinessReport'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -433,6 +434,7 @@ function AuthorizedWork({
     equipe: management,
     servicos: management,
     crm: management,
+    pdv: management,
     configuracoes: true,
     clinica: unit.roles.some((r) => r === 'vet' || r === 'vet_assistant'),
     compras: management || unit.roles.some((r) => ['stockkeeper', 'buyer', 'finance'].includes(r)),
@@ -457,6 +459,7 @@ function AuthorizedWork({
     estoque: 'Estoque restrito aos perfis autorizados desta unidade.',
     clinica: 'Área clínica restrita ao perfil Veterinário ou Auxiliar autorizado.',
     crm: 'CRM restrito aos perfis administrativos autorizados desta unidade.',
+    pdv: 'Ponto de venda restrito à gestão da unidade.',
     financeiro: 'Financeiro restrito aos perfis autorizados desta unidade.',
   }
   const common = {
@@ -548,6 +551,8 @@ function AuthorizedWork({
             <StockWorkspace {...common} />
           ) : section === 'bi' ? (
             <BusinessReport unitId={unit.id} timezone={unit.timezone} />
+          ) : section === 'pdv' ? (
+            <PosWorkspace {...common} />
           ) : section === 'financeiro' ? (
             <FinanceWorkspace {...common} />
           ) : section === 'compras' ? (
@@ -698,6 +703,7 @@ function WorkDashboard({
             }).format(new Date())}
           </p>
         </div>
+        {allowed.pdv && <Button onClick={() => open('pdv')}>Nova venda</Button>}
         <Button variant="secondary" size="sm" onClick={() => reload((r) => r + 1)}>
           <RefreshCw /> Atualizar painel
         </Button>
