@@ -66,6 +66,7 @@ const jwt=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64
   await page.getByLabel('E-mail',{exact:true}).fill(user.email)
   await page.getByLabel('Senha',{exact:true}).fill('fixture')
   await page.getByRole('button',{name:'Entrar',exact:true}).click()
+  await page.getByRole('button',{name:'Abrir menu de navegação',exact:true}).click()
   await page.getByRole('button',{name:'Equipe',exact:true}).click()
   await page.getByRole('button',{name:'Novo profissional',exact:true}).click()
   const dialog=page.getByRole('dialog')

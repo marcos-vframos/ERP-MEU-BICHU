@@ -269,7 +269,7 @@ export function ClinicalWorkspace({
       await appendClinical(unit, selected, form.kind, form.stayId, payload, intent.current.command)
       setForm(null)
       intent.current = null
-      setNotice('Registro confirmado e persistido na homologação.')
+      setNotice('Registro salvo na unidade.')
       setRefresh((n) => n + 1)
     } catch (err) {
       setFormError(errorMessage(err))

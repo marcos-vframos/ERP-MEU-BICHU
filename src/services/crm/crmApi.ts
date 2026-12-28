@@ -201,3 +201,30 @@ export async function executeCrm(unitId: string, intent: CrmIntent, key: string)
     )
   return parsed.data.id
 }
+
+const expiryLead = z.object({
+  lotId: id,
+  productId: id,
+  productName: z.string(),
+  sku: z.string(),
+  lotCode: z.string().min(1),
+  expiresOn: date,
+  quantity: z.number().finite().positive(),
+  discountPercent: z.union([z.literal(10), z.literal(20), z.literal(30)]),
+  tutorId: id,
+  tutorName: z.string(),
+  petNames: z.array(z.string()),
+})
+const expiryLeadsSchema = z.object({
+  asOf: date,
+  truncated: z.boolean(),
+  leads: z.array(expiryLead).max(100),
+})
+export type CrmExpiryLeads = z.infer<typeof expiryLeadsSchema>
+export async function loadCrmExpiryLeads(unitId: string): Promise<CrmExpiryLeads> {
+  const result = expiryLeadsSchema.safeParse(
+    await call('erp_crm_expiry_leads_v1', { p_unit_id: unitId }),
+  )
+  if (!result.success) throw new CrmApiError('O servidor retornou dados de validade inválidos.')
+  return result.data
+}

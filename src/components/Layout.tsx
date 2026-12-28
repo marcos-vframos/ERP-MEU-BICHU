@@ -3,7 +3,6 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { CompanySwitcher } from '@/components/CompanySwitcher'
 import { useAppTheme } from '@/contexts/ThemeContext'
 import {
   ArrowLeft,
@@ -29,6 +28,8 @@ interface LayoutProps {
   setMobileMenuOpen?: (open: boolean) => void
   mobileDrawerOpen?: boolean
   setMobileDrawerOpen?: (open: boolean) => void
+  toolbar?: React.ReactNode
+  navigationLocked?: boolean
   navHeader?: React.ReactNode
   navFooter?: React.ReactNode
   children?: React.ReactNode
@@ -42,6 +43,7 @@ const clinical = new Set([
 ])
 const management = new Set([
   'equipe',
+  'servicos',
   'meu-bichu',
   'compras',
   'contratos',
@@ -67,6 +69,8 @@ const Layout: React.FC<LayoutProps> = ({
   setMobileMenuOpen,
   mobileDrawerOpen,
   setMobileDrawerOpen,
+  toolbar,
+  navigationLocked,
   navHeader,
   navFooter,
   children,
@@ -105,6 +109,7 @@ const Layout: React.FC<LayoutProps> = ({
     return (
       <button
         type="button"
+        disabled={navigationLocked}
         key={item.id}
         data-clinical={clinical.has(item.id) || undefined}
         aria-label={item.label}
@@ -131,7 +136,7 @@ const Layout: React.FC<LayoutProps> = ({
         const members = unique.filter((i) => groupFor(i.id) === group)
         if (!members.length) return null
         if (compact) return <React.Fragment key={group}>{members.map(renderItem)}</React.Fragment>
-        const open = groups[group] ?? members.some((i) => i.id === view)
+        const open = groups[group] ?? true
         return (
           <div key={group} className="mt-2">
             <button
@@ -172,7 +177,7 @@ const Layout: React.FC<LayoutProps> = ({
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
           <PawPrint className="h-5 w-5" />
         </span>
-        {!compact && <span className="text-base font-bold tracking-tight">Meu Bichu</span>}
+        {!compact && <span className="text-base font-bold tracking-tight">Meu Bichu Work</span>}
         {!isMobile && (
           <Button
             variant="ghost"
@@ -232,6 +237,7 @@ const Layout: React.FC<LayoutProps> = ({
             <Button
               variant="ghost"
               size="sm"
+              disabled={navigationLocked}
               aria-label="Voltar"
               onClick={() => {
                 goingBack.current = true
@@ -242,11 +248,11 @@ const Layout: React.FC<LayoutProps> = ({
               <ArrowLeft /> <span className="hidden sm:inline">Voltar</span>
             </Button>
           )}
-          <span className="hidden sm:block text-xs text-muted-foreground truncate">
+          <span className="hidden lg:block text-xs text-muted-foreground truncate">
             {unique.find((i) => i.id === view)?.label}
           </span>
-          <div className="ml-auto flex items-center gap-1.5 min-w-0">
-            {isMobile && <CompanySwitcher variant="mobile" />}
+          <div className="ml-auto flex flex-1 justify-end items-center gap-1.5 min-w-0">
+            {toolbar}
             <Button
               variant="secondary"
               size={isMobile ? 'icon' : 'sm'}

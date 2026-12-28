@@ -53,7 +53,15 @@ const workspaceSchema = z.object({
   products: z.array(product),
   quotes: z.array(quote),
   orders: z.array(order),
-  stock: z.array(z.object({ productId: identifier, quantity: amount })),
+  stockBasis: z.literal('physical').optional(),
+  stock: z.array(
+    z.object({
+      productId: identifier,
+      quantity: amount,
+      expiredQuantity: amount.optional(),
+      unknownQuantity: amount.optional(),
+    }),
+  ),
   canReadPayables: z.boolean(),
   payables: z.array(
     z.object({

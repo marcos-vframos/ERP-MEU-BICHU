@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/hooks/use-mobile'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useAppState } from '@/contexts/AppStateContext'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -147,6 +148,7 @@ const balcaoNavItems = [
 ]
 
 const IndexPage: React.FC = () => {
+  const isMobile = useIsMobile()
   const {
     currentCompany,
     currentProfile,
@@ -448,6 +450,7 @@ const IndexPage: React.FC = () => {
 
   return (
     <Layout
+      toolbar={isMobile ? <CompanySwitcher variant="mobile" /> : null}
       view={view}
       setView={setView}
       navItems={gatedNavItems}

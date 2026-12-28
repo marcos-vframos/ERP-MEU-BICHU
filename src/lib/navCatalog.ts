@@ -70,6 +70,7 @@ export const NAV_CATALOG: NavItemDef[] = [
   { id: 'internacao', label: 'Internação', icon: BedDouble, modules: ['internacao'] },
   { id: 'estoque', label: 'Controle de Estoque', icon: Boxes },
   { id: 'equipe', label: 'Equipe', icon: UsersRound },
+  { id: 'servicos', label: 'Serviços', icon: ClipboardList, roles: ['owner', 'manager'] },
   { id: 'meu-bichu', label: 'Integração Meu Bichu', icon: Smartphone },
   { id: 'tutores-pets', label: 'Tutores e Pets', icon: Users },
   { id: 'comercial', label: 'Comercial', icon: ShoppingBag },
@@ -99,3 +100,21 @@ export const NAV_CATALOG: NavItemDef[] = [
 /** Definição de um item de menu pelo id (para renderView etc.) */
 export const navItemById = (id: string): NavItemDef | undefined =>
   NAV_CATALOG.find((i) => i.id === id)
+
+// URLs legíveis do ERP autenticado apontam para os itens do catálogo comum.
+export const workAreas = {
+  inicio: { item: 'dashboard', label: 'Área de Trabalho' },
+  agenda: { item: 'agenda', label: 'Agenda' },
+  atendimento: { item: 'atendimento', label: 'Atendimento' },
+  cadastro: { item: 'tutores-pets', label: 'Tutores e animais' },
+  clinica: { item: 'prontuario-clinico', label: 'Prontuário e internação' },
+  estoque: { item: 'estoque', label: 'Estoque' },
+  bi: { item: 'bi', label: 'Indicadores' },
+  financeiro: { item: 'financeiro', label: 'Financeiro' },
+  compras: { item: 'compras', label: 'Compras' },
+  crm: { item: 'crm', label: 'CRM e fidelidade' },
+  equipe: { item: 'equipe', label: 'Equipe' },
+  servicos: { item: 'servicos', label: 'Serviços' },
+  configuracoes: { item: 'configuracoes', label: 'Configurações' },
+} as const
+export type WorkArea = keyof typeof workAreas

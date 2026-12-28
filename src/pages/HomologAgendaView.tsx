@@ -1,7 +1,23 @@
+import { BusinessReport } from '@/components/BusinessReport'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { Link } from 'react-router-dom'
-import { CalendarDays, ChevronLeft, ChevronRight, LogOut, RefreshCw, Search } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import Layout from '@/components/Layout'
+import { workAreas, navItemById, type WorkArea } from '@/lib/navCatalog'
+import { FinanceWorkspace } from '@/components/finance/FinanceWorkspace'
+import { loadFinance, financeRoles } from '@/services/finance/financeApi'
+import {
+  PawPrint,
+  ShieldCheck,
+  Moon,
+  Sun,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  RefreshCw,
+  Search,
+} from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useAppTheme } from '@/contexts/ThemeContext'
 import { Button } from '@/components/ui/button'
@@ -21,6 +37,8 @@ import { AccountMfa } from '@/components/AccountMfa'
 import { ClinicalWorkspace } from '@/components/clinical/ClinicalWorkspace'
 import { PurchaseWorkspace } from '@/components/purchase/PurchaseWorkspace'
 import { CrmWorkspace } from '@/components/crm/CrmWorkspace'
+import { StockWorkspace } from '@/components/stock/StockWorkspace'
+import { loadStock, stockReadRoles } from '@/services/stock/stockApi'
 import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
 import { StaffDirectory } from '@/components/agenda/StaffDirectory'
 import { ServiceCatalogDirectory } from '@/components/agenda/ServiceCatalogDirectory'
@@ -117,7 +135,7 @@ function ErrorNotice({ message }: { message: string }) {
   ) : null
 }
 
-export function HomologAgendaView() {
+export function WorkView() {
   const { theme, toggleTheme } = useAppTheme()
   const [session, setSession] = useState<Session | null>(null)
   const [mfaOpen, setMfaOpen] = useState(false)
@@ -152,7 +170,7 @@ export function HomologAgendaView() {
         email: email.trim(),
         password,
       })
-      if (authError) setError('Não foi possível entrar. Confira suas credenciais de homologação.')
+      if (authError) setError('Não foi possível entrar. Confira suas credenciais.')
     } catch {
       setError('Falha de conexão com a autenticação.')
     } finally {
@@ -173,62 +191,49 @@ export function HomologAgendaView() {
       setBusy(false)
     }
   }
+  if (session && !initializing)
+    return (
+      <AuthorizedWork
+        key={session.user.id + ':' + accessRevision}
+        userId={session.user.id}
+        email={session.user.email ?? ''}
+        onLogout={() => void logout()}
+        loggingOut={busy}
+        sessionError={error}
+        onVerified={() => {
+          setMfaOpen(false)
+          setAccessRevision((r) => r + 1)
+        }}
+        mfaOpen={mfaOpen}
+        toggleMfa={() => setMfaOpen((open) => !open)}
+      />
+    )
   return (
-    <main className="erp-page min-h-screen bg-background text-foreground p-4 sm:p-6">
-      <div className="mx-auto max-w-[1500px] space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-primary" />
-              <h1 className="text-xl font-semibold">Meu Bichu Work</h1>
-              <span className="rounded-full border px-2 py-0.5 text-xs">Homologação</span>
-            </div>
-            <p className="text-sm text-muted-foreground mt-1">
-              Ambiente de homologação · Os módulos disponíveis na sua unidade usam o banco
-              autorizado.
-            </p>
+    <main className="erp-page min-h-dvh bg-background text-foreground p-4 sm:p-6">
+      <div className="mx-auto max-w-[1440px]">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <PawPrint className="size-5" />
+            </span>
+            <h1 className="text-lg font-semibold tracking-tight">Meu Bichu Work</h1>
           </div>
-          <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" onClick={toggleTheme}>
-              {theme === 'carbon-grid' ? 'Modo claro' : 'Modo escuro'}
-            </Button>
-            <Button variant="outline" asChild>
-              <Link to="/demo">Laboratório demo separado</Link>
-            </Button>
-            {session && (
-              <Button variant="outline" onClick={() => setMfaOpen((open) => !open)}>
-                Autenticação em duas etapas
-              </Button>
-            )}
-            {session && (
-              <Button variant="outline" onClick={() => void logout()} disabled={busy}>
-                <LogOut className="mr-2 h-4 w-4" />
-                Sair
-              </Button>
-            )}
-          </div>
+          <Button variant="secondary" size="sm" onClick={toggleTheme}>
+            {theme === 'carbon-grid' ? 'Modo claro' : 'Modo escuro'}
+          </Button>
         </header>
-        <ErrorNotice message={error} />
         {initializing ? (
-          <p role="status">Verificando sessão...</p>
-        ) : session ? (
-          <>
-            <p className="text-sm text-muted-foreground">Conta autenticada: {session.user.email}</p>
-            {mfaOpen && (
-              <AccountMfa
-                key={session.user.id}
-                onVerified={() => setAccessRevision((r) => r + 1)}
-              />
-            )}
-            <AuthorizedAgenda
-              key={session.user.id + ':' + accessRevision}
-              userId={session.user.id}
-            />
-          </>
+          <p role="status" className="mt-10 text-center">
+            Verificando sessão...
+          </p>
         ) : (
-          <Card className="mx-auto mt-10 max-w-md">
+          <Card className="erp-reveal mx-auto mt-[12vh] max-w-md border-none rounded-2xl shadow-sm">
             <CardHeader>
-              <CardTitle>Entrar na homologação</CardTitle>
+              <CardTitle>Entrar no ERP</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Acesse sua empresa com o e-mail cadastrado.
+              </p>
+              <ErrorNotice message={error} />
             </CardHeader>
             <CardContent>
               <form onSubmit={login} className="space-y-4">
@@ -265,27 +270,55 @@ export function HomologAgendaView() {
     </main>
   )
 }
-type RealSection = 'agenda' | 'registry' | 'clinical' | 'purchase' | 'staff' | 'services' | 'crm'
-function AuthorizedAgenda({ userId }: { userId: string }) {
+type WorkProps = {
+  userId: string
+  email: string
+  onLogout: () => void
+  loggingOut: boolean
+  sessionError: string
+  mfaOpen: boolean
+  toggleMfa: () => void
+  onVerified: () => void
+}
+const roleLabels: Record<string, string> = {
+  owner: 'Proprietário',
+  admin: 'Administrador',
+  manager: 'Gerente',
+  reception: 'Recepção',
+  finance: 'Financeiro',
+  vet: 'Veterinário',
+  vet_assistant: 'Auxiliar veterinário',
+  buyer: 'Comprador',
+  stockkeeper: 'Estoquista',
+  bather: 'Banhista',
+  groomer: 'Tosador',
+  attendant: 'Atendente',
+  cashier: 'Caixa',
+  trainer: 'Adestrador',
+  monitor: 'Monitor',
+  caregiver: 'Cuidador',
+  delivery: 'Entregador',
+  driver: 'Motorista',
+}
+const canSchedule = (unit: HomologUnit) =>
+  unit.roles.some((role) => ['owner', 'admin', 'manager', 'reception'].includes(role))
+const areas = Object.keys(workAreas) as WorkArea[]
+function AuthorizedWork({
+  userId,
+  email,
+  onLogout,
+  loggingOut,
+  sessionError,
+  mfaOpen,
+  toggleMfa,
+  onVerified,
+}: WorkProps) {
+  const { theme, toggleTheme } = useAppTheme()
   const [units, setUnits] = useState<HomologUnit[]>([])
   const [unitId, setUnitId] = useState('')
-  const [section, setSection] = useState<RealSection>(() => {
-    const area = new URLSearchParams(window.location.search).get('area')
-    return area === 'cadastro'
-      ? 'registry'
-      : area === 'clinica'
-        ? 'clinical'
-        : area === 'compras'
-          ? 'purchase'
-          : area === 'crm'
-            ? 'crm'
-            : area === 'equipe'
-            ? 'staff'
-            : area === 'servicos'
-              ? 'services'
-              : 'agenda'
-  })
-  const [registryBusy, setRegistryBusy] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [mobile, setMobile] = useState(false)
+  const requested = areas.find((area) => area === params.get('area')) ?? 'inicio'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -308,189 +341,519 @@ function AuthorizedAgenda({ userId }: { userId: string }) {
     }
   }, [userId])
   const unit = units.find((u) => u.id === unitId)
-  const clinicalAccess = unit?.roles.some((r) => r === 'vet' || r === 'vet_assistant')
-  const purchaseAccess = unit?.roles.some((r) =>
-    ['owner', 'admin', 'manager', 'buyer', 'stockkeeper', 'finance'].includes(r),
-  )
-  const managementAccess = unit?.roles.some((r) => ['owner', 'admin', 'manager'].includes(r))
-  const selectedSection =
-    (section === 'clinical' && !clinicalAccess) ||
-    (section === 'purchase' && !purchaseAccess) ||
-    (['staff', 'services', 'crm'].includes(section) && !managementAccess)
-      ? 'agenda'
-      : section
-  const [navOpen, setNavOpen] = useState(true)
-  return (
+  const [registryBusy, setRegistryBusy] = useState(false)
+  const mfa = mfaOpen && <AccountMfa key={userId} onVerified={onVerified} />
+  const account = (
     <>
-      <ErrorNotice message={error} />
-      {loading ? (
-        <p role="status">Carregando unidades autorizadas...</p>
-      ) : (
-        <div className="flex items-center gap-3 flex-wrap">
-          <Label htmlFor="homolog-unit">Empresa e unidade</Label>
+      <Button
+        variant="ghost"
+        size="icon"
+        title="Autenticação em duas etapas"
+        aria-label="Autenticação em duas etapas"
+        aria-expanded={mfaOpen}
+        disabled={registryBusy || loggingOut}
+        onClick={toggleMfa}
+      >
+        <ShieldCheck />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        title="Sair"
+        aria-label="Sair"
+        disabled={registryBusy || loggingOut}
+        onClick={onLogout}
+      >
+        <LogOut />
+      </Button>
+    </>
+  )
+  if (!unit)
+    return (
+      <main className="mx-auto max-w-lg space-y-5 p-5 sm:pt-16">
+        <header className="flex items-center gap-1">
+          <PawPrint className="size-5 text-primary" />
+          <h1 className="mr-auto text-lg font-semibold">Meu Bichu Work</h1>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={theme === 'carbon-grid' ? 'Modo claro' : 'Modo escuro'}
+            onClick={toggleTheme}
+          >
+            {theme === 'carbon-grid' ? <Sun /> : <Moon />}
+          </Button>
+        </header>
+        <p className="break-all text-sm text-muted-foreground">{email}</p>
+        <ErrorNotice message={sessionError || error} />
+        {loading ? (
+          <p role="status">Carregando unidades autorizadas...</p>
+        ) : error ? (
+          <Button onClick={() => window.location.reload()}>Tentar novamente</Button>
+        ) : (
+          <p>
+            Nenhuma unidade autorizada nesta sessão. Para acessar sua empresa, confirme a
+            autenticação em duas etapas.
+          </p>
+        )}
+        <div className="flex gap-2 flex-wrap">
+          <Button onClick={toggleMfa} aria-expanded={mfaOpen}>
+            <ShieldCheck />
+            Autenticação em duas etapas
+          </Button>
+          <Button variant="secondary" disabled={loggingOut} onClick={onLogout}>
+            Sair
+          </Button>
+        </div>
+        {mfa}
+      </main>
+    )
+
+  const management = unit.roles.some((r) => ['owner', 'admin', 'manager'].includes(r))
+  const scheduling = canSchedule(unit)
+  const readSchedule =
+    scheduling ||
+    unit.roles.some((r) =>
+      [
+        'vet',
+        'vet_assistant',
+        'bather',
+        'groomer',
+        'trainer',
+        'monitor',
+        'caregiver',
+        'delivery',
+        'driver',
+      ].includes(r),
+    )
+  const allowed: Record<WorkArea, boolean> = {
+    inicio: true,
+    agenda: readSchedule,
+    atendimento: readSchedule,
+    cadastro: scheduling,
+    equipe: management,
+    servicos: management,
+    crm: management,
+    configuracoes: true,
+    clinica: unit.roles.some((r) => r === 'vet' || r === 'vet_assistant'),
+    compras: management || unit.roles.some((r) => ['stockkeeper', 'buyer', 'finance'].includes(r)),
+    estoque: unit.roles.some((r) => stockReadRoles.includes(r)),
+    bi: management,
+    financeiro: unit.roles.some((r) => financeRoles.includes(r)),
+  }
+  const section = allowed[requested] ? requested : 'inicio'
+  const items = areas
+    .filter((id) => allowed[id])
+    .map((id) => ({
+      id: workAreas[id].item,
+      label: workAreas[id].label,
+      icon: navItemById(workAreas[id].item)?.icon ?? PawPrint,
+    }))
+  const open = (id: WorkArea) => {
+    if (!registryBusy && allowed[id])
+      setParams(id === 'inicio' ? {} : { area: id }, { replace: true })
+  }
+  const denied: Partial<Record<WorkArea, string>> = {
+    compras: 'Área de compras restrita aos perfis autorizados desta unidade.',
+    estoque: 'Estoque restrito aos perfis autorizados desta unidade.',
+    clinica: 'Área clínica restrita ao perfil Veterinário ou Auxiliar autorizado.',
+    crm: 'CRM restrito aos perfis administrativos autorizados desta unidade.',
+    financeiro: 'Financeiro restrito aos perfis autorizados desta unidade.',
+  }
+  const common = {
+    unitId: unit.id,
+    actorId: userId,
+    timezone: unit.timezone,
+    onBusyChange: setRegistryBusy,
+  }
+  const profiles = 'Perfis autorizados: ' + unit.roles.map((r) => roleLabels[r] ?? r).join(', ')
+  return (
+    <Layout
+      key={unit.id}
+      view={workAreas[section].item}
+      navItems={items}
+      navigationLocked={registryBusy}
+      mobileDrawerOpen={mobile}
+      setMobileDrawerOpen={setMobile}
+      setView={(item) => {
+        const area = areas.find((id) => workAreas[id].item === item)
+        if (area) open(area)
+      }}
+      navHeader={
+        <div className="px-4 pt-3 text-sm [overflow-wrap:anywhere]">
+          <p className="font-semibold">{unit.companyName}</p>
+          <p className="text-muted-foreground">{unit.name}</p>
+        </div>
+      }
+      navFooter={
+        <div className="px-4 pb-5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {email}
+          <p className="mt-1">{unit.roles.map((r) => roleLabels[r] ?? r).join(', ')}</p>
+        </div>
+      }
+      toolbar={
+        <>
           <select
-            id="homolog-unit"
-            className={selectClass + ' max-w-md'}
+            aria-label="Empresa e unidade"
+            title={unit.companyName + ' — ' + unit.name}
+            className="h-10 min-w-0 max-w-sm flex-1 truncate rounded-xl bg-muted px-2 text-sm font-medium"
             value={unitId}
             disabled={registryBusy}
             onChange={(e) => {
               setUnitId(e.target.value)
-              setSection('agenda')
+              setParams({}, { replace: true })
+              setMobile(false)
             }}
           >
-            <option value="" disabled>
-              Selecione uma unidade
-            </option>
             {units.map((u) => (
-              <option key={u.id} value={u.id}>
+              <option value={u.id} key={u.id}>
                 {u.companyName} — {u.name}
               </option>
             ))}
           </select>
-        </div>
-      )}
-      {unit ? (
-        <div className="space-y-5">
+          {account}
+        </>
+      }
+    >
+      <div className="space-y-4 pt-2">
+        <p className="sr-only">{profiles}</p>
+        <ErrorNotice message={sessionError} />
+        {mfa}
+        {!management && unit.roles.includes('reception') && (
           <p className="text-sm text-muted-foreground">
-            Perfis autorizados:{' '}
-            {unit.roles.includes('owner') ? 'Proprietário' : unit.roles.join(', ')}
+            Acesso de recepção. Para administrar sua empresa, confirme a autenticação em duas etapas
+            e selecione sua unidade.
           </p>
-          {!managementAccess && unit.roles.includes('reception') && (
-            <p className="text-sm text-muted-foreground">
-              Acesso de recepção: para administrar sua empresa, confirme a autenticação em duas
-              etapas e selecione uma unidade onde você tenha vínculo de proprietário.
-            </p>
+        )}
+        {!allowed[requested] && (
+          <p role="status" className="rounded-xl bg-muted p-3 text-sm">
+            {denied[requested] ?? 'Área restrita aos perfis autorizados desta unidade.'}
+          </p>
+        )}
+        <div key={section} className="erp-reveal min-w-0">
+          {section === 'inicio' ? (
+            <WorkDashboard unit={unit} userId={userId} allowed={allowed} open={open} />
+          ) : section === 'agenda' ? (
+            <UnitAgenda unit={unit} userId={userId} />
+          ) : section === 'atendimento' ? (
+            <DailyQueue unit={unit} userId={userId} />
+          ) : section === 'equipe' ? (
+            <StaffDirectory unit={unit} onBusyChange={setRegistryBusy} />
+          ) : section === 'servicos' ? (
+            <ServiceCatalogDirectory unit={unit} onBusyChange={setRegistryBusy} />
+          ) : section === 'clinica' ? (
+            <ClinicalWorkspace unit={unit} onBusyChange={setRegistryBusy} />
+          ) : section === 'crm' ? (
+            <CrmWorkspace {...common} roles={unit.roles} />
+          ) : section === 'estoque' ? (
+            <StockWorkspace {...common} />
+          ) : section === 'bi' ? (
+            <BusinessReport unitId={unit.id} timezone={unit.timezone} />
+          ) : section === 'financeiro' ? (
+            <FinanceWorkspace {...common} />
+          ) : section === 'compras' ? (
+            <PurchaseWorkspace {...common} roles={unit.roles} />
+          ) : section === 'cadastro' ? (
+            <RegistryDirectory unit={unit} onBusyChange={setRegistryBusy} />
+          ) : (
+            <section className="max-w-xl space-y-5">
+              <h2 className="text-2xl font-semibold tracking-tight">Configurações</h2>
+              <div className="space-y-2 rounded-xl bg-card p-5 text-sm [overflow-wrap:anywhere]">
+                <h3 className="font-semibold">{unit.companyName}</h3>
+                <p>
+                  {unit.name} · {unit.timezone}
+                </p>
+                <p>{email}</p>
+                <p>{profiles}</p>
+              </div>
+              <Button variant="secondary" onClick={toggleTheme}>
+                {theme === 'carbon-grid' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              </Button>
+              <div>
+                <Button onClick={toggleMfa}>
+                  {mfaOpen ? 'Fechar autenticação' : 'Gerenciar autenticação em duas etapas'}
+                </Button>
+              </div>
+              <Button variant="ghost" disabled={loggingOut} onClick={onLogout}>
+                Encerrar sessão
+              </Button>
+            </section>
           )}
-          <div className="flex justify-between items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-expanded={navOpen}
-              aria-controls="real-nav"
-              onClick={() => setNavOpen((previous) => !previous)}
-            >
-              {navOpen ? 'Recolher menu' : 'Expandir menu'}
-            </Button>
-            <Button variant="link" asChild>
-              <Link to="/demo">Explorar ERP completo (demo)</Link>
-            </Button>
-          </div>
-          <div className={navOpen ? 'lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-6' : ''}>
-            {navOpen && (
-              <nav
-                id="real-nav"
-                aria-label="Áreas de homologação"
-                className="flex gap-2 overflow-x-auto pb-3 lg:flex-col lg:overflow-visible lg:pb-0 lg:sticky lg:top-4 lg:self-start"
-              >
-                {[
-                  { id: 'agenda', label: 'Agenda', allowed: true },
-                  { id: 'registry', label: 'Tutores e animais', allowed: true },
-                  { id: 'staff', label: 'Equipe', allowed: managementAccess },
-                  { id: 'services', label: 'Serviços', allowed: managementAccess },
-                  { id: 'clinical', label: 'Prontuário e internação', allowed: clinicalAccess },
-                  { id: 'purchase', label: 'Compras', allowed: purchaseAccess },
-                  { id: 'crm', label: 'CRM e fidelidade', allowed: managementAccess },
-                ]
-                  .filter((entry) => entry.allowed)
-                  .map((entry) => (
-                    <Button
-                      key={entry.id}
-                      variant={selectedSection === entry.id ? 'default' : 'ghost'}
-                      className="shrink-0 lg:justify-start"
-                      aria-current={selectedSection === entry.id ? 'page' : undefined}
-                      disabled={registryBusy}
-                      onClick={() => setSection(entry.id as RealSection)}
-                    >
-                      {entry.label}
-                    </Button>
-                  ))}
-                {managementAccess && (
-                  <p className="hidden lg:block text-xs text-muted-foreground px-3 pt-4">
-                    Financeiro completo, PDV e outros módulos: integração em andamento. Explore-os
-                    na demonstração separada.
-                  </p>
-                )}
-              </nav>
-            )}
-            <div className="min-w-0 space-y-4">
-              {section === 'purchase' && !purchaseAccess && (
-                <p role="status" className="text-muted-foreground text-sm">
-                  Área de compras restrita aos perfis autorizados desta unidade.
-                </p>
-              )}
-              {section === 'clinical' && !clinicalAccess && (
-                <p role="status" className="text-muted-foreground text-sm">
-                  Área clínica restrita ao perfil Veterinário ou Auxiliar autorizado.
-                </p>
-              )}
-              {section === 'crm' && !managementAccess && (
-                <p role="status" className="text-muted-foreground text-sm">
-                  CRM restrito aos perfis administrativos autorizados desta unidade.
-                </p>
-              )}
-              {['staff', 'services'].includes(section) && !managementAccess && (
-                <p role="status" className="text-muted-foreground text-sm">
-                  Cadastro de equipe e serviços exige vínculo administrativo e autenticação em duas
-                  etapas.
-                </p>
-              )}
-              {selectedSection === 'agenda' ? (
-                <UnitAgenda key={userId + ':' + unit.id} unit={unit} userId={userId} />
-              ) : selectedSection === 'staff' ? (
-                <StaffDirectory
-                  key={userId + ':' + unit.id}
-                  unit={unit}
-                  onBusyChange={setRegistryBusy}
-                />
-              ) : selectedSection === 'services' ? (
-                <ServiceCatalogDirectory
-                  key={userId + ':' + unit.id}
-                  unit={unit}
-                  onBusyChange={setRegistryBusy}
-                />
-              ) : selectedSection === 'clinical' ? (
-                <ClinicalWorkspace
-                  key={userId + ':' + unit.id}
-                  unit={unit}
-                  onBusyChange={setRegistryBusy}
-                />
-              ) : selectedSection === 'crm' ? (
-                <CrmWorkspace
-                  key={userId + ':' + unit.id}
-                  unitId={unit.id}
-                  actorId={userId}
-                  roles={unit.roles}
-                  timezone={unit.timezone}
-                  onBusyChange={setRegistryBusy}
-                />
-              ) : selectedSection === 'purchase' ? (
-                <PurchaseWorkspace
-                  key={userId + ':' + unit.id}
-                  unitId={unit.id}
-                  actorId={userId}
-                  roles={unit.roles}
-                  onBusyChange={setRegistryBusy}
-                />
-              ) : (
-                <RegistryDirectory
-                  key={userId + ':' + unit.id}
-                  unit={unit}
-                  onBusyChange={setRegistryBusy}
-                />
-              )}
-            </div>
-          </div>
         </div>
-      ) : !loading && !error ? (
-        <p>
-          Nenhuma unidade autorizada nesta sessão. Acessos administrativos exigem autenticação em
-          duas etapas e vínculo ativo.
+      </div>
+    </Layout>
+  )
+}
+type DailyProps = { unit: HomologUnit; userId: string }
+function useDaily({ unit, userId }: DailyProps, date: string, refresh: number, enabled: boolean) {
+  const [rows, setRows] = useState<AgendamentoV1[] | null>(null)
+  const [error, setError] = useState('')
+  const api = useMemo(() => buildHomologAgendaApi(userId), [userId])
+  useEffect(() => {
+    if (!enabled) return
+    let live = true
+    setRows(null)
+    setError('')
+    void api
+      .listAgendamentos({ companyId: unit.companyId, unitId: unit.id, date })
+      .then((r) => {
+        if (!live) return
+        if (!r.success) throw Error(r.message)
+        const data = r.data ?? []
+        if (
+          data.some(
+            (x) => x.companyId !== unit.companyId || x.unitId !== unit.id || x.date !== date,
+          )
+        )
+          throw Error('Resposta divergente da consulta.')
+        setRows([...data].sort((a, b) => a.timeSlot.localeCompare(b.timeSlot)))
+      })
+      .catch(() => {
+        if (live)
+          setError('Não foi possível consultar os atendimentos. Atualize para tentar novamente.')
+      })
+    return () => {
+      live = false
+    }
+  }, [unit, api, date, refresh, enabled])
+  return { rows, error, api }
+}
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+function WorkDashboard({
+  unit,
+  userId,
+  allowed,
+  open,
+}: DailyProps & { allowed: Record<WorkArea, boolean>; open: (area: WorkArea) => void }) {
+  const [refresh, reload] = useState(0)
+  const date = unitToday(unit.timezone)
+  const { rows, error } = useDaily({ unit, userId }, date, refresh, allowed.agenda)
+  const [stock, setStock] = useState<string[]>()
+  const [finance, setFinance] = useState<string[]>()
+  useEffect(() => {
+    let live = true
+    setStock(undefined)
+    setFinance(undefined)
+    if (allowed.estoque)
+      void loadStock(unit.id)
+        .then((data) => {
+          if (live)
+            setStock([
+              String(
+                data.products.filter((p) => p.quantity - p.expiredQuantity < p.minQuantity).length,
+              ),
+              'Produtos abaixo do mínimo',
+              data.lots.filter((l) => l.discountPercent > 0 && l.quantity > 0).length +
+                ' lotes próximos do vencimento',
+            ])
+        })
+        .catch(() => {
+          if (live) setStock(['Indisponível', 'Consultar estoque'])
+        })
+    if (allowed.financeiro)
+      void loadFinance(unit.id, null)
+        .then(({ totals: t }) => {
+          if (live)
+            setFinance([
+              brl.format(t.receivableCents / 100),
+              'A receber',
+              brl.format(t.payableCents / 100) + ' a pagar',
+            ])
+        })
+        .catch(() => {
+          if (live) setFinance(['Indisponível', 'Consultar financeiro'])
+        })
+    return () => {
+      live = false
+    }
+  }, [allowed.estoque, allowed.financeiro, unit.id, refresh])
+  const waiting = rows?.filter((x) =>
+    ['confirmed', 'rescheduled', 'in_progress'].includes(x.status),
+  )
+  const metrics: [WorkArea, string[] | undefined][] = [
+    [
+      'atendimento',
+      error
+        ? ['Indisponível', 'Atendimentos']
+        : waiting
+          ? [
+              String(waiting.length),
+              'Atendimentos em aberto',
+              String(rows?.filter((x) => x.status === 'completed').length) + ' concluídos hoje',
+            ]
+          : undefined,
+    ],
+    ['estoque', stock],
+    ['financeiro', finance],
+  ]
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Área de Trabalho</h1>
+          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {unit.name} ·{' '}
+            {new Intl.DateTimeFormat('pt-BR', {
+              dateStyle: 'full',
+              timeZone: unit.timezone,
+            }).format(new Date())}
+          </p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={() => reload((r) => r + 1)}>
+          <RefreshCw /> Atualizar painel
+        </Button>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-3">
+        {metrics
+          .filter(([id]) => allowed[id])
+          .map(([id, data]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => open(id)}
+              className="min-w-0 rounded-2xl bg-card p-5 text-left transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none"
+            >
+              <span className="flex items-center justify-between gap-2 text-sm font-medium text-primary">
+                {workAreas[id].label}
+                <ChevronRight className="size-4" />
+              </span>
+              <strong className="mt-4 block text-2xl tracking-tight tabular-nums [overflow-wrap:anywhere]">
+                {data?.[0] ?? '…'}
+              </strong>
+              <span className="block text-sm">{data?.[1] ?? 'Consultando…'}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{data?.[2]}</span>
+            </button>
+          ))}
+      </div>
+      {allowed.agenda && (
+        <section className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Agenda de hoje</h2>
+            <Button size="sm" onClick={() => open('agenda')}>
+              <CalendarDays /> Abrir agenda
+            </Button>
+          </div>
+          <ErrorNotice message={error} />
+          {!error && waiting?.length === 0 && (
+            <p className="py-4 text-sm text-muted-foreground">Nenhum atendimento em aberto hoje.</p>
+          )}
+          {waiting?.slice(0, 5).map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              className="flex w-full items-center gap-4 rounded-xl bg-muted/50 p-3 text-left text-sm hover:bg-accent"
+              onClick={() => open('atendimento')}
+            >
+              <strong>{a.timeSlot}</strong>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {a.petName} · {a.serviceLabel}
+                <span className="block text-muted-foreground">
+                  {a.staffName} · {statusLabels[a.status]}
+                </span>
+              </span>
+              <ChevronRight className="size-4" />
+            </button>
+          ))}
+        </section>
+      )}
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">Acesso rápido</h2>
+        <div className="flex flex-wrap gap-2">
+          {areas
+            .filter((id) => allowed[id] && id !== 'inicio')
+            .map((id) => {
+              const Icon = navItemById(workAreas[id].item)?.icon ?? PawPrint
+              return (
+                <Button
+                  key={id}
+                  variant="secondary"
+                  aria-label={'Abrir área de ' + workAreas[id].label}
+                  onClick={() => open(id)}
+                >
+                  <Icon />
+                  {workAreas[id].label}
+                </Button>
+              )
+            })}
+        </div>
+      </section>
+    </section>
+  )
+}
+function DailyQueue({ unit, userId }: DailyProps) {
+  const [date, setDate] = useState(() => unitToday(unit.timezone))
+  const [refresh, reload] = useState(0)
+  const [search, setSearch] = useState('')
+  const [detail, setDetail] = useState<AgendamentoV1 | null>(null)
+  const { rows, api, error } = useDaily({ unit, userId }, date, refresh, true)
+  const visible = rows?.filter((a) =>
+    matchesSearch(search, a.petName, a.staffName, a.tutorName, a.serviceLabel),
+  )
+  return (
+    <section className="space-y-4">
+      <h1 className="text-2xl font-semibold tracking-tight">Atendimento</h1>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          type="date"
+          aria-label="Data dos atendimentos"
+          className="w-40"
+          value={date}
+          onChange={(e) => {
+            if (e.target.value) setDate(e.target.value)
+          }}
+        />
+        <Button variant="secondary" onClick={() => reload((v) => v + 1)}>
+          <RefreshCw /> Atualizar
+        </Button>
+        <Input
+          className="min-w-0 sm:max-w-sm"
+          type="search"
+          placeholder="Buscar tutor, animal, serviço ou profissional"
+          aria-label="Buscar atendimento"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      <ErrorNotice message={error} />
+      {!error && (!visible || !visible.length) && (
+        <p role="status">
+          {visible ? 'Nenhum atendimento encontrado.' : 'Consultando atendimentos…'}
         </p>
-      ) : null}
-    </>
+      )}
+      {visible?.map((a) => (
+        <button
+          key={a.id}
+          onClick={() => setDetail(a)}
+          className="flex w-full flex-wrap items-center gap-3 rounded-xl bg-card p-4 text-left text-sm hover:bg-accent"
+        >
+          <strong>{a.timeSlot}</strong>
+          <span className="min-w-0 flex-[1_1_15rem] [overflow-wrap:anywhere]">
+            {a.petName} · {a.tutorName}
+            <span className="block text-muted-foreground">
+              {a.serviceLabel} · {a.staffName}
+            </span>
+          </span>
+          <span>{statusLabels[a.status]}</span>
+          <ChevronRight className="size-4" />
+        </button>
+      ))}
+      {detail && (
+        <StatusDialog
+          appointment={detail}
+          api={api}
+          catalog={null}
+          canManage={canSchedule(unit)}
+          onClose={() => setDetail(null)}
+          onSuccess={() => {
+            setDetail(null)
+            reload((v) => v + 1)
+          }}
+        />
+      )}
+    </section>
   )
 }
 function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
+  const canManage = canSchedule(unit)
   const [date, setDate] = useState(() => unitToday(unit.timezone))
   const days = useMemo(() => getWeek(date), [date])
   const dayKey = days.join(',')
@@ -544,6 +907,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
   useEffect(() => {
     let active = true
     setCatalog(null)
+    if (!canManage) return
     void loadUnitCatalog(unit)
       .then((c) => {
         if (active) setCatalog(c)
@@ -554,7 +918,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
     return () => {
       active = false
     }
-  }, [unit, refresh])
+  }, [unit, refresh, canManage])
   const filtered = appointments.filter((a) => !staffFilter || a.staffId === staffFilter)
   const searchActive = normalizeSearch(search).length > 0
   const searchResults = filtered.filter((a) =>
@@ -635,25 +999,29 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            aria-label="Filtrar profissional"
-            className={selectClass + ' max-w-xs'}
-            value={staffFilter}
-            onChange={(e) => setStaffFilter(e.target.value)}
-          >
-            <option value="">Todos os profissionais</option>
-            {catalog?.staff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <Button
-            disabled={!catalog || loading || !!error}
-            onClick={() => setBooking({ date, time: '08:00' })}
-          >
-            Novo agendamento
-          </Button>
+          {canManage && (
+            <>
+              <select
+                aria-label="Filtrar profissional"
+                className={selectClass + ' max-w-xs'}
+                value={staffFilter}
+                onChange={(e) => setStaffFilter(e.target.value)}
+              >
+                <option value="">Todos os profissionais</option>
+                {catalog?.staff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                disabled={!catalog || loading || !!error}
+                onClick={() => setBooking({ date, time: '08:00' })}
+              >
+                Novo agendamento
+              </Button>
+            </>
+          )}
           <span className="text-sm text-muted-foreground">
             {filtered.length} agendamentos na semana
           </span>
@@ -738,6 +1106,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
           <p role="status">Carregando agendamentos...</p>
         ) : error ? null : (
           <AgendaWeekGrid
+            bookingEnabled={canManage}
             weekDays={days}
             selectedDate={date}
             weekAppointments={filtered}
@@ -749,7 +1118,9 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
             getDotColor={(s) => colors[s] ?? 'bg-primary'}
             highlightedServices={highlightedServices}
             onMoveAppointment={(id, slot, day) => void moveAppointment(id, slot, day)}
-            canMoveAppointment={(a) => !moving && ['confirmed', 'rescheduled'].includes(a.status)}
+            canMoveAppointment={(a) =>
+              canManage && !moving && ['confirmed', 'rescheduled'].includes(a.status)
+            }
           />
         )}
         {!searchActive && filtered.length > 0 && (
@@ -794,6 +1165,7 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
       )}
       {detail && (
         <StatusDialog
+          canManage={canManage}
           appointment={detail}
           catalog={catalog}
           api={api}
@@ -975,7 +1347,7 @@ function BookingDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Novo agendamento</DialogTitle>
-          <DialogDescription>{unit.name} · Dados de homologação</DialogDescription>
+          <DialogDescription>{unit.name}</DialogDescription>
         </DialogHeader>
         <ErrorNotice message={error} />
         <QuickRegistration
@@ -1214,12 +1586,14 @@ function BookingDialog({
   )
 }
 function StatusDialog({
+  canManage,
   appointment: a,
   catalog,
   api,
   onClose,
   onSuccess,
 }: {
+  canManage: boolean
   appointment: AgendamentoV1
   catalog: HomologCatalog | null
   api: Api
@@ -1309,12 +1683,20 @@ function StatusDialog({
               <Button disabled={busy} onClick={() => void update('start')}>
                 Iniciar atendimento
               </Button>
-              <Button variant="outline" disabled={busy} onClick={() => void update('no_show')}>
-                Registrar falta
-              </Button>
-              <Button variant="destructive" disabled={busy} onClick={() => void update('cancel')}>
-                Cancelar
-              </Button>
+              {canManage && (
+                <>
+                  <Button variant="outline" disabled={busy} onClick={() => void update('no_show')}>
+                    Registrar falta
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    disabled={busy}
+                    onClick={() => void update('cancel')}
+                  >
+                    Cancelar
+                  </Button>
+                </>
+              )}
             </>
           )}
           {a.status === 'in_progress' && (
@@ -1323,7 +1705,7 @@ function StatusDialog({
             </Button>
           )}
         </div>
-        {scheduled && (
+        {scheduled && canManage && catalog && (
           <div className="grid grid-cols-2 gap-2">
             {catalog && (
               <>

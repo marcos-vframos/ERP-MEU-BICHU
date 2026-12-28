@@ -74,6 +74,9 @@ async function browserContext(browser,role){
         if(url.pathname.endsWith('/erp_crm_query_v1')){
           const a=req.postDataJSON();calls.push(['query',a]);return pf((await q('select public.erp_crm_query_v1($1,$2,$3::jsonb) r',[a.p_unit_id,a.p_action,JSON.stringify(a.p_payload)])).rows[0].r)
         }
+        if(url.pathname.endsWith('/erp_crm_expiry_leads_v1')){
+          const a=req.postDataJSON();calls.push(['expiry',a]);return pf((await q('select public.erp_crm_expiry_leads_v1($1) r',[a.p_unit_id])).rows[0].r)
+        }
         if(url.pathname.endsWith('/erp_crm_command_v1')){
           const a=req.postDataJSON();calls.push(['command',a]);const result=(await q('select public.erp_crm_command_v1($1,$2,$3::jsonb,$4) r',[a.p_unit_id,a.p_action,JSON.stringify(a.p_payload),a.p_idempotency_key])).rows[0].r; if(dropAction===a.p_action){dropAction=null;return pf({code:'PGRST503',message:'Fixture: response lost after commit'},503)} return pf(result)
         }
@@ -161,6 +164,20 @@ async function browserContext(browser,role){
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true)
       assert.deepEqual(errors,[])
     })
+    await check('Campanha de validade usa lote real e histórico consentido; não gera voucher nem envio',async()=>{
+      await loginDb('owner')
+      const product=(await q('select public.erp_purchase_command_v1($1,$2,$3::jsonb,$4) r',[unit,'product.create',JSON.stringify({name:'Ração QA',sku:'QA-CRM-EXPIRY',unit:'un',minQuantity:1,referenceCost:10}),randomUUID()])).rows[0].r.id
+      const expiresOn=(await q("select ((now() at time zone 'America/Sao_Paulo')::date+30)::text d")).rows[0].d
+      await q('select public.erp_stock_command_v1($1,$2,$3::jsonb,$4)',[unit,'stock.in',JSON.stringify({productId:product,quantity:1,reason:'QA CRM',lotCode:'QA-LOTE-CRM',expiresOn}),randomUUID()])
+      await page.getByRole('tab',{name:/Campanhas/}).click()
+      await btn('Consultar estoque e clientes').click()
+      await page.getByText(/QA-LOTE-CRM/).waitFor()
+      await page.getByText(/Sugestão de texto: Olá, Marina QA!/).waitFor()
+      assert.equal((await workspace()).vouchers.length,1)
+      assert.ok(calls.some(x=>x[0]==='expiry'))
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true)
+      await page.getByRole('tab',{name:/Clientes/}).click();await btn('Registrar consumo').waitFor()
+    })
     await check('Exporta flyer PNG verdadeiro e revogação bloqueia novos downloads',async()=>{
       const downloadPromise=page.waitForEvent('download')
       await btn('Baixar flyer PNG').click()
@@ -180,6 +197,6 @@ async function browserContext(browser,role){
       assert.equal(r.calls.filter(x=>x[0]==='query'&&x[1].p_action==='workspace').length,0)
       await r.ctx.close()
     })
-    console.log(`${passed}/7 cenários de navegador CRM aprovados (Auth/HTTP fixture, SQL real PGlite).`)
+    console.log(`${passed}/8 cenários de navegador CRM aprovados (Auth/HTTP fixture, SQL real PGlite).`)
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.close())

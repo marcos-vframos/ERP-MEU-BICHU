@@ -62,9 +62,14 @@ const session = aal => ({access_token:jwt(aal),refresh_token:'stub-refresh',toke
   console.log('PASS AAL2 fixture recarrega vínculos e remove segredo da tela')
   await page.getByRole('button',{name:'Sair',exact:true}).click()
   await page.getByLabel('E-mail',{exact:true}).waitFor()
-  await page.getByRole('link',{name:'Laboratório demo separado'}).click()
-  await page.getByText(/DEMONSTRAÇÃO — dados em memória/).waitFor()
+  for (const path of ['/demo','/homologacao/agenda?area=agenda']){
+   await page.goto(root+path)
+   await page.getByLabel('E-mail',{exact:true}).waitFor()
+   assert.equal(new URL(page.url()).pathname,'/')
+   assert.equal(await page.getByText(/DEMONSTRAÇÃO — dados em memória/).count(),0)
+   assert.equal(await page.getByRole('link',{name:/demo/i}).count(),0)
+  }
   assert.equal(authCalls,1)
-  console.log('PASS logout e laboratório separado')
+  console.log('PASS logout e redirecionamento das rotas legadas para o login oficial')
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

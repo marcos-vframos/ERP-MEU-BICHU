@@ -163,7 +163,7 @@ export function RegistryDirectory({
         <div>
           <h2 className="text-2xl font-semibold">Tutores e animais</h2>
           <p className="text-sm text-muted-foreground">
-            {unit.companyName} · {unit.name} · dados fictícios de homologação
+            {unit.companyName} · {unit.name}
           </p>
         </div>
         <div className="flex gap-2">

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  ArrowDownRight,
   ArrowLeft,
   BadgePercent,
   CalendarDays,
@@ -56,6 +55,7 @@ import {
 } from '@/services/crm/crmApi'
 
 import { downloadCrmFlyer } from '@/services/crm/crmFlyer'
+import { ExpiryLeads } from '@/components/crm/ExpiryLeads'
 
 const money = (cents: number) =>
   (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -1419,9 +1419,9 @@ export function CrmWorkspace({
         }
       />
       <p className="text-sm text-muted-foreground">
-        Os indicadores vêm dos consumos registrados no CRM mediante comprovante externo. A
-        integração com PDV, estoque por lote e financeiro geral ainda não está disponível. O
-        histórico recente exibe até 200 registros por tutor; as métricas abrangem todo o histórico.
+        O CRM registra comprovantes externos. Confira os descontos em Financeiro → Descontos e
+        margem. O registro não movimenta o caixa nem baixa o estoque. O histórico recente exibe até
+        200 registros por tutor.
       </p>
       {data.historyTruncated && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -1611,17 +1611,7 @@ export function CrmWorkspace({
               </div>
             )}
           </section>
-          <section className="space-y-2 rounded-xl bg-muted/40 p-4">
-            <h4 className="flex items-center gap-2 font-semibold">
-              <ArrowDownRight className="h-4 w-4" />
-              Campanhas de validade em estoque
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Ainda indisponíveis: não existe fonte validada de lotes e vencimentos nesta etapa.
-              Quando integrada, a regra solicitada será desconto de 10% faltando 90 dias, 20%
-              faltando 60 dias e 30% faltando 30 dias, para consumidores do produto.
-            </p>
-          </section>
+          <ExpiryLeads key={unitId + actorId + refresh} unitId={unitId} />
         </TabsContent>
         <TabsContent value="preferences" className="space-y-4">
           <Heading title="Preferências comerciais" />
@@ -1634,7 +1624,7 @@ export function CrmWorkspace({
               <p className="text-sm text-muted-foreground">
                 Configuração da unidade apenas. Não concede limite, oferta financeira real ou
                 aprovação automática de crédito. Vouchers podem ser gerados com autorização de
-                marketing; sua integração ao financeiro geral permanece pendente.
+                marketing. Descontos utilizados aparecem no Financeiro.
               </p>
             </div>
             <Button

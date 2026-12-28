@@ -1,5 +1,22 @@
 # AUDITORIA — Fase 00 (v0.0.51)
 
+## CICLOS 023 e 024 — versão unificada do ERP, 28/12/2026
+
+- Base oficial aa0753c, branch dev/chatgpt. Autorização conjunta do titular. Estoque recuperado do ciclo 023 e Financeiro reconstruído no ciclo 024. Layout e catálogo comuns, unidade e menu por perfil. As rotas antigas redirecionam para a aplicação autenticada. Sem provedores de demonstração na raiz.
+- Área de trabalho, agenda, atendimento, tutores e animais, serviços, equipe, clínica, compras, CRM, estoque, financeiro, indicadores semanais e configurações de acesso usam os vínculos reais. O perfil proprietário não substitui o veterinário. A integração operacional não abrange os módulos legados exclusivamente demonstrativos de PDV, RH, contratos, transferências e comunicação externa. Código histórico preservado fora da rota ativa.
+- Recebimentos positivos de compras geram obrigações. Só baixas e estornos movimentam o caixa. Cancelamento manual, baixa parcial, proteção contra reenvios e resolução de comandos pendentes. O CRM informa descontos de comprovantes externos sem lançar receita em duplicidade. A margem de contribuição exige custos informados e não representa lucro líquido. Não há pagamento bancário, disparo de campanhas ou baixa automática por consulta.
+- Backup lógico privado anterior ao lançamento, 45 tabelas e 184 registros. Restauração 45/45 e ensaio das cinco migrações de 28/12 com preservação dos registros. As duas empresas originais de teste são arquivadas, sem exclusão de usuários, vínculos ou histórico. Auth e Storage não fazem parte do backup lógico. Reversão da interface pela versão anterior da Railway, mantendo as tabelas aditivas e registros posteriores.
+- QA local aprovado em lint estrito, tipos app/node, build (aviso de pacote grande), Node 27/27, suites completas PGlite e PostgreSQL. Estoque 9+10, oportunidades 5+5, Financeiro 11+17, descontos 5+6. Chromium com autenticação e transporte de teste, SQL local em Compras 6/6, CRM 8/8, Estoque 7/7 e Financeiro com indicadores 8/8. Navegação, MFA simulado, equipe, clínica, serviços e busca passaram. A validação externa autenticada do titular continua pendente.
+- Publicação preparada para o serviço existente, sem nova branch ou alteração na main. O registro técnico do deploy deve ser consultado na Railway. Aceite formal anterior preservado.
+
+## CICLO 023 — Fase 6/10: estoque operacional e oportunidades CRM (QA local) — 28/12/2026
+
+- Desenvolvimento isolado sobre `aa0753c`. Migrações aditivas para saldo físico registrado por lote, origens de recebimento, movimentos idempotentes, RLS, papéis, MFA e trava transacional compartilhada com compras. Preserva os recebimentos históricos; não inventa validade nem baixa anterior. Reposição passa ao saldo físico excluindo vencidos, com ressalva explícita da validade desconhecida.
+- UI real `/?area=estoque` em código local, consulta a cada 30s enquanto visível, busca, entrada/saída/identificação de lote, alerta de mínimos/validade, histórico recente. O CRM consulta candidatos de campanhas 10/20/30% com saldo positivo, validade 90/60/30 dias, consentimento e nome de produto único compatível com consumo anterior; não emite voucher/redeem nem envia mensagens. Vencido/hoje/sem data não ofertado. Limitações: identidade por nome não SKU, sem transferências, baixa automática PDV/prontuário, financeiro integral, CMV, envio, paginação ampla.
+- QA independente: estoque PGlite 9/9 e nativo 10/10 (concorrência); CRM validade PGlite e nativo 5/5 cada; navegador Chromium + PGlite SQL real com Auth/HTTP fixtures estoque 7/7, CRM 8/8 e Compras 6/6; regressões PGlite anteriores verdes. Lint, typechecks e build verde (aviso anterior de bundle grande). Evidências e premissas em [ESTOQUE_CICLO_023.md](./ESTOQUE_CICLO_023.md).
+- **Sem publicação nem aceite autenticado remoto; não é nova fase formalmente concluída.** Progresso formal 2/10 (20%), fases 3–5 ainda aguardam aceite humano; fase 6 local aguarda autorização de backup/publicação e validação. Link ativo permanece versão publicada do ciclo 022.
+
+
 ## CICLO 022 — Publicação técnica confirmada (27/12/2026)
 
 - Proprietário autorizou inclusive envio ao repositório público e publicação. Código integrado publicado no commit 5704ae65edba49f1278837f20817b18b595be281 (árvore idêntica à testada localmente), na branch dev/chatgpt. Main e demais serviços preservados.

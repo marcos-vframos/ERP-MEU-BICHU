@@ -580,7 +580,11 @@ function Catalog({
 }
 function replenishment(data: PurchaseWorkspaceData) {
   return data.products.map((product) => {
-    const stock = data.stock.find((s) => s.productId === product.id)?.quantity ?? 0
+    const row = data.stock.find((s) => s.productId === product.id)
+    const total = row?.quantity ?? 0
+    const expired = row?.expiredQuantity ?? 0
+    const unknown = row?.unknownQuantity ?? 0
+    const stock = Math.max(0, roundQty(total - expired))
     const pending = data.orders
       .filter(activeOrder)
       .flatMap((order) => order.items)
@@ -590,7 +594,7 @@ function replenishment(data: PurchaseWorkspaceData) {
       stock < product.minQuantity
         ? Math.max(0, roundQty(product.minQuantity * 2 - stock - pending))
         : 0
-    return { product, stock, pending: roundQty(pending), suggested }
+    return { product, stock, total, expired, unknown, pending: roundQty(pending), suggested }
   })
 }
 function Stock({
@@ -609,13 +613,22 @@ function Stock({
   return (
     <div className="space-y-5">
       <SectionTitle
-        title="Estoque de compras"
-        subtitle="Entradas confirmadas nesta unidade. Outros movimentos de estoque ainda não integram este saldo."
+        title="Estoque e reposição"
+        subtitle={
+          data.stockBasis === 'physical'
+            ? 'Saldo físico registrado da unidade. A reposição exclui produtos vencidos.'
+            : 'Entradas de compras acumuladas, não saldo físico. Confirme o inventário antes de repor.'
+        }
         action={
           create && (
             <Button
               variant="outline"
-              disabled={blocked || !suggestions.length || !data.suppliers.length}
+              disabled={
+                blocked ||
+                data.stockBasis !== 'physical' ||
+                !suggestions.length ||
+                !data.suppliers.length
+              }
               onClick={() =>
                 open({
                   kind: 'order',
@@ -637,7 +650,8 @@ function Stock({
       <p className="text-sm text-muted-foreground">
         Ao ficar abaixo do mínimo, a sugestão repõe até duas vezes o mínimo, descontando saldo e
         itens ainda não recebidos de pedidos aprovados. Cada pedido aceita até 100 itens. Revise
-        quantidades e preço antes de salvar.
+        quantidades e preço antes de salvar. Lotes sem validade registrada entram no saldo
+        provisório e precisam de conferência física.
       </p>
       {!rows.length ? (
         <Empty>Nenhum produto no catálogo.</Empty>
@@ -646,14 +660,18 @@ function Stock({
           <TableHeader>
             <TableRow>
               <TableHead>Produto</TableHead>
-              <TableHead>Saldo</TableHead>
+              <TableHead>
+                {data.stockBasis === 'physical'
+                  ? 'Saldo não vencido registrado'
+                  : 'Entradas acumuladas'}
+              </TableHead>
               <TableHead>Mínimo</TableHead>
               <TableHead>A receber</TableHead>
               <TableHead>Reposição sugerida</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(({ product, stock, pending, suggested }) => (
+            {rows.map(({ product, stock, total, expired, unknown, pending, suggested }) => (
               <TableRow key={product.id}>
                 <TableCell>
                   <p className="font-semibold">{product.name}</p>
@@ -663,7 +681,13 @@ function Stock({
                 </TableCell>
                 <TableCell>
                   <p>{quantity(stock)}</p>
-                  {stock < product.minQuantity && (
+                  {data.stockBasis === 'physical' && (
+                    <p className="text-xs text-muted-foreground">
+                      Físico {quantity(total)} · Vencido {quantity(expired)} · Sem validade{' '}
+                      {quantity(unknown)}
+                    </p>
+                  )}
+                  {data.stockBasis === 'physical' && stock < product.minQuantity && (
                     <Badge
                       variant="secondary"
                       className="mt-1 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
@@ -675,7 +699,7 @@ function Stock({
                 <TableCell>{quantity(product.minQuantity)}</TableCell>
                 <TableCell>{quantity(pending)}</TableCell>
                 <TableCell className="font-medium">
-                  {suggested > 0 ? quantity(suggested) : '—'}
+                  {data.stockBasis === 'physical' && suggested > 0 ? quantity(suggested) : '—'}
                 </TableCell>
               </TableRow>
             ))}
@@ -1420,7 +1444,10 @@ export function PurchaseWorkspace({
     )
   const blocked = busy || Boolean(pending) || loading
   const openOrders = data.orders.filter((o) => o.status === 'draft' || activeOrder(o))
-  const stockAlert = replenishment(data).filter((row) => row.stock < row.product.minQuantity).length
+  const stockAlert =
+    data.stockBasis === 'physical'
+      ? replenishment(data).filter((row) => row.stock < row.product.minQuantity).length
+      : null
   const payablesTotal = data.payables.reduce((sum, payable) => sum + cents(payable.amount), 0) / 100
   const filteredOrders = data.orders.filter(
     (order) =>
@@ -1478,7 +1505,7 @@ export function PurchaseWorkspace({
         />
         <Stat
           name="Abaixo do mínimo"
-          value={String(stockAlert)}
+          value={stockAlert === null ? '—' : String(stockAlert)}
           icon={<Package className="h-4 w-4 shrink-0" />}
         />
         {data.canReadPayables && (
