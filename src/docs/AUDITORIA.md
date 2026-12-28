@@ -1,4 +1,9 @@
 # AUDITORIA — Fase 00 (v0.0.51)
+## Publicação técnica dos ciclos 023 e 024 — 28/12/2026
+
+- Railway confirmou SUCCESS em f289fcfc-e483-41ac-951b-724989433ac1 com o commit 2bf2f501d1791b30574f03246d5ec627f80a9726. Endereço mantido em https://erp-web-homologacao-homologacao.up.railway.app/. O pacote index-O-K4EfFE.js publicado corresponde ao build npm ci do commit, SHA-256 3806ab735a7fec80948e1b99ede5d0267a962824eb98c853ffb04080739e148e. Pacote acima do aviso de 500 kB.
+- Supabase registrou as cinco migrações em uma transação 20261228222619 ciclos_023_024_erp_unificado. Não reaplicar os arquivos individuais nesse banco. As 43 tabelas anteriores sem mudanças mantiveram seus checksums. As outras duas preservaram as 110 permissões anteriores e os três cadastros empresariais com as duas clínicas de teste inativas. 41 permissões adicionadas, 7 tabelas novas protegidas e 8 funções públicas com execução autenticada e sem acesso anônimo.
+- Seis rotas HTTP 200. Chromium 390 px com transporte curl do conteúdo publicado confirmou login e redirecionamentos das duas rotas antigas. Testes de operações autenticadas em laboratório. Aceite pelo titular com MFA ainda pendente. Validar na Store a sequência de recebimento, conferência do lote, baixa parcial, estorno, descontos e indicadores.
 
 ## CICLOS 023 e 024 — versão unificada do ERP, 28/12/2026
 
