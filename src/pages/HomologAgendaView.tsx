@@ -552,7 +552,7 @@ function AuthorizedWork({
           ) : section === 'bi' ? (
             <BusinessReport unitId={unit.id} timezone={unit.timezone} />
           ) : section === 'pdv' ? (
-            <PosWorkspace {...common} />
+            <PosWorkspace {...common} unitName={unit.companyName + ' — ' + unit.name} />
           ) : section === 'financeiro' ? (
             <FinanceWorkspace {...common} />
           ) : section === 'compras' ? (

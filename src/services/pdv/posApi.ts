@@ -1,3 +1,4 @@
+import { loadFinance } from '@/services/finance/financeApi'
 import { z } from 'zod'
 import { supabase } from '@/lib/supabase/client'
 import { loadCrm } from '@/services/crm/crmApi'
@@ -16,6 +17,10 @@ const sale = z.object({
   id,
   tutorId: id,
   purchaseId: id,
+  reference: id,
+  voucherDiscountCents: cents,
+  cashbackAppliedCents: cents,
+  cashbackEarnedCents: cents,
   titleId: id.nullable(),
   settlementId: id.nullable(),
   paidCents: cents,
@@ -73,14 +78,17 @@ async function request(
   return data
 }
 export async function loadPos(unitId: string) {
-  const [workspace, crm, stock] = await Promise.all([
+  const [workspace, crm, stock, ledger] = await Promise.all([
     request(unitId, 'workspace', {}),
     loadCrm(unitId),
     loadStock(unitId),
+    loadFinance(unitId).catch(() => null),
   ])
   const { sales } = z.object({ sales: z.array(sale) }).parse(workspace)
   return {
     sales,
+    purchases: crm.purchases,
+    movements: ledger?.movements ?? null,
     tutors: crm.tutors,
     vouchers: crm.vouchers.filter((v) => v.status === 'active'),
     stock,

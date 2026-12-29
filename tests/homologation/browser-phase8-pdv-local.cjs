@@ -53,7 +53,7 @@ async function browserContext(browser,role){
   const ctx=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'America/Sao_Paulo'})
   const user={id:users[role],aud:'authenticated',role:'authenticated',email:role+'@fixture.invalid',app_metadata:{},user_metadata:{},created_at:stamp}
   const calls=[]
-  let dropAction=null
+  let mismatch=false;let dropAction=null
   let queue=Promise.resolve()
   await ctx.route('**/*',route=>{
     const req=route.request(),url=new URL(req.url())
@@ -95,7 +95,9 @@ async function browserContext(browser,role){
           return pf(result)
         }
         if(url.pathname.endsWith('/erp_finance_query_v1')){
-          const a=req.postDataJSON();calls.push(['finance.query',a]);return pf((await q('select public.erp_finance_query_v1($1,$2,$3::jsonb) r',[a.p_unit_id,a.p_action,JSON.stringify(a.p_payload)])).rows[0].r)
+          const a=req.postDataJSON();calls.push(['finance.query',a]);const result=(await q('select public.erp_finance_query_v1($1,$2,$3::jsonb) r',[a.p_unit_id,a.p_action,JSON.stringify(a.p_payload)])).rows[0].r
+          if(mismatch)result.movements[0].method='card'
+          return pf(result)
         }
         if(url.pathname.endsWith('/erp_finance_command_v1')){
           const a=req.postDataJSON();calls.push(['finance.command',a]);if(dropAction==='before'){dropAction=null;return pf({code:'PGRST503',message:'Lost before commit'},503)}
@@ -133,7 +135,7 @@ async function browserContext(browser,role){
   await page.getByLabel('Senha',{exact:true}).fill('fixture-not-real')
   await page.getByRole('button',{name:'Entrar',exact:true}).click()
   await page.getByLabel('Empresa e unidade').waitFor()
-  return {ctx,page,calls,errors,drain:()=>queue,dropNext:action=>{dropAction=action}}
+  return {ctx,page,calls,errors,drain:()=>queue,mismatch:()=>{mismatch=true},dropNext:action=>{dropAction=action}}
 }
 
 
@@ -164,7 +166,7 @@ const finance=async()=>(await q("select public.erp_finance_query_v1($1,'workspac
  const browser=await chromium.launch({executablePath:process.env.ERP_QA_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']})
  let active
  try{
-  const {page,calls,dropNext,errors}=await browserContext(browser,'owner')
+  const {page,calls,dropNext,errors,mismatch}=await browserContext(browser,'owner')
 
   active=page
   const button=name=>page.getByRole('button',{name,exact:true})
@@ -202,6 +204,33 @@ const finance=async()=>(await q("select public.erp_finance_query_v1($1,'workspac
    await recent.waitFor()
    assert.equal(await recent.count(),1)
    assert.equal(calls.filter(([,a])=>a.p_action==='sale.record').length,1)
+   assert.deepEqual(errors,[])
+  })
+  const download=async name=>{
+   const [file]=await Promise.all([page.waitForEvent('download'),button(name).click()])
+   return readFile(await file.path(),'utf8')
+  }
+  await check('026 Busca sem acento, filtros e comprovante não fiscal',async()=>{
+   await page.getByText('Conferido',{exact:true}).waitFor()
+   const search=page.getByLabel('Buscar venda')
+   await search.fill('inexistente')
+   assert.ok(await button('Exportar CSV').isDisabled())
+   await search.fill('racao')
+   await page.locator('summary').filter({hasText:'Tutor QA'}).click()
+   const receipt=await download('Baixar comprovante')
+   for(const fragment of ['NÃO FISCAL','Tutor QA','Ração QA','17,00','3,00']) assert.ok(receipt.includes(fragment))
+   await page.getByLabel('Data da venda').fill('2001-01-01')
+   assert.ok(await button('Exportar CSV').isDisabled())
+   await button('Limpar filtros').click()
+  })
+  await check('027 CSV sem tutor e alerta de divergência sem relançar',async()=>{
+   const csv=await download('Exportar CSV')
+   assert.match(csv,/Pix.*20,00.*3,00.*17,00.*Conferido/)
+   assert.ok(!csv.includes('Tutor QA'))
+   mismatch()
+   await button('Atualizar').click()
+   await page.getByText('Divergência no caixa',{exact:true}).waitFor()
+   assert.equal((await finance()).movements.length,1)
    assert.deepEqual(errors,[])
   })
   await check('Recepção não acessa o PDV por URL',async()=>{

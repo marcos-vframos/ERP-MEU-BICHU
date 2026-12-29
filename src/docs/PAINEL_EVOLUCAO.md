@@ -1,4 +1,16 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
+## Ciclos 026 e 027 · 29/12/2026
+
+A fase 8 foi publicada no commit 8bc50ccc21e2f18737c2d284579e03aab9807bf5, Railway 209ef815-cfae-4ecd-8ba0-16dd296c4648. A migração 025 já foi aplicada. As 52 tabelas anteriores foram conferidas e o backup lógico restaurado em laboratório.
+
+Escopo adotado para o fechamento operacional do PDV no ERP existente. Os dois ciclos reutilizam as consultas autorizadas, sem migração ou gravação adicional. Restritos a proprietário, administrador e gerente da unidade.
+
+- 026 · PDV → Vendas recentes. Pesquisar por referência, produto ou tutor, filtrar por dia local ou meio, abrir venda e baixar comprovante não fiscal TXT. O documento contém dados do cliente e deve ser compartilhado somente com o destinatário correto.
+- 027 · Conferência interna de CRM e baixa no caixa. O CSV segue os filtros, sem nomes de tutores. Comprovante ausente ou baixa não verificada exige consulta ao módulo correspondente. Não repetir o recebimento.
+- Até 100 vendas recentes da unidade. Sem conciliação bancária, emissão fiscal ou devolução automática. Os totais são de vendas, não o saldo global da empresa.
+- QA local em Chromium com SQL real em PGlite e transporte simulado. Seis cenários incluindo perda de resposta, venda única, celular, pesquisa, arquivos, alerta de divergência e restrição de recepção. Suítes de banco PGlite e PostgreSQL nativo e 27 testes Node aprovados. Aceite autenticado pelo titular pendente.
+- Reversão da interface pelo deploy anterior da fase 8. Não reverter o banco de vendas.
+
 ## Ciclo 025 — PDV em desenvolvimento local · 28/12/2026
 
 Escopo adotado para a fase 8, pendente de validação do proprietário. Em Área de trabalho → Nova venda ou PDV, gestão seleciona tutor, produto e lote, informa quantidade e preço, confere voucher, cashback e total e confirma o recebimento externo. O comando registra histórico no CRM, saída e recebimento líquido em conjunto. Venda integralmente coberta por benefícios não simula entrada de caixa.

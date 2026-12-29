@@ -1,3 +1,4 @@
+import { SalesJournal } from './SalesJournal'
 import { useEffect, useRef, useState } from 'react'
 import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import {
 } from '@/services/pdv/posApi'
 
 type Props = {
+  unitName: string
   unitId: string
   actorId: string
   timezone: string
@@ -33,7 +35,7 @@ function scaled(text: string, places: number) {
 export function PosWorkspace(props: Props) {
   return <Workspace key={props.actorId + ':' + props.unitId} {...props} />
 }
-function Workspace({ unitId, actorId, timezone, onBusyChange }: Props) {
+function Workspace({ unitName, unitId, actorId, timezone, onBusyChange }: Props) {
   const marker = 'erp-pdv-v1:' + actorId + ':' + unitId
   const [data, setData] = useState<PosData | null>(null),
     [version, refresh] = useState(0)
@@ -467,24 +469,7 @@ function Workspace({ unitId, actorId, timezone, onBusyChange }: Props) {
           </fieldset>
         </div>
       )}
-      {data && (
-        <div className="space-y-3">
-          <h3 className="font-semibold">Vendas recentes</h3>
-          {!data.sales.length && <p>Nenhuma venda registrada nesta unidade.</p>}
-          {data.sales.map((s) => (
-            <div key={s.id} className="flex flex-wrap justify-between gap-2 text-sm">
-              <span>
-                {new Date(s.createdAt).toLocaleString('pt-BR', { timeZone: timezone })} ·{' '}
-                {data.tutors.find((t) => t.id === s.tutorId)?.name || s.tutorId.slice(0, 8)} ·{' '}
-                {s.id.slice(0, 8)}
-              </span>
-              <span>
-                {s.paidCents ? methods[s.method] : 'Sem cobrança'} · {money(s.paidCents)}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      {data && <SalesJournal data={data} timezone={timezone} unitName={unitName} />}
     </section>
   )
 }
