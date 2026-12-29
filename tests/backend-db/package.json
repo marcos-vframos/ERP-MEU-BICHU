@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test-foundation.mjs && node test-agenda.mjs --contract && node test-quick-registration.mjs && node test-clinical.mjs && npm run test:purchase && npm run test:crm && npm run test:stock && npm run test:finance && npm run test:pdv",
-    "test:native": "node test-agenda.mjs --native --contract && node test-quick-registration.mjs --native && node test-clinical.mjs --native && npm run test:purchase:native && npm run test:crm:native && npm run test:stock:native && npm run test:finance:native && npm run test:pdv:native",
+    "test": "node test-foundation.mjs && node test-agenda.mjs --contract && node test-quick-registration.mjs && node test-staff-registration.mjs && node test-service-catalog.mjs && node test-clinical.mjs && npm run test:purchase && npm run test:crm && npm run test:stock && npm run test:finance && npm run test:pdv",
+    "test:native": "node test-agenda.mjs --native --contract && node test-quick-registration.mjs --native && node test-staff-registration.mjs --native && node test-service-catalog.mjs --native && node test-clinical.mjs --native && npm run test:purchase:native && npm run test:crm:native && npm run test:stock:native && npm run test:finance:native && npm run test:pdv:native",
     "test:purchase": "node test-purchases.mjs && node test-purchase-review.mjs",
     "test:purchase:native": "node test-purchases.mjs --native && node test-purchase-review.mjs --native",
     "test:crm": "node test-crm.mjs && node test-crm-review.mjs",

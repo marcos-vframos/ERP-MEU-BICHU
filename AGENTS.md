@@ -5,6 +5,12 @@ no GitHub (`marcos-vframos/ERP-MEU-BICHU`) e no Supabase compartilhado. Leia-o p
 ANTES de qualquer alteração. Em caso de conflito entre instruções, estas regras e o documento
 mestre prevalecem — e a dúvida se resolve perguntando ao proprietário (ver seção 3).
 
+## Estado vigente — ciclos 023–027
+
+A aplicação autenticada fica em `/` (WorkView) e as rotas antigas redirecionam para ela. Supabase ERP-MEU-BICHU é a fonte operacional de agenda, cadastros, equipe, serviços, clínica, compras, CRM, estoque, financeiro e PDV. O histórico demonstrativo em `src/pages/Index.tsx`, contexts e data permanece fora da árvore de execução. As referências a demo, divisão de fases, branches antigas e responsabilidades do Skip abaixo são históricas quando contradizem esta seção. Preservar as funcionalidades de referência não equivale a reativar a demo.
+
+O desenvolvimento autorizado permanece exclusivamente em `dev/chatgpt`, no serviço Railway existente. Não alterar main, outras empresas/projetos ou migrar banco sem necessidade. Fases 1 e 2 têm aceite formal registrado. Fases 3–10 estão publicadas tecnicamente, com aceite autenticado ainda pendente. Não confundir PDV com integração bancária, fiscal ou devolução.
+
 ---
 
 ## 1. Visão do projeto

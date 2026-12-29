@@ -1,5 +1,5 @@
 {
-  "name": "skip-react-template",
+  "name": "meu-bichu-work",
   "description": "ERP Meu Bichu 2.0 para gestão de empresas do setor pet",
   "private": true,
   "version": "0.0.79",
@@ -14,8 +14,13 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "preview": "vite preview",
-    "test": "echo \"there are no tests for this project\" && exit 0",
-    "test:watch": "echo \"there are no tests for this project\" && exit 0"
+    "test": "npm run test:unit && npm run test:db",
+    "test:watch": "node --test --watch tests/agenda-grid.test.mjs backend/test-agenda-server.mjs supabase/functions/erp-agenda/handler.test.mjs",
+    "test:unit": "node --test tests/agenda-grid.test.mjs backend/test-agenda-server.mjs supabase/functions/erp-agenda/handler.test.mjs",
+    "test:db": "npm --prefix tests/backend-db test",
+    "test:native": "npm run test:unit && npm --prefix tests/backend-db run test:native",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "check": "oxlint src --deny-warnings && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

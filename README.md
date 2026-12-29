@@ -1,3 +1,22 @@
+# ERP Meu Bichu Work
+
+ERP autenticado multiempresa e multiunidade. Versão publicada na [Railway](https://erp-web-homologacao-homologacao.up.railway.app/). Fonte exclusiva da evolução atual: `dev/chatgpt`.
+
+Módulos ativos: área de trabalho, agenda e atendimento, tutores e animais, equipe, serviços, clínica, compras, CRM, estoque, financeiro, indicadores, PDV e configurações de acesso. A autorização depende dos vínculos reais no Supabase. RH, contratos, transferências, lembretes automáticos e integração externa presentes no histórico demo não constituem operação real publicada.
+
+## Desenvolvimento e verificações locais
+
+- `npm ci --legacy-peer-deps`
+- `npm --prefix tests/backend-db ci`
+- `npm run check` (lint estrito, TypeScript, unitários, banco local e build)
+- `npm run test:native` (regressões e PostgreSQL local com concorrência)
+
+Os testes usam bancos e dados descartáveis. Não usar migrações ou comandos de teste no ambiente real. Ver [AGENTS.md](AGENTS.md), [AUDITORIA](src/docs/AUDITORIA.md) e [PAINEL DE EVOLUÇÃO](src/docs/PAINEL_EVOLUCAO.md). As fases técnicas publicadas não equivalem ao aceite do proprietário.
+
+## Histórico do README anterior à unificação
+
+A seção original abaixo é mantida para recuperação de requisitos, não descreve o fluxo ativo atual.
+
 # Painel Integrado de Gestão Pet — ERP WORK + Meu Bichu Pro
 
 Sistema web (React + Vite + TypeScript + Tailwind + shadcn/ui) que funde o ERP multi-segmento

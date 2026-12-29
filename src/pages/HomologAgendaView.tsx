@@ -1,11 +1,18 @@
-import { PosWorkspace } from '@/components/pdv/PosWorkspace'
-import { BusinessReport } from '@/components/BusinessReport'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useSearchParams } from 'react-router-dom'
 import Layout from '@/components/Layout'
 import { workAreas, navItemById, type WorkArea } from '@/lib/navCatalog'
-import { FinanceWorkspace } from '@/components/finance/FinanceWorkspace'
 import { loadFinance, financeRoles } from '@/services/finance/financeApi'
 import {
   PawPrint,
@@ -35,14 +42,7 @@ import {
 } from '@/components/ui/dialog'
 import { AgendaWeekGrid } from '@/components/agenda/AgendaWeekGrid'
 import { AccountMfa } from '@/components/AccountMfa'
-import { ClinicalWorkspace } from '@/components/clinical/ClinicalWorkspace'
-import { PurchaseWorkspace } from '@/components/purchase/PurchaseWorkspace'
-import { CrmWorkspace } from '@/components/crm/CrmWorkspace'
-import { StockWorkspace } from '@/components/stock/StockWorkspace'
 import { loadStock, stockReadRoles } from '@/services/stock/stockApi'
-import { RegistryDirectory } from '@/components/agenda/RegistryDirectory'
-import { StaffDirectory } from '@/components/agenda/StaffDirectory'
-import { ServiceCatalogDirectory } from '@/components/agenda/ServiceCatalogDirectory'
 import { QuickRegistration } from '@/components/agenda/QuickRegistration'
 import { GRID_START, GRID_END, slotToMinutes } from '@/components/agenda/agendaGridLayout'
 import { buildHomologAgendaApi } from '@/services/agenda/agendaMode'
@@ -60,6 +60,65 @@ import type {
   CriarAgendamentoPayloadV1,
 } from '@/services/agenda/types'
 import { AGENDA_CONFLICT_MESSAGE } from '@/services/agenda/agendaApi'
+
+// Os módulos funcionais só são baixados após a navegação e o acesso autorizado.
+const PosWorkspace = lazy(() =>
+  import('@/components/pdv/PosWorkspace').then((m) => ({ default: m.PosWorkspace })),
+)
+const BusinessReport = lazy(() =>
+  import('@/components/BusinessReport').then((m) => ({ default: m.BusinessReport })),
+)
+const FinanceWorkspace = lazy(() =>
+  import('@/components/finance/FinanceWorkspace').then((m) => ({ default: m.FinanceWorkspace })),
+)
+const ClinicalWorkspace = lazy(() =>
+  import('@/components/clinical/ClinicalWorkspace').then((m) => ({ default: m.ClinicalWorkspace })),
+)
+const PurchaseWorkspace = lazy(() =>
+  import('@/components/purchase/PurchaseWorkspace').then((m) => ({ default: m.PurchaseWorkspace })),
+)
+const CrmWorkspace = lazy(() =>
+  import('@/components/crm/CrmWorkspace').then((m) => ({ default: m.CrmWorkspace })),
+)
+const StockWorkspace = lazy(() =>
+  import('@/components/stock/StockWorkspace').then((m) => ({ default: m.StockWorkspace })),
+)
+const RegistryDirectory = lazy(() =>
+  import('@/components/agenda/RegistryDirectory').then((m) => ({ default: m.RegistryDirectory })),
+)
+const StaffDirectory = lazy(() =>
+  import('@/components/agenda/StaffDirectory').then((m) => ({ default: m.StaffDirectory })),
+)
+const ServiceCatalogDirectory = lazy(() =>
+  import('@/components/agenda/ServiceCatalogDirectory').then((m) => ({
+    default: m.ServiceCatalogDirectory,
+  })),
+)
+
+class AreaLoadBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div role="alert" className="space-y-3 rounded-xl bg-card p-4">
+        <p>
+          Não foi possível abrir esta área. Confira a conexão e recarregue para tentar novamente.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Se havia uma operação em andamento, confira o registro antes de repetir.
+        </p>
+        <Button variant="secondary" onClick={() => window.location.reload()}>
+          Recarregar ERP
+        </Button>
+      </div>
+    )
+  }
+}
 
 const normalizeSearch = (value: string) =>
   value
@@ -533,56 +592,66 @@ function AuthorizedWork({
           </p>
         )}
         <div key={section} className="erp-reveal min-w-0">
-          {section === 'inicio' ? (
-            <WorkDashboard unit={unit} userId={userId} allowed={allowed} open={open} />
-          ) : section === 'agenda' ? (
-            <UnitAgenda unit={unit} userId={userId} />
-          ) : section === 'atendimento' ? (
-            <DailyQueue unit={unit} userId={userId} />
-          ) : section === 'equipe' ? (
-            <StaffDirectory unit={unit} onBusyChange={setRegistryBusy} />
-          ) : section === 'servicos' ? (
-            <ServiceCatalogDirectory unit={unit} onBusyChange={setRegistryBusy} />
-          ) : section === 'clinica' ? (
-            <ClinicalWorkspace unit={unit} onBusyChange={setRegistryBusy} />
-          ) : section === 'crm' ? (
-            <CrmWorkspace {...common} roles={unit.roles} />
-          ) : section === 'estoque' ? (
-            <StockWorkspace {...common} />
-          ) : section === 'bi' ? (
-            <BusinessReport unitId={unit.id} timezone={unit.timezone} />
-          ) : section === 'pdv' ? (
-            <PosWorkspace {...common} unitName={unit.companyName + ' — ' + unit.name} />
-          ) : section === 'financeiro' ? (
-            <FinanceWorkspace {...common} />
-          ) : section === 'compras' ? (
-            <PurchaseWorkspace {...common} roles={unit.roles} />
-          ) : section === 'cadastro' ? (
-            <RegistryDirectory unit={unit} onBusyChange={setRegistryBusy} />
-          ) : (
-            <section className="max-w-xl space-y-5">
-              <h2 className="text-2xl font-semibold tracking-tight">Configurações</h2>
-              <div className="space-y-2 rounded-xl bg-card p-5 text-sm [overflow-wrap:anywhere]">
-                <h3 className="font-semibold">{unit.companyName}</h3>
-                <p>
-                  {unit.name} · {unit.timezone}
+          <AreaLoadBoundary>
+            <Suspense
+              fallback={
+                <p role="status" className="rounded-xl bg-muted p-3 text-sm">
+                  Carregando área...
                 </p>
-                <p>{email}</p>
-                <p>{profiles}</p>
-              </div>
-              <Button variant="secondary" onClick={toggleTheme}>
-                {theme === 'carbon-grid' ? 'Ativar tema claro' : 'Ativar tema escuro'}
-              </Button>
-              <div>
-                <Button onClick={toggleMfa}>
-                  {mfaOpen ? 'Fechar autenticação' : 'Gerenciar autenticação em duas etapas'}
-                </Button>
-              </div>
-              <Button variant="ghost" disabled={loggingOut} onClick={onLogout}>
-                Encerrar sessão
-              </Button>
-            </section>
-          )}
+              }
+            >
+              {section === 'inicio' ? (
+                <WorkDashboard unit={unit} userId={userId} allowed={allowed} open={open} />
+              ) : section === 'agenda' ? (
+                <UnitAgenda unit={unit} userId={userId} />
+              ) : section === 'atendimento' ? (
+                <DailyQueue unit={unit} userId={userId} />
+              ) : section === 'equipe' ? (
+                <StaffDirectory unit={unit} onBusyChange={setRegistryBusy} />
+              ) : section === 'servicos' ? (
+                <ServiceCatalogDirectory unit={unit} onBusyChange={setRegistryBusy} />
+              ) : section === 'clinica' ? (
+                <ClinicalWorkspace unit={unit} onBusyChange={setRegistryBusy} />
+              ) : section === 'crm' ? (
+                <CrmWorkspace {...common} roles={unit.roles} />
+              ) : section === 'estoque' ? (
+                <StockWorkspace {...common} />
+              ) : section === 'bi' ? (
+                <BusinessReport unitId={unit.id} timezone={unit.timezone} />
+              ) : section === 'pdv' ? (
+                <PosWorkspace {...common} unitName={unit.companyName + ' — ' + unit.name} />
+              ) : section === 'financeiro' ? (
+                <FinanceWorkspace {...common} />
+              ) : section === 'compras' ? (
+                <PurchaseWorkspace {...common} roles={unit.roles} />
+              ) : section === 'cadastro' ? (
+                <RegistryDirectory unit={unit} onBusyChange={setRegistryBusy} />
+              ) : (
+                <section className="max-w-xl space-y-5">
+                  <h2 className="text-2xl font-semibold tracking-tight">Configurações</h2>
+                  <div className="space-y-2 rounded-xl bg-card p-5 text-sm [overflow-wrap:anywhere]">
+                    <h3 className="font-semibold">{unit.companyName}</h3>
+                    <p>
+                      {unit.name} · {unit.timezone}
+                    </p>
+                    <p>{email}</p>
+                    <p>{profiles}</p>
+                  </div>
+                  <Button variant="secondary" onClick={toggleTheme}>
+                    {theme === 'carbon-grid' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+                  </Button>
+                  <div>
+                    <Button onClick={toggleMfa}>
+                      {mfaOpen ? 'Fechar autenticação' : 'Gerenciar autenticação em duas etapas'}
+                    </Button>
+                  </div>
+                  <Button variant="ghost" disabled={loggingOut} onClick={onLogout}>
+                    Encerrar sessão
+                  </Button>
+                </section>
+              )}
+            </Suspense>
+          </AreaLoadBoundary>
         </div>
       </div>
     </Layout>

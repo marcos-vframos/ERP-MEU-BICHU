@@ -1,4 +1,9 @@
 # Painel de Evolução Técnica — ERP Meu Bichu (Fases 00–19)
+
+## Operação Saneamento — 29/12/2026
+
+Inventário local concluído 111/111, 1 arquivo redundante removido e 110 preservados para evitar regressão de funcionalidade. Otimização de carregamento inicial em 19,55% de bytes JS; lint, tipos, build e regressões de banco aprovados. O saneamento não altera o estado de aceite das dez fases e não foi publicado. Evidências em [AUDITORIA.md](./AUDITORIA.md) e [SANEAMENTO_INVENTARIO.md](./SANEAMENTO_INVENTARIO.md). A publicação foi autorizada no serviço oficial existente, sem alterar banco nem criar ambiente. O build deve bloquear configuração inválida do nginx (teste no Dockerfile); confirmar o deploy e concluir a navegação autenticada.
+
 ## Ciclos 026 e 027 · 29/12/2026
 
 A fase 8 foi publicada no commit 8bc50ccc21e2f18737c2d284579e03aab9807bf5, Railway 209ef815-cfae-4ecd-8ba0-16dd296c4648. A migração 025 já foi aplicada. As 52 tabelas anteriores foram conferidas e o backup lógico restaurado em laboratório.

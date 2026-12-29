@@ -4,17 +4,34 @@ server {
   root /usr/share/nginx/html;
   index index.html;
 
+  # As locations com Cache-Control próprio precisam repetir os cabeçalhos,
+  # pois o nginx 1.27 só herda add_header quando não existe add_header local.
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+
   location / {
     try_files $uri $uri/ /index.html;
   }
 
   location = /index.html {
     add_header Cache-Control "no-store";
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
   }
 
-  location ~* \.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?)$ {
-    expires 7d;
+  # Arquivos versionados por hash pelo Vite podem permanecer em cache.
+  location ~* "^/assets/.+-(?:[a-zA-Z0-9_-]{8})\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?)$" {
     add_header Cache-Control "public, max-age=604800, immutable";
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    try_files $uri =404;
+  }
+
+  # Recursos públicos com nome estável precisam poder ser revalidados.
+  location ~* \.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?)$ {
+    add_header Cache-Control "public, max-age=0, must-revalidate";
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
     try_files $uri =404;
   }
 }
