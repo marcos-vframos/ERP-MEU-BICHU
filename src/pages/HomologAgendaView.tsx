@@ -1301,7 +1301,7 @@ function BookingDialog({
   const registrationFormLock = useRef(false)
   const lock = useRef(false)
   const intention = useRef<BookingIntent | null>(null)
-  const makePayload = (): Omit<CriarAgendamentoPayloadV1, 'idempotencyKey'> | null => {
+  const makePayload = (): (Omit<CriarAgendamentoPayloadV1, 'idempotencyKey'> & { serviceId: string }) | null => {
     if (
       !service ||
       !catalog.tutors.some((t) => t.id === tutor) ||
@@ -1317,6 +1317,7 @@ function BookingDialog({
       tutorId: tutor,
       petId: pet,
       service: service.service_type,
+      serviceId: service.id,
       staffId: staff,
       unitId: unit.id,
       date,
@@ -1390,8 +1391,19 @@ function BookingDialog({
     setMessage('')
     try {
       intention.current = prepareBookingIntent(p, intention.current)
-      const res = await api.createAgendamento(intention.current.payload)
-      if (!res.success) throw Error(res.message)
+      const { data, error } = await supabase.rpc('erp_agenda_create_v1', {
+        p_unit: p.unitId,
+        p_tutor: p.tutorId,
+        p_pet: p.petId,
+        p_staff: p.staffId,
+        p_service_type: p.serviceId,
+        p_date: p.date,
+        p_time: p.timeSlot,
+        p_duration: p.durationMinutes,
+        p_notes: p.notes,
+        p_key: intention.current.payload.idempotencyKey,
+      })
+      if (error || !data || typeof data !== 'object' || Array.isArray(data) || data.success !== true) throw Error(error?.message ?? 'Falha ao agendar.')
       intention.current = null
       onSuccess()
     } catch (e) {
@@ -1680,10 +1692,13 @@ function StatusDialog({
     [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
-  const [service, setService] = useState(a.service)
+  const [service, setService] = useState(() => {
+    const matches = catalog?.services.filter((s) => s.name === a.serviceLabel && s.service_type === a.service)
+    return matches?.length === 1 ? matches[0]?.id ?? '' : ''
+  })
   const [staff, setStaff] = useState(a.staffId)
   const [duration, setDuration] = useState(a.durationMinutes)
-  const serviceRecord = catalog?.services.find((s) => s.service_type === service)
+  const serviceRecord = catalog?.services.find((s) => s.id === service)
   const staffOptions =
     catalog?.staff.filter((s) =>
       catalog.staffServices.some((x) => x.staff_id === s.id && x.service_id === serviceRecord?.id),
@@ -1695,22 +1710,27 @@ function StatusDialog({
     setBusy(true)
     setError('')
     try {
-      const result = await api.updateStatus({
-        appointmentId: a.id,
-        action,
-        params:
-          action === 'reschedule'
-            ? {
-                newDate: date,
-                newTime: time,
-                reason,
-                ...(service !== a.service ? { newService: service } : {}),
-                ...(staff !== a.staffId ? { newStaffId: staff } : {}),
-                ...(duration !== a.durationMinutes ? { newDurationMinutes: duration } : {}),
-              }
-            : { reason },
-      })
-      if (!result.success) throw Error(result.message)
+      if (action === 'reschedule' && catalog) {
+        if (!serviceRecord) throw Error('Selecione o procedimento.')
+        const { data, error } = await supabase.rpc('erp_agenda_update_status_v1', {
+          p_appointment: a.id,
+          p_action: action,
+          p_date: date,
+          p_time: time,
+          p_reason: reason,
+          p_service_type: serviceRecord.id,
+          p_staff: staff,
+          p_duration: duration,
+        })
+        if (error || !data || typeof data !== 'object' || Array.isArray(data) || data.success !== true) throw Error(error?.message ?? 'Falha ao reagendar.')
+      } else {
+        const result = await api.updateStatus({
+          appointmentId: a.id,
+          action,
+          params: action === 'reschedule' ? { newDate: date, newTime: time, reason } : { reason },
+        })
+        if (!result.success) throw Error(result.message)
+      }
       onSuccess()
     } catch (e) {
       setError(errorText(e))
@@ -1792,9 +1812,9 @@ function StatusDialog({
                     value={service}
                     disabled={busy}
                     onChange={(e) => {
-                      const next = catalog.services.find((s) => s.service_type === e.target.value)
+                      const next = catalog.services.find((s) => s.id === e.target.value)
                       if (!next) return
-                      setService(next.service_type)
+                      setService(next.id)
                       setStaff(
                         catalog.staff.find((s) =>
                           catalog.staffServices.some(
@@ -1805,8 +1825,9 @@ function StatusDialog({
                       setDuration(next.duration_minutes)
                     }}
                   >
+                    <option value="" disabled>Selecione o procedimento</option>
                     {catalog.services.map((s) => (
-                      <option key={s.id} value={s.service_type}>
+                      <option key={s.id} value={s.id}>
                         {s.name}
                       </option>
                     ))}

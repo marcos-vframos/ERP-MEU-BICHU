@@ -74,9 +74,7 @@ export function ServiceCatalogDirectory({
       active = false
     }
   }, [unit, refresh])
-  const available = catalogServiceTypes.filter(
-    (t) => !data?.some((s) => s.service_type === t.value),
-  )
+  const available = catalogServiceTypes
   const visible = data?.filter((s) => normal(s.name).includes(normal(query))) || []
 
   function newService() {
@@ -232,12 +230,6 @@ export function ServiceCatalogDirectory({
                   </li>
                 ))}
               </ul>
-            )}
-            {available.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Todos os tipos disponíveis já estão cadastrados. Nesta versão há um serviço ativo
-                por tipo.
-              </p>
             )}
           </>
         )

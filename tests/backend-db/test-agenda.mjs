@@ -236,6 +236,22 @@ try{
        }finally{await x.query('rollback').catch(()=>{});if(wait)await wait;await y.query('rollback').catch(()=>{});await x.end();await y.end();}
      });
    }
+   await db.exec('reset role');
+   await db.exec(await readFile(new URL('../../supabase/migrations/20261231140000_agenda_procedimento_individual.sql',import.meta.url),'utf8'));
+   await q("insert into public.erp_services(id,company_id,unit_id,service_type,name,duration_minutes,max_duration_minutes,price_cents) values($1,$2,$3,'consulta','Consulta especializada',40,600,19000)",[id(599),id(10),id(11)]);
+   await q('insert into public.erp_service_lanes values($1,$2,$3,1)',[id(10),id(11),id(599)]);
+   await q('insert into public.erp_staff_services values($1,$2,$3,$4)',[id(10),id(11),id(599),id(201)]);
+   await login(4);
+   await check('Procedimentos do mesmo tipo são reservados e editados pelo identificador',async()=>{
+     const input={date:'2027-02-04',duration:40,key:'hospital-exact',service:id(599)};
+     const apt=(await create(input)).data;
+     assert.equal(apt.serviceLabel,'Consulta especializada');
+     assert.equal(apt.price,190);
+     assert.equal((await create(input)).data.id,apt.id);
+     await assert.rejects(create({...input,key:'hospital-ambiguous',service:'consulta'}),{code:'22023'});
+     await edit(apt.id,{date:'2027-02-05',service:id(501)});
+     assert.notEqual((await read(apt.id)).serviceLabel,'Consulta especializada');
+   });
    console.log(`Ciclo 018: ${passed-cycle018Before}/${native?11:9} verificações aprovadas.`);
 
  }
