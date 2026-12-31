@@ -1,3 +1,5 @@
+import { StockTransfers } from './StockTransfers'
+import { StockExchangeBatches } from './StockExchangeBatches'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   ArrowDownToLine,
@@ -846,9 +848,11 @@ export function StockWorkspace({
                 <TabsTrigger value="products">Produtos</TabsTrigger>
                 <TabsTrigger value="lots">Lotes e validade</TabsTrigger>
                 <TabsTrigger value="moves">Movimentações</TabsTrigger>
-                <TabsTrigger value="receipts">Consulta de lote e troca</TabsTrigger>
+                <TabsTrigger value="receipts">Baixas individuais</TabsTrigger>
+                <TabsTrigger value="exchange-batches">Lotes de troca</TabsTrigger>
+                <TabsTrigger value="transfers">Transferências</TabsTrigger>
               </TabsList>
-              {tab !== 'receipts' && (
+              {tab !== 'receipts' && tab !== 'exchange-batches' && tab !== 'transfers' && (
                 <div className="relative w-full sm:w-64">
                   <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -861,6 +865,25 @@ export function StockWorkspace({
                 </div>
               )}
             </div>
+            <TabsContent value="transfers">
+              <StockTransfers
+                key={unitId}
+                unitId={unitId}
+                actorId={actorId}
+                data={data}
+                canWrite={canWrite}
+                reload={refreshNow}
+              />
+            </TabsContent>
+            <TabsContent value="exchange-batches">
+              <StockExchangeBatches
+                key={unitId}
+                unitId={unitId}
+                data={data}
+                canWrite={canWrite}
+                reload={refreshNow}
+              />
+            </TabsContent>
             <TabsContent value="receipts">
               <StockReceiptLookup
                 key={unitId + ':' + (receipt?.number ?? '')}

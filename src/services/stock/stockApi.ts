@@ -185,3 +185,65 @@ export async function loadStockReceipt(
   if (!parsed.success) throw new StockApiError('Resposta inválida ao consultar a baixa.')
   return parsed.data
 }
+
+const batchSchema = z.object({
+  number: z.string(),
+  createdAt: timestamp,
+  reversedAt: timestamp.nullable(),
+  reversalReason: z.string().nullable(),
+  lines: z.array(receiptSchema),
+})
+export type StockExchangeBatch = z.infer<typeof batchSchema>
+export async function stockExchangeBatch(
+  unitId: string,
+  action: 'find' | 'record' | 'reverse',
+  payload: Record<string, unknown>,
+) {
+  return batchSchema.nullable().parse(
+    await call('erp_stock_exchange_batch_v1', {
+      p_unit_id: unitId,
+      p_action: action,
+      p_payload: payload,
+    }),
+  )
+}
+
+const transferSchema = z.object({
+  number: z.string(),
+  createdAt: timestamp,
+  source: z.string(),
+  destination: z.string(),
+  name: z.string(),
+  sku: z.string(),
+  unit: z.string(),
+  quantity,
+  reason: z.string(),
+  lotCode: z.string().nullable(),
+  expiresOn: date.nullable(),
+})
+export type StockTransfer = z.infer<typeof transferSchema>
+export async function listStockTransfers(unitId: string) {
+  return z
+    .array(transferSchema)
+    .parse(
+      await call('erp_stock_transfer_v1', { p_unit_id: unitId, p_action: 'list', p_payload: {} }),
+    )
+}
+export async function recordStockTransfer(
+  unitId: string,
+  payload: {
+    destinationUnitId: string
+    lotId: string
+    quantity: number
+    reason: string
+    commandId: string
+  },
+) {
+  return transferSchema.parse(
+    await call('erp_stock_transfer_v1', {
+      p_unit_id: unitId,
+      p_action: 'record',
+      p_payload: payload,
+    }),
+  )
+}
