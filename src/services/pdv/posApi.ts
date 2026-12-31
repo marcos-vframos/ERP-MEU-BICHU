@@ -78,11 +78,12 @@ async function request(
   return data
 }
 export async function loadPos(unitId: string) {
-  const [workspace, crm, stock, ledger] = await Promise.all([
+  const [workspace, crm, stock, ledger, exchangeCredits] = await Promise.all([
     request(unitId, 'workspace', {}),
     loadCrm(unitId),
     loadStock(unitId),
     loadFinance(unitId).catch(() => null),
+    loadExchangeCredits(unitId),
   ])
   const { sales } = z.object({ sales: z.array(sale) }).parse(workspace)
   return {
@@ -92,6 +93,7 @@ export async function loadPos(unitId: string) {
     tutors: crm.tutors,
     vouchers: crm.vouchers.filter((v) => v.status === 'active'),
     stock,
+    exchangeCredits,
   }
 }
 export async function quotePos(unitId: string, basket: Basket) {
@@ -131,4 +133,95 @@ export async function checkPos(unitId: string, key: string, close = false) {
     : 'abandoned' in status && status.abandoned
       ? 'abandoned'
       : 'pending'
+}
+
+const exchangeCredit = z.object({ id, tutorId: id, amountCents: cents, exchangeId: id })
+const exchangeSale = z.object({
+  id,
+  reference: id,
+  fiscalReceipt: z.string().nullable(),
+  date: z.string(),
+  customer: z.string(),
+  paidCents: cents,
+  lines: z.array(
+    z.object({
+      lineNo: z.number().int(),
+      name: z.string(),
+      quantity: z.number().positive(),
+      remaining: z.number().nonnegative(),
+      grossCents: cents,
+    }),
+  ),
+})
+const exchangeResult = z.object({
+  id,
+  voucherId: id,
+  amountCents: cents,
+  quantity: z.number(),
+  lineNo: z.number().int(),
+})
+export type ExchangeSale = z.infer<typeof exchangeSale>
+export type ExchangeResult = z.infer<typeof exchangeResult>
+export type ExchangeFilters = {
+  fiscalReceipt?: string
+  date?: string
+  cpf?: string
+  paidCents?: number
+}
+
+async function exchangeCall(name: string, args: Record<string, unknown>) {
+  const result = await rpc(name, args)
+  if (result.error?.code === '42501')
+    throw new PosRejected('Sem autorização para esta operação na filial.')
+  if (['22023', '22007', '22008', '22P02', '23505', '23514'].includes(result.error?.code ?? ''))
+    throw new PosRejected('Confira os filtros, a disponibilidade do item e os dados da troca.')
+  if (result.error) throw new Error('A confirmação está indisponível. Repita a mesma operação.')
+  return result.data
+}
+export async function loadExchangeCredits(unitId: string) {
+  return z.array(exchangeCredit).parse(
+    await exchangeCall('erp_pdv_exchange_query_v1', {
+      p_unit_id: unitId,
+      p_action: 'credits',
+      p_filter: {},
+    }),
+  )
+}
+export async function searchExchangeSales(unitId: string, filters: ExchangeFilters) {
+  return z.array(exchangeSale).parse(
+    await exchangeCall('erp_pdv_exchange_query_v1', {
+      p_unit_id: unitId,
+      p_action: 'search',
+      p_filter: filters,
+    }),
+  )
+}
+export async function issueExchange(
+  unitId: string,
+  saleId: string,
+  lineNo: number,
+  quantity: number,
+  reason: string,
+  key: string,
+) {
+  return exchangeResult.parse(
+    await exchangeCall('erp_pdv_exchange_issue_v1', {
+      p_unit_id: unitId,
+      p_sale_id: saleId,
+      p_line_no: lineNo,
+      p_quantity: quantity,
+      p_reason: reason,
+      p_key: key,
+    }),
+  )
+}
+export async function registerFiscalReceipt(unitId: string, saleId: string, number: string) {
+  if (
+    (await exchangeCall('erp_pdv_exchange_register_fiscal_v1', {
+      p_unit_id: unitId,
+      p_sale_id: saleId,
+      p_number: number,
+    })) !== true
+  )
+    throw new Error('Não foi possível confirmar o vínculo do cupom.')
 }

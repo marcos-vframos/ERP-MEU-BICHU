@@ -283,5 +283,59 @@ try {
       });
     } finally { await Promise.allSettled(clients.map(c=>c.end())); }
   }
+  await check('Troca parcial por linha preserva venda e gera vale fixo idempotente resgatável', async () => {
+    await login(1);
+    const first = await fill('QA-EXCH-1',5);
+    const second = await fill('QA-EXCH-2',5);
+    const basket = cart(first,2,1001,32);
+    basket.items.push(...cart(second,1,1000,32).items);
+    const sale = await record(await prepare(basket));
+    const date = await dateAfter(0);
+    const search = (filters,unit=11) => q("select public.erp_pdv_exchange_query_v1($1,'search',$2::jsonb) r",[id(unit),JSON.stringify(filters)]).then(r=>r.rows[0].r);
+    const issue = (line, quantity, key=randomUUID(),unit=11) => q('select public.erp_pdv_exchange_issue_v1($1,$2,$3,$4,$5,$6) r',
+      [id(unit),sale.id,line,quantity,'Embalagem incompatível',key]).then(r=>r.rows[0].r);
+    const fiscal = number => q('select public.erp_pdv_exchange_register_fiscal_v1($1,$2,$3) r',[id(11),sale.id,number]);
+    const before = await state();
+    await assert.rejects(search({}),{code:'22023'});
+    await fiscal('0008');
+    await assert.rejects(fiscal('0009'),{code:'22023'});
+    await db.exec('reset role');
+    await q(`insert into erp_private.registry_tutor_details(company_id,unit_id,tutor_id,details) values($1,$2,$3,'{"document":"731.920.000-00"}')`,[id(10),id(11),id(32)]);
+    await login(1);
+    const filters={date,fiscalReceipt:'0008',paidCents:sale.paidCents,cpf:'73192000000'};
+    assert.equal((await search(filters))[0].id,sale.id);
+    assert.deepEqual(await search({...filters,cpf:'00000000000'}),[]);
+    await login(3);
+    await assert.rejects(search(filters),{code:'42501'});
+    await assert.rejects(issue(1,1),{code:'42501'});
+    await login(1,'aal1');
+    await assert.rejects(issue(1,1),{code:'42501'});
+    await login(1);
+    const exchangeKey=randomUUID();
+    const exchange=await issue(1,1,exchangeKey);
+    const linePaid=Math.floor(2002*sale.paidCents/3002);
+    assert.equal(exchange.amountCents,Math.floor(linePaid/2));
+    assert.deepEqual(await issue(1,1,exchangeKey),exchange);
+    await assert.rejects(issue(1,0.5,exchangeKey),{code:'22023'});
+    await assert.rejects(issue(1,1.001),{code:'22023'});
+    const remaining=(await search(filters))[0].lines;
+    assert.deepEqual(remaining.map(x=>x.remaining),[1,1]);
+    const exchangeRest=await issue(1,1);
+    assert.equal(exchange.amountCents+exchangeRest.amountCents,linePaid);
+    await assert.rejects(issue(1,1),{code:'22023'});
+    assert.deepEqual(await state(),before);
+    assert.equal((await search(filters))[0].lines[1].remaining,1);
+
+    await cmd('consent.set',{tutorId:id(32),granted:false});
+    const credits=async()=>(await q("select public.erp_pdv_exchange_query_v1($1,'credits','{}') r",[id(11)])).rows[0].r;
+    assert.ok((await credits()).some(x=>x.id===exchange.voucherId));
+    await assert.rejects(prepare({...cart(first,1,10000,31),voucherId:exchange.voucherId}),{code:'42501'});
+    await assert.rejects(prepare({...cart(first,1,exchange.amountCents-1,32),voucherId:exchange.voucherId}),{code:'22023'});
+    const redeem=await prepare({...cart(first,1,10000,32),voucherId:exchange.voucherId});
+    const redeemed=await record(redeem);
+    assert.equal(redeemed.voucherDiscountCents,exchange.amountCents);
+    await assert.rejects(prepare({...cart(first,1,10000,32),voucherId:exchange.voucherId}),{code:'22023'});
+    assert.equal((await credits()).some(x=>x.id===exchange.voucherId),false);
+  });
   console.log('PDV',native?'PostgreSQL':'PGlite',passed,'OK');
 } finally { await db.close(); }

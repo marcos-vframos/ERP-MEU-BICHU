@@ -1,3 +1,4 @@
+import { ExchangeDesk } from './ExchangeDesk'
 import { SalesJournal } from './SalesJournal'
 import { useEffect, useRef, useState } from 'react'
 import { Plus, RefreshCw, Trash2 } from 'lucide-react'
@@ -36,6 +37,8 @@ export function PosWorkspace(props: Props) {
   return <Workspace key={props.actorId + ':' + props.unitId} {...props} />
 }
 function Workspace({ unitName, unitId, actorId, timezone, onBusyChange }: Props) {
+  const [exchangeBusy, setExchangeBusy] = useState(false)
+  const [section, setSection] = useState<'sale' | 'exchanges'>('sale')
   const marker = 'erp-pdv-v1:' + actorId + ':' + unitId
   const [data, setData] = useState<PosData | null>(null),
     [version, refresh] = useState(0)
@@ -81,7 +84,12 @@ function Workspace({ unitName, unitId, actorId, timezone, onBusyChange }: Props)
         if (active) {
           setData(current)
           tutor((t) => (current.tutors.some((x) => x.id === t) ? t : ''))
-          voucher((v) => (current.vouchers.some((x) => x.id === v) ? v : ''))
+          voucher((v) =>
+            current.vouchers.some((x) => x.id === v) ||
+            current.exchangeCredits.some((x) => x.id === v)
+              ? v
+              : '',
+          )
           lot((l) =>
             current.stock.lots.some(
               (x) =>
@@ -126,6 +134,7 @@ function Workspace({ unitName, unitId, actorId, timezone, onBusyChange }: Props)
   const total = items.reduce((sum, i) => sum + lineTotal(i), 0)
   const basket = { tutorId, items, ...(voucherId ? { voucherId } : {}) }
   const vouchers = data?.vouchers.filter((v) => v.tutorId === tutorId) ?? []
+  const credits = data?.exchangeCredits.filter((v) => v.tutorId === tutorId) ?? []
   function edit() {
     quote(null)
     confirmPaid(false)
@@ -252,224 +261,274 @@ function Workspace({ unitName, unitId, actorId, timezone, onBusyChange }: Props)
           Atualizar
         </Button>
       </div>
-      {loading && <p role="status">Consultando vendas e estoque…</p>}
-      {notice && <p role="status">{notice}</p>}
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
-      {pending && !busy && (
-        <div className="space-y-3 rounded-xl bg-muted p-4">
-          <p>
-            Venda pendente de confirmação. Não cobre novamente. A conciliação mantém vendas
-            registradas e encerra a tentativa caso não exista venda.
-          </p>
-          <Button disabled={loading} onClick={() => void run('resolve')}>
-            Conciliar tentativa
-          </Button>
-        </div>
-      )}
-      {data && (
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <fieldset
-            disabled={busy || !!pending || !!preview}
-            className="min-w-0 space-y-4 text-sm font-medium"
-          >
-            <label className="block">
-              Tutor
-              <select
-                className={select}
-                value={tutorId}
-                onChange={(e) => {
-                  edit()
-                  tutor(e.target.value)
-                  voucher('')
-                }}
-              >
-                <option value="">
-                  {data.tutors.length ? 'Escolha o tutor' : 'Cadastre um tutor para vender'}
-                </option>
-                {data.tutors.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} · {t.pets.map((p) => p.name).join(', ') || t.id.slice(0, 8)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              Produto e lote
-              <select
-                className={select}
-                value={lotId}
-                onChange={(e) => {
-                  lot(e.target.value)
-                  amount('')
-                  edit()
-                }}
-              >
-                <option value="">
-                  {lots.length ? 'Escolha o lote' : 'Nenhum lote disponível'}
-                </option>
-                {lots.map((l) => (
-                  <option key={l.id} disabled={items.some((i) => i.lotId === l.id)} value={l.id}>
-                    {label(l)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {selected && <p className="text-muted-foreground">{label(selected)}</p>}
-            <div className="grid grid-cols-2 gap-3">
-              <label htmlFor="pdv-quantity">
-                Quantidade
-                <Input
-                  id="pdv-quantity"
-                  className="mt-1"
-                  inputMode="decimal"
-                  value={quantity}
-                  onChange={(e) => qty(e.target.value)}
-                />
-              </label>
-              <label htmlFor="pdv-price">
-                Preço unitário (R$)
-                <Input
-                  id="pdv-price"
-                  className="mt-1"
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  value={price}
-                  onChange={(e) => amount(e.target.value)}
-                />
-              </label>
-            </div>
-            <Button variant="secondary" disabled={!selected || items.length >= 100} onClick={add}>
-              <Plus />
-              Adicionar item
-            </Button>
-            <label className="block">
-              Voucher
-              <select
-                className={select}
-                value={voucherId}
-                onChange={(e) => {
-                  edit()
-                  voucher(e.target.value)
-                }}
-              >
-                <option value="">Sem voucher</option>
-                {vouchers.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.discountPercent}% · {v.targetItem || v.reason} · {v.id.slice(0, 8)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </fieldset>
-          <fieldset
-            disabled={busy || !!pending}
-            className="min-w-0 space-y-4 rounded-xl bg-muted/60 p-4"
-          >
-            <legend className="sr-only">Resumo da venda</legend>
-            <h3 className="font-semibold">Carrinho · {items.length}</h3>
-            {items.map((i) => {
-              const l = lots.find((a) => a.id === i.lotId)
-              return (
-                <div key={i.lotId} className="flex items-center justify-between gap-2 text-sm">
-                  <div className="min-w-0">
-                    <p>{l ? label(l) : 'Lote indisponível'}</p>
-                    <p>
-                      {i.quantity.toLocaleString('pt-BR')} × {money(i.unitPriceCents)} ·{' '}
-                      {money(lineTotal(i))}
-                    </p>
-                  </div>
-                  {!preview && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={'Remover ' + (l ? label(l) : 'lote')}
-                      onClick={() => {
-                        cart(items.filter((a) => a !== i))
-                        edit()
-                      }}
-                    >
-                      <Trash2 />
-                    </Button>
-                  )}
-                </div>
-              )
-            })}
-            <p>Subtotal · {money(total)}</p>
-            {!preview ? (
-              <Button
-                disabled={
-                  !tutorId ||
-                  !items.length ||
-                  !!lotId ||
-                  items.some((i) => !lots.some((l) => l.id === i.lotId && l.quantity >= i.quantity))
-                }
-                onClick={() => void run('review')}
-              >
-                Revisar venda
+      <div className="flex flex-wrap gap-2" aria-label="Operações do PDV">
+        <Button
+          type="button"
+          aria-pressed={section === 'sale'}
+          variant={section === 'sale' ? 'default' : 'outline'}
+          disabled={busy || exchangeBusy}
+          onClick={() => setSection('sale')}
+        >
+          Nova venda
+        </Button>
+        <Button
+          type="button"
+          aria-pressed={section === 'exchanges'}
+          variant={section === 'exchanges' ? 'default' : 'outline'}
+          disabled={busy || exchangeBusy || !!pending || !!preview}
+          onClick={() => setSection('exchanges')}
+        >
+          Trocas
+        </Button>
+      </div>
+      {section === 'exchanges' ? (
+        <ExchangeDesk
+          unitId={unitId}
+          onIssued={reload}
+          onBusyChange={(value) => {
+            setExchangeBusy(value)
+            onBusyChange?.(value)
+          }}
+        />
+      ) : (
+        <>
+          {loading && <p role="status">Consultando vendas e estoque…</p>}
+          {notice && <p role="status">{notice}</p>}
+          {error && (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
+          )}
+          {pending && !busy && (
+            <div className="space-y-3 rounded-xl bg-muted p-4">
+              <p>
+                Venda pendente de confirmação. Não cobre novamente. A conciliação mantém vendas
+                registradas e encerra a tentativa caso não exista venda.
+              </p>
+              <Button disabled={loading} onClick={() => void run('resolve')}>
+                Conciliar tentativa
               </Button>
-            ) : (
-              <>
-                <div className="space-y-2">
-                  <p>Voucher · − {money(preview.voucherDiscountCents)}</p>
-                  <p>Cashback utilizado · − {money(preview.cashbackAppliedCents)}</p>
-                  <p className="text-xl font-semibold">A receber · {money(preview.paidCents)}</p>
-                  <p>
-                    Próxima compra · {money(preview.cashbackEarnedCents)} de cashback (
-                    {preview.cashbackPercent}%)
-                  </p>
-                </div>
-                {preview.paidCents > 0 && (
-                  <label className="block">
-                    Forma de pagamento
-                    <select
-                      className={select}
-                      value={method}
-                      onChange={(e) => {
-                        pay(e.target.value as keyof typeof methods)
-                        confirmPaid(false)
-                      }}
-                    >
-                      {Object.entries(methods).map(([value, title]) => (
-                        <option key={value} value={value}>
-                          {title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <p className="text-sm text-muted-foreground">
-                  Registro manual. O ERP não realiza transações bancárias nem emite documento
-                  fiscal.
-                </p>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    className="size-5"
-                    checked={confirmed}
-                    onChange={(e) => confirmPaid(e.target.checked)}
-                  />
-                  {preview.paidCents
-                    ? 'Recebimento confirmado'
-                    : 'Venda sem saldo a receber conferida'}
+            </div>
+          )}
+          {data && (
+            <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <fieldset
+                disabled={busy || !!pending || !!preview}
+                className="min-w-0 space-y-4 text-sm font-medium"
+              >
+                <label className="block">
+                  Tutor
+                  <select
+                    className={select}
+                    value={tutorId}
+                    onChange={(e) => {
+                      edit()
+                      tutor(e.target.value)
+                      voucher('')
+                    }}
+                  >
+                    <option value="">
+                      {data.tutors.length ? 'Escolha o tutor' : 'Cadastre um tutor para vender'}
+                    </option>
+                    {data.tutors.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} · {t.pets.map((p) => p.name).join(', ') || t.id.slice(0, 8)}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" onClick={edit}>
-                    Voltar
-                  </Button>
-                  <Button disabled={!confirmed} onClick={() => void run('save')}>
-                    Registrar venda
-                  </Button>
+                <label className="block">
+                  Produto e lote
+                  <select
+                    className={select}
+                    value={lotId}
+                    onChange={(e) => {
+                      lot(e.target.value)
+                      amount('')
+                      edit()
+                    }}
+                  >
+                    <option value="">
+                      {lots.length ? 'Escolha o lote' : 'Nenhum lote disponível'}
+                    </option>
+                    {lots.map((l) => (
+                      <option
+                        key={l.id}
+                        disabled={items.some((i) => i.lotId === l.id)}
+                        value={l.id}
+                      >
+                        {label(l)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {selected && <p className="text-muted-foreground">{label(selected)}</p>}
+                <div className="grid grid-cols-2 gap-3">
+                  <label htmlFor="pdv-quantity">
+                    Quantidade
+                    <Input
+                      id="pdv-quantity"
+                      className="mt-1"
+                      inputMode="decimal"
+                      value={quantity}
+                      onChange={(e) => qty(e.target.value)}
+                    />
+                  </label>
+                  <label htmlFor="pdv-price">
+                    Preço unitário (R$)
+                    <Input
+                      id="pdv-price"
+                      className="mt-1"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      value={price}
+                      onChange={(e) => amount(e.target.value)}
+                    />
+                  </label>
                 </div>
-              </>
-            )}
-          </fieldset>
-        </div>
+                <Button
+                  variant="secondary"
+                  disabled={!selected || items.length >= 100}
+                  onClick={add}
+                >
+                  <Plus />
+                  Adicionar item
+                </Button>
+                <label className="block">
+                  Voucher
+                  <select
+                    className={select}
+                    value={voucherId}
+                    onChange={(e) => {
+                      edit()
+                      voucher(e.target.value)
+                    }}
+                  >
+                    <option value="">Sem voucher</option>
+                    {credits.map((credit) => (
+                      <option key={credit.id} value={credit.id}>
+                        Vale de troca · {money(credit.amountCents)} · {credit.id.slice(0, 8)}
+                      </option>
+                    ))}
+                    {vouchers.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.discountPercent}% · {v.targetItem || v.reason} · {v.id.slice(0, 8)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>
+              <fieldset
+                disabled={busy || !!pending}
+                className="min-w-0 space-y-4 rounded-xl bg-muted/60 p-4"
+              >
+                <legend className="sr-only">Resumo da venda</legend>
+                <h3 className="font-semibold">Carrinho · {items.length}</h3>
+                {items.map((i) => {
+                  const l = lots.find((a) => a.id === i.lotId)
+                  return (
+                    <div key={i.lotId} className="flex items-center justify-between gap-2 text-sm">
+                      <div className="min-w-0">
+                        <p>{l ? label(l) : 'Lote indisponível'}</p>
+                        <p>
+                          {i.quantity.toLocaleString('pt-BR')} × {money(i.unitPriceCents)} ·{' '}
+                          {money(lineTotal(i))}
+                        </p>
+                      </div>
+                      {!preview && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={'Remover ' + (l ? label(l) : 'lote')}
+                          onClick={() => {
+                            cart(items.filter((a) => a !== i))
+                            edit()
+                          }}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
+                    </div>
+                  )
+                })}
+                <p>Subtotal · {money(total)}</p>
+                {!preview ? (
+                  <Button
+                    disabled={
+                      !tutorId ||
+                      !items.length ||
+                      !!lotId ||
+                      items.some(
+                        (i) => !lots.some((l) => l.id === i.lotId && l.quantity >= i.quantity),
+                      )
+                    }
+                    onClick={() => void run('review')}
+                  >
+                    Revisar venda
+                  </Button>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <p>Voucher · − {money(preview.voucherDiscountCents)}</p>
+                      <p>Cashback utilizado · − {money(preview.cashbackAppliedCents)}</p>
+                      <p className="text-xl font-semibold">
+                        A receber · {money(preview.paidCents)}
+                      </p>
+                      <p>
+                        Próxima compra · {money(preview.cashbackEarnedCents)} de cashback (
+                        {preview.cashbackPercent}%)
+                      </p>
+                    </div>
+                    {preview.paidCents > 0 && (
+                      <label className="block">
+                        Forma de pagamento
+                        <select
+                          className={select}
+                          value={method}
+                          onChange={(e) => {
+                            pay(e.target.value as keyof typeof methods)
+                            confirmPaid(false)
+                          }}
+                        >
+                          {Object.entries(methods).map(([value, title]) => (
+                            <option key={value} value={value}>
+                              {title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                      Registro manual. O ERP não realiza transações bancárias nem emite documento
+                      fiscal.
+                    </p>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={confirmed}
+                        onChange={(e) => confirmPaid(e.target.checked)}
+                      />
+                      {preview.paidCents
+                        ? 'Recebimento confirmado'
+                        : 'Venda sem saldo a receber conferida'}
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="secondary" onClick={edit}>
+                        Voltar
+                      </Button>
+                      <Button disabled={!confirmed} onClick={() => void run('save')}>
+                        Registrar venda
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </fieldset>
+            </div>
+          )}
+          {data && <SalesJournal data={data} timezone={timezone} unitName={unitName} />}
+        </>
       )}
-      {data && <SalesJournal data={data} timezone={timezone} unitName={unitName} />}
     </section>
   )
 }
