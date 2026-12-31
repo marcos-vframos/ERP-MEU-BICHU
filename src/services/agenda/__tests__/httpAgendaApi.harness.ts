@@ -981,6 +981,18 @@ async function testUuidV7ECaseInsensitive(): Promise<void> {
   const api = buildHttpAgendaApi(deps)
   const res = await api.listAgendamentos()
   assertEqual(res.success, true, 'uuid-v7: agendamento com UUID v7 aceito')
+  // Cadastros demonstrativos persistidos usam UUID canônico sem versão/variante RFC.
+  const seededUnit = '38cd898f-28e6-a889-6b7a-eb4be8570d55'
+  const seededAppointment = { ...FAKE_APPOINTMENT, id: seededUnit, unitId: seededUnit }
+  const seededApi = buildHttpAgendaApi(
+    makeDeps(() => jsonResponse(200, { success: true, message: 'ok', data: [seededAppointment] })),
+  )
+  const seeded = await seededApi.listAgendamentos({ unitId: seededUnit })
+  assertEqual(
+    seeded.data,
+    [seededAppointment],
+    'UUID canônico persistido passa no filtro e na resposta',
+  )
   // Disponibilidade: solicitação com UUID v7 UPPERCASE, resposta lowercase —
   // a coerência compara SEM distinção de caixa.
   const payloadUpper = {

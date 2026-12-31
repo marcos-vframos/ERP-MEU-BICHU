@@ -74,11 +74,10 @@ export function isUuidV7(value: unknown): value is string {
   )
 }
 
-/** UUID v3/v4/v5/v7 (o domínio da API v1 usa UUID em todas as entidades). */
+/** UUID canônico do PostgreSQL. O gateway aceita identificadores sem exigir versão ou variante. */
 export function isUuid(value: unknown): value is string {
   return (
-    isString(value) &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-7][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+    isString(value) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
   )
 }
 
