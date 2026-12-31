@@ -1,3 +1,4 @@
+import { StockTransformations } from './StockTransformations'
 import { StockTransfers } from './StockTransfers'
 import { StockExchangeBatches } from './StockExchangeBatches'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -851,20 +852,35 @@ export function StockWorkspace({
                 <TabsTrigger value="receipts">Baixas individuais</TabsTrigger>
                 <TabsTrigger value="exchange-batches">Lotes de troca</TabsTrigger>
                 <TabsTrigger value="transfers">Transferências</TabsTrigger>
+                <TabsTrigger value="transformations">Transformações</TabsTrigger>
               </TabsList>
-              {tab !== 'receipts' && tab !== 'exchange-batches' && tab !== 'transfers' && (
-                <div className="relative w-full sm:w-64">
-                  <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    aria-label="Pesquisar estoque"
-                    placeholder={tab === 'lots' ? 'Produto, SKU ou lote' : 'Buscar produto ou SKU'}
-                    className="pl-9"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                </div>
-              )}
+              {tab !== 'receipts' &&
+                tab !== 'exchange-batches' &&
+                tab !== 'transfers' &&
+                tab !== 'transformations' && (
+                  <div className="relative w-full sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      aria-label="Pesquisar estoque"
+                      placeholder={
+                        tab === 'lots' ? 'Produto, SKU ou lote' : 'Buscar produto ou SKU'
+                      }
+                      className="pl-9"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                  </div>
+                )}
             </div>
+            <TabsContent value="transformations">
+              <StockTransformations
+                key={unitId}
+                unitId={unitId}
+                data={data}
+                canWrite={canWrite}
+                reload={refreshNow}
+              />
+            </TabsContent>
             <TabsContent value="transfers">
               <StockTransfers
                 key={unitId}

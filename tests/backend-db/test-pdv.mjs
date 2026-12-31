@@ -337,5 +337,29 @@ try {
     await assert.rejects(prepare({...cart(first,1,10000,32),voucherId:exchange.voucherId}),{code:'22023'});
     assert.equal((await credits()).some(x=>x.id===exchange.voucherId),false);
   });
+  await check('Doca evita conflitos e vincula referência fiscal somente após recebimento',async()=>{
+    await login(1);
+    const supplier=(await purchaseCommand('supplier.create',{name:'Fornecedor de descarga QA'})).id;
+    const product=(await purchaseCommand('product.create',{name:'Mercadoria para doca QA',sku:'DOCA-QA',unit:'un',minQuantity:0,referenceCost:4})).id;
+    const order=(await purchaseCommand('order.create',{supplierId:supplier,items:[{productId:product,quantity:3,unitCost:4}]})).id;
+    await purchaseCommand('order.approve',{orderId:order});
+    const workspace=(await q("select public.erp_purchase_query_v1($1,'workspace','{}') r",[id(11)])).rows[0].r;
+    const item=workspace.orders.find(x=>x.id===order).items[0].id;
+    const dock=async(action,payload,unit=11)=>(await q('select public.erp_receiving_dock_v1($1,$2,$3::jsonb) r',[id(unit),action,JSON.stringify(payload)])).rows[0].r;
+    const request={id:randomUUID(),orderId:order,startAt:(await dateAfter(1))+'T08:00',minutes:30,dock:'Doca 1'};
+    assert.equal((await dock('book',request)).state,'booked');
+    assert.deepEqual(await dock('book',request),await dock('book',request));
+    await assert.rejects(dock('book',{...request,id:randomUUID()}),{code:'22023'});
+    assert.equal((await dock('unload',{id:request.id})).state,'unloading');
+    await assert.rejects(dock('finish',{id:request.id,fiscalReference:'2201'}),{code:'22023'});
+    await purchaseCommand('order.receive',{orderId:order,items:[{itemId:item,quantity:3}]});
+    assert.equal((await dock('finish',{id:request.id,fiscalReference:'2201'})).state,'checked');
+    const refs=await dock('documents',{reference:'2201'});
+    assert.equal(refs.length,1);
+    assert.equal(refs[0].source_id,order);
+    assert.deepEqual(await dock('documents',{reference:'2201'},12),[]);
+    await login(3);
+    await assert.rejects(dock('documents',{reference:'2201'}),{code:'42501'});
+  });
   console.log('PDV',native?'PostgreSQL':'PGlite',passed,'OK');
 } finally { await db.close(); }

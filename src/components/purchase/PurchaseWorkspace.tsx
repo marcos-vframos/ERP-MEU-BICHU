@@ -1,3 +1,4 @@
+import { FiscalLookup, ReceivingDock } from './ReceivingDock'
 import {
   cloneElement,
   useEffect,
@@ -106,7 +107,15 @@ const errText = (e: unknown) =>
 const textValue = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
 const numberValue = (form: FormData, key: string) => Number(textValue(form, key))
 
-type Tab = 'orders' | 'quotes' | 'catalog' | 'stock' | 'finance' | 'branches'
+type Tab =
+  | 'orders'
+  | 'quotes'
+  | 'catalog'
+  | 'stock'
+  | 'finance'
+  | 'branches'
+  | 'receiving'
+  | 'fiscal'
 type DraftLine = { key: number; productId: string; quantity: string; unitCost: string }
 type Draft =
   | { kind: 'supplier' }
@@ -1300,11 +1309,13 @@ export function PurchaseWorkspace({
   unitId,
   actorId,
   roles,
+  timezone = 'America/Sao_Paulo',
   onBusyChange,
 }: {
   unitId: string
   actorId: string
   roles: readonly string[]
+  timezone?: string
   onBusyChange?: (busy: boolean) => void
 }) {
   const [data, setData] = useState<PurchaseWorkspaceData | null>(null)
@@ -1536,6 +1547,8 @@ export function PurchaseWorkspace({
             <TabsTrigger value="branches" className="px-3 py-2">
               Estoque por filial
             </TabsTrigger>
+            <TabsTrigger value="receiving">Recebimento e descarga</TabsTrigger>
+            <TabsTrigger value="fiscal">Consulta fiscal</TabsTrigger>
             <TabsTrigger value="finance" className="px-3 py-2">
               <BarChart3 className="mr-1.5 h-4 w-4" />
               Financeiro e ABC
@@ -1623,6 +1636,19 @@ export function PurchaseWorkspace({
         </TabsContent>
         <TabsContent value="branches">
           <BranchStock key={unitId} unitId={unitId} actorId={actorId} />
+        </TabsContent>
+        <TabsContent value="receiving">
+          <ReceivingDock
+            key={unitId}
+            unitId={unitId}
+            timezone={timezone}
+            data={data}
+            canReceive={permissions.receive && !blocked}
+            openReceipt={(order) => open({ kind: 'receive', order })}
+          />
+        </TabsContent>
+        <TabsContent value="fiscal">
+          <FiscalLookup key={unitId} unitId={unitId} timezone={timezone} />
         </TabsContent>
         <TabsContent value="finance">
           <Finance data={data} />

@@ -247,3 +247,48 @@ export async function recordStockTransfer(
     }),
   )
 }
+
+const transformationSchema = z.object({
+  number: z.string(),
+  createdAt: timestamp,
+  source: z.string(),
+  target: z.string(),
+  inputQuantity: quantity,
+  inputUnit: z.string(),
+  outputQuantity: quantity,
+  outputUnit: z.string(),
+  reason: z.string(),
+  lotCode: z.string(),
+  expiresOn: date.nullable(),
+})
+export type StockTransformation = z.infer<typeof transformationSchema>
+export async function listStockTransformations(unitId: string) {
+  return z
+    .array(transformationSchema)
+    .parse(
+      await call('erp_stock_transformation_v1', {
+        p_unit_id: unitId,
+        p_action: 'list',
+        p_payload: {},
+      }),
+    )
+}
+export async function recordStockTransformation(
+  unitId: string,
+  payload: {
+    lotId: string
+    targetProductId: string
+    inputQuantity: number
+    outputQuantity: number
+    reason: string
+    commandId: string
+  },
+) {
+  return transformationSchema.parse(
+    await call('erp_stock_transformation_v1', {
+      p_unit_id: unitId,
+      p_action: 'record',
+      p_payload: payload,
+    }),
+  )
+}

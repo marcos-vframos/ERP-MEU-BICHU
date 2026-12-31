@@ -203,3 +203,53 @@ export async function executePurchase(
     )
   return parsed.data.id
 }
+
+const receivingSlot = z.object({
+  id: identifier,
+  order_id: identifier,
+  start_at: z.string(),
+  minutes: positive,
+  dock: z.string(),
+  notes: text,
+  state: z.enum(['booked', 'unloading', 'checked', 'cancelled']),
+  fiscal_reference: z.string().nullable(),
+})
+export type ReceivingSlot = z.infer<typeof receivingSlot>
+const fiscalDocument = z.object({
+  direction: z.enum(['recebida', 'venda']),
+  reference: z.string(),
+  recorded_at: z.string(),
+  source_id: identifier,
+})
+export type LocalFiscalDocument = z.infer<typeof fiscalDocument>
+export async function receivingList(unitId: string) {
+  return z.array(receivingSlot).parse(
+    await call('erp_receiving_dock_v1', {
+      p_unit_id: unitId,
+      p_action: 'list',
+      p_payload: {},
+    }),
+  )
+}
+export async function receivingCommand(
+  unitId: string,
+  action: 'book' | 'unload' | 'finish' | 'cancel',
+  payload: Record<string, unknown>,
+) {
+  return receivingSlot.parse(
+    await call('erp_receiving_dock_v1', {
+      p_unit_id: unitId,
+      p_action: action,
+      p_payload: payload,
+    }),
+  )
+}
+export async function localFiscalDocuments(unitId: string, reference: string) {
+  return z.array(fiscalDocument).parse(
+    await call('erp_receiving_dock_v1', {
+      p_unit_id: unitId,
+      p_action: 'documents',
+      p_payload: { reference },
+    }),
+  )
+}

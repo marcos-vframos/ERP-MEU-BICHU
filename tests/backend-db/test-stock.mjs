@@ -302,5 +302,24 @@ try {
     await login(7);
     await expectRejected(transfer('list',{}),['42501']);
   });
+  await check('Transformação registra saída e novo lote sem duplicar e preserva validade',async()=>{
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL('20261231172000_stock_transformations.sql',migrationDir),'utf8'));
+    await login(1);
+    const lot=(await ws()).lots.find(l=>l.lotCode==='QA-MANUAL');
+    const target=(await purchaseCommand('product.create',{name:'Porção de teste',sku:'QA-PORCAO',unit:'porção',minQuantity:0,referenceCost:2})).id;
+    const rpc=async(action,payload,unit=11)=>(await q('select public.erp_stock_transformation_v1($1,$2,$3::jsonb) r',[id(unit),action,JSON.stringify(payload)])).rows[0].r;
+    const payload={commandId:randomUUID(),lotId:lot.id,targetProductId:target,inputQuantity:1,outputQuantity:4,reason:'Separação em porções'};
+    await expectRejected(rpc('record',{...payload,inputQuantity:100000},11),['22023']);
+    const transformation=await rpc('record',payload);
+    assert.deepEqual(await rpc('record',payload),transformation);
+    const data=await ws(), output=data.lots.find(l=>l.id===transformation.outputLot);
+    assert.equal(Number(data.lots.find(l=>l.id===lot.id).quantity),Number(lot.quantity)-1);
+    assert.equal(Number(output.quantity),4);
+    assert.equal(output.expiresOn,lot.expiresOn);
+    assert.deepEqual(await rpc('list',{},12),[]);
+    await login(7);
+    await expectRejected(rpc('record',payload),['42501']);
+  });
   console.log(`Stock ${native?'native PostgreSQL':'PGlite'}: ${passed}/${passed} passed`);
 } finally { await db.close(); }
