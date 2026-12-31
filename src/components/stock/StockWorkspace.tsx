@@ -9,6 +9,7 @@ import {
   Search,
   TriangleAlert,
 } from 'lucide-react'
+import { StockReceiptLookup } from './StockReceiptLookup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -33,6 +34,8 @@ import {
 import {
   executeStock,
   loadStock,
+  loadStockReceipt,
+  type StockReceipt,
   stockCommandStatus,
   StockApiError,
   type StockWorkspaceData,
@@ -71,6 +74,25 @@ const purposes: { value: StockPurpose; label: string }[] = [
   { value: 'damage', label: 'Avaria' },
   { value: 'expired', label: 'Descarte por vencimento' },
   { value: 'adjustment', label: 'Ajuste de inventário' },
+]
+
+const outgoingReasons: { label: string; purpose: StockPurpose }[] = [
+  { label: 'Consumo interno', purpose: 'consumption' },
+  { label: 'Venda já realizada', purpose: 'sale' },
+  { label: 'Entrada indevida', purpose: 'adjustment' },
+  { label: 'Estorno de entrada (baixa manual)', purpose: 'adjustment' },
+  { label: 'Furto', purpose: 'loss' },
+  { label: 'Morte de mercadoria viva', purpose: 'loss' },
+  { label: 'Produto avariado', purpose: 'damage' },
+  { label: 'Produto com infestação', purpose: 'damage' },
+  { label: 'Produto embolorado', purpose: 'damage' },
+  { label: 'Produto errado', purpose: 'adjustment' },
+  { label: 'Produto vencido', purpose: 'expired' },
+  { label: 'Sem data de validade', purpose: 'loss' },
+  { label: 'Tamanho incorreto', purpose: 'adjustment' },
+  { label: 'Troca 0800', purpose: 'adjustment' },
+  { label: 'Outra perda', purpose: 'loss' },
+  { label: 'Ajuste de inventário', purpose: 'adjustment' },
 ]
 
 type Draft =
@@ -325,7 +347,7 @@ function StockDialog({
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label htmlFor={unique + '-purpose'}>Finalidade da saída</Label>
+                <Label htmlFor={unique + '-purpose'}>Motivo da baixa</Label>
                 <select
                   id={unique + '-purpose'}
                   name="purpose"
@@ -334,18 +356,40 @@ function StockDialog({
                   defaultValue=""
                 >
                   <option value="" disabled>
-                    Selecione a finalidade
+                    Selecione o motivo
                   </option>
-                  {purposes.map((item) => (
+                  {outgoingReasons.map((item) => (
                     <option
-                      key={item.value}
-                      value={item.value}
-                      disabled={expired && ['sale', 'consumption'].includes(item.value)}
+                      key={item.label}
+                      value={item.label}
+                      disabled={expired && ['sale', 'consumption'].includes(item.purpose)}
                     >
                       {item.label}
                     </option>
                   ))}
                 </select>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor={unique + '-sector'}>Setor operacional</Label>
+                    <Input
+                      id={unique + '-sector'}
+                      name="sector"
+                      maxLength={60}
+                      placeholder="Ex.: Recebimento"
+                    />
+                  </div>
+                  <label className="space-y-1 text-sm">
+                    <span>Destino</span>
+                    <select className={selectClass} name="destination" defaultValue="" required>
+                      <option value="" disabled>
+                        Selecione o destino
+                      </option>
+                      <option>Separação em loja</option>
+                      <option>Descarte</option>
+                      <option>Sem destinação física</option>
+                    </select>
+                  </label>
+                </div>
                 {expired && (
                   <p className="text-xs text-destructive">
                     Lote vencido ou que vence hoje não pode ser usado para venda ou consumo.
@@ -360,7 +404,9 @@ function StockDialog({
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor={unique + '-reason'}>Motivo / referência</Label>
+              <Label htmlFor={unique + '-reason'}>
+                {draft.kind === 'stock.out' ? 'Ocorrência da baixa' : 'Motivo / referência'}
+              </Label>
               <Textarea
                 id={unique + '-reason'}
                 name="reason"
@@ -423,6 +469,7 @@ export function StockWorkspace({
   const [refresh, setRefresh] = useState(0)
   const [search, setSearch] = useState('')
   const [tab, setTab] = useState('products')
+  const [receipt, setReceipt] = useState<StockReceipt | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [draft, setDraft] = useState<Draft | null>(null)
   const [formError, setFormError] = useState('')
@@ -494,12 +541,24 @@ export function StockWorkspace({
     let uncertain = false
     try {
       attempt ??= await reserve(actorId, unitId, intent)
-      await executeStock(unitId, attempt.intent, attempt.key)
+      const recordId = await executeStock(unitId, attempt.intent, attempt.key)
       clearAttempt(attempt)
       setDraft(null)
       setPending(null)
       setNotice('Movimentação confirmada pelo servidor.')
       setRefresh((value) => value + 1)
+      if (attempt.intent.action === 'stock.out') {
+        const record = await loadStockReceipt(unitId, recordId).catch(() => null)
+        if (record) {
+          setReceipt(record)
+          setTab('receipts')
+          setNotice('Baixa confirmada. Número ' + record.number + '.')
+        } else {
+          setNotice(
+            'Baixa confirmada. O comprovante está indisponível no momento. ID ' + recordId + '.',
+          )
+        }
+      }
     } catch (error) {
       if (!attempt) {
         setFormError(
@@ -556,12 +615,34 @@ export function StockWorkspace({
         },
       })
     } else if (draft.kind === 'stock.out') {
-      const purpose = purposes.find((item) => item.value === get('purpose'))?.value
-      if (!purpose) {
-        setFormError('Selecione a finalidade da saída.')
+      const classification = outgoingReasons.find((item) => item.label === get('purpose'))
+      const destination = get('destination')
+      const sector = get('sector')
+      if (!classification || !destination) {
+        setFormError('Selecione o motivo da saída e o destino.')
         return
       }
-      void run({ action: draft.kind, payload: { lotId: draft.lotId, quantity, reason, purpose } })
+      const auditedReason = [
+        classification.label,
+        destination,
+        sector ? 'Setor: ' + sector : '',
+        reason,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      if (auditedReason.length > 500) {
+        setFormError('Encurte a ocorrência ou o setor para registrar o motivo completo.')
+        return
+      }
+      void run({
+        action: draft.kind,
+        payload: {
+          lotId: draft.lotId,
+          quantity,
+          reason: auditedReason,
+          purpose: classification.purpose,
+        },
+      })
     } else {
       void run({
         action: draft.kind,
@@ -765,18 +846,29 @@ export function StockWorkspace({
                 <TabsTrigger value="products">Produtos</TabsTrigger>
                 <TabsTrigger value="lots">Lotes e validade</TabsTrigger>
                 <TabsTrigger value="moves">Movimentações</TabsTrigger>
+                <TabsTrigger value="receipts">Consulta de lote e troca</TabsTrigger>
               </TabsList>
-              <div className="relative w-full sm:w-64">
-                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  aria-label="Pesquisar estoque"
-                  placeholder={tab === 'lots' ? 'Produto, SKU ou lote' : 'Buscar produto ou SKU'}
-                  className="pl-9"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </div>
+              {tab !== 'receipts' && (
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    aria-label="Pesquisar estoque"
+                    placeholder={tab === 'lots' ? 'Produto, SKU ou lote' : 'Buscar produto ou SKU'}
+                    className="pl-9"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </div>
+              )}
             </div>
+            <TabsContent value="receipts">
+              <StockReceiptLookup
+                key={unitId + ':' + (receipt?.number ?? '')}
+                unitId={unitId}
+                timezone={timezone}
+                initial={receipt}
+              />
+            </TabsContent>
             <TabsContent value="products" className="space-y-3">
               {!products.length ? (
                 <Empty>

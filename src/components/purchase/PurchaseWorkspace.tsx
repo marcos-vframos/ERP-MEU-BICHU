@@ -22,6 +22,7 @@ import {
   Truck,
   X,
 } from 'lucide-react'
+import { BranchStock } from './BranchStock'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -105,7 +106,7 @@ const errText = (e: unknown) =>
 const textValue = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
 const numberValue = (form: FormData, key: string) => Number(textValue(form, key))
 
-type Tab = 'orders' | 'quotes' | 'catalog' | 'stock' | 'finance'
+type Tab = 'orders' | 'quotes' | 'catalog' | 'stock' | 'finance' | 'branches'
 type DraftLine = { key: number; productId: string; quantity: string; unitCost: string }
 type Draft =
   | { kind: 'supplier' }
@@ -1532,6 +1533,9 @@ export function PurchaseWorkspace({
             <TabsTrigger value="stock" className="px-3 py-2">
               Estoque e reposição
             </TabsTrigger>
+            <TabsTrigger value="branches" className="px-3 py-2">
+              Estoque por filial
+            </TabsTrigger>
             <TabsTrigger value="finance" className="px-3 py-2">
               <BarChart3 className="mr-1.5 h-4 w-4" />
               Financeiro e ABC
@@ -1616,6 +1620,9 @@ export function PurchaseWorkspace({
         </TabsContent>
         <TabsContent value="stock">
           <Stock data={data} create={permissions.create} blocked={blocked} open={open} />
+        </TabsContent>
+        <TabsContent value="branches">
+          <BranchStock key={unitId} unitId={unitId} actorId={actorId} />
         </TabsContent>
         <TabsContent value="finance">
           <Finance data={data} />

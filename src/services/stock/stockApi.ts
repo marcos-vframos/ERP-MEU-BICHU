@@ -156,3 +156,32 @@ export async function executeStock(
     throw new StockApiError('Resposta sem confirmação de estoque. Reenvie a mesma operação.', true)
   return parsed.data.id
 }
+
+const receiptSchema = z.object({
+  number: z.string().regex(/^\d+$/),
+  branch: z.string(),
+  product: z.string(),
+  sku: z.string(),
+  unit: z.string(),
+  lotCode: z.string().nullable(),
+  expiresOn: date.nullable(),
+  quantity,
+  reason: z.string(),
+  purpose: z.string().nullable(),
+  createdAt: timestamp,
+})
+export type StockReceipt = z.infer<typeof receiptSchema>
+
+export async function loadStockReceipt(
+  unitId: string,
+  reference: string,
+): Promise<StockReceipt | null> {
+  const parsed = receiptSchema.nullable().safeParse(
+    await call('erp_stock_movement_receipt_v1', {
+      p_unit_id: unitId,
+      p_reference: reference.trim(),
+    }),
+  )
+  if (!parsed.success) throw new StockApiError('Resposta inválida ao consultar a baixa.')
+  return parsed.data
+}

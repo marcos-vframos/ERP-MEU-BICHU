@@ -233,5 +233,26 @@ try {
       }finally{await Promise.all(clients.map(c=>c.end()));}
     });
   }
+  await check('Comprovante numérico da baixa preserva idempotência e restringe consulta por filial',async()=>{
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL('20261231143000_stock_movement_receipt.sql',migrationDir),'utf8'));
+    await login(1);
+    const find = async (unit,reference) => (await q('select public.erp_stock_movement_receipt_v1($1,$2) r',[id(unit),reference])).rows[0].r;
+    const lot = (await ws()).lots.find(l=>l.lotCode==='QA-MANUAL');
+    const payload={lotId:lot.id,quantity:1,purpose:'damage',reason:'Produto avariado · Descarte'};
+    const key=randomUUID();
+    const result=await command('stock.out',payload,11,key);
+    const receipt=await find(11,result.id);
+    assert.match(receipt.number,/^\d+$/);
+    assert.equal(receipt.quantity,1);
+    assert.equal(receipt.reason,payload.reason);
+    assert.equal(receipt.lotCode,lot.lotCode);
+    assert.deepEqual(await find(11,receipt.number),receipt);
+    assert.deepEqual(await command('stock.out',payload,11,key),result);
+    assert.equal(await find(12,receipt.number),null);
+    await expectRejected(find(21,receipt.number),['42501']);
+    await login(7);
+    await expectRejected(find(11,receipt.number),['42501']);
+  });
   console.log(`Stock ${native?'native PostgreSQL':'PGlite'}: ${passed}/${passed} passed`);
 } finally { await db.close(); }

@@ -547,6 +547,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      erp_monthly_sales_indicators_v1: {
+        Args: { p_unit_id: string }
+        Returns: Json
+      }
       erp_agenda_availability_v1: {
         Args: {
           p_closes: string

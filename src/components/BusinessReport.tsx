@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { discounts, loadFinance, type Report, type Ledger } from '@/services/finance/financeApi'
+import { MonthlySales } from './MonthlySales'
 const money = (n: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n / 100)
 const short = (s: string) => s.slice(5).split('-').reverse().join('/')
@@ -82,6 +83,7 @@ export function BusinessReport({ unitId, timezone }: { unitId: string; timezone:
           </Button>
         </div>
       </div>
+      <MonthlySales key={unitId} unitId={unitId} version={version} />
       {error ? (
         <p role="alert">{error}</p>
       ) : !r || !t ? (

@@ -29,8 +29,12 @@ const normal = (s: string) =>
 export function RegistryDirectory({
   unit,
   onBusyChange,
+  onBook,
+  onHistory,
 }: {
   unit: HomologUnit
+  onBook?: (petId: string) => void
+  onHistory?: (petId: string) => void
   onBusyChange: (busy: boolean) => void
 }) {
   const [data, setData] = useState<RegistryData | null>(null)
@@ -254,7 +258,7 @@ export function RegistryDirectory({
                 {pets.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-3 p-3 bg-muted/50 rounded-lg"
+                    className="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted/50 rounded-lg"
                   >
                     <PawPrint className="shrink-0 text-primary" />
                     <div className="flex-1 min-w-0">
@@ -265,14 +269,26 @@ export function RegistryDirectory({
                           .join(' · ')}
                       </p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={'Editar animal ' + p.name}
-                      onClick={() => editPet(p)}
-                    >
-                      <Pencil />
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {onBook && (
+                        <Button size="sm" variant="secondary" onClick={() => onBook(p.id)}>
+                          Agendar
+                        </Button>
+                      )}
+                      {onHistory && (
+                        <Button size="sm" variant="outline" onClick={() => onHistory(p.id)}>
+                          Prontuário
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={'Editar animal ' + p.name}
+                        onClick={() => editPet(p)}
+                      >
+                        <Pencil />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>

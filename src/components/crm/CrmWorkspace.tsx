@@ -55,6 +55,7 @@ import {
 } from '@/services/crm/crmApi'
 
 import { downloadCrmFlyer } from '@/services/crm/crmFlyer'
+import { CustomerSavings } from './CustomerSavings'
 import { ExpiryLeads } from '@/components/crm/ExpiryLeads'
 
 const money = (cents: number) =>
@@ -655,6 +656,7 @@ function TutorDetails({
           </Table>
         )}
       </section>
+      <CustomerSavings key={tutor.id} name={tutor.name} timezone={timezone} purchases={purchases} />
       <section className="space-y-3">
         <Heading
           title="Histórico de consumo"

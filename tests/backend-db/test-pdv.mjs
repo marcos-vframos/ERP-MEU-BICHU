@@ -212,6 +212,19 @@ try {
     assert.equal((await ws()).totals.netCents,19627);
   });
 
+  await check('Indicadores mensais reconciliam PDV, série e mapa sem acesso cruzado', async () => {
+    const monthly = async () => (await q('select public.erp_monthly_sales_indicators_v1($1) r',[id(11)])).rows[0].r;
+    const report = await monthly();
+    assert.equal(report.summary.net, (await ws()).totals.netCents);
+    assert.equal(report.summary.net, report.summary.gross - report.summary.discounts);
+    assert.equal(report.daily.filter(row => row.period === 0).reduce((sum,row) => sum + row.volume,0), report.summary.sales);
+    assert.equal(report.heat.reduce((sum,row) => sum + row.volume,0), report.summary.sales);
+    assert.ok(report.summary.items > 0 && report.summary.customers > 0);
+    await login(3);
+    await assert.rejects(monthly(),{code:'42501'});
+    await login(1);
+  });
+
   if (native) {
     const clients = [cluster.getPgClient(),cluster.getPgClient()];
     try {

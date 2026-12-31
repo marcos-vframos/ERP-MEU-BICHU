@@ -30,14 +30,17 @@ const normal = (s: string) =>
 export function StaffDirectory({
   unit,
   onBusyChange,
+  onAgenda,
 }: {
   unit: HomologUnit
+  onAgenda?: (staffId: string) => void
   onBusyChange: (busy: boolean) => void
 }) {
   const [data, setData] = useState<StaffDirectoryData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
   const [query, setQuery] = useState('')
+  const [procedure, setProcedure] = useState('')
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [services, setServices] = useState<string[]>([])
@@ -139,7 +142,11 @@ export function StaffDirectory({
     }
   }
 
-  const visible = data?.staff.filter((s) => normal(s.name).includes(normal(query))) ?? []
+  const visible =
+    data?.staff.filter(
+      (s) =>
+        normal(s.name).includes(normal(query)) && (!procedure || s.serviceIds.includes(procedure)),
+    ) ?? []
   return (
     <section className="space-y-5" aria-label="Equipe da unidade">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -197,6 +204,22 @@ export function StaffDirectory({
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
+            <div className="max-w-md space-y-1">
+              <Label htmlFor="staff-procedure-filter">Procedimento</Label>
+              <select
+                id="staff-procedure-filter"
+                className="w-full rounded-md border bg-background p-2 text-sm"
+                value={procedure}
+                onChange={(event) => setProcedure(event.target.value)}
+              >
+                <option value="">Todos os procedimentos</option>
+                {data.services.map((service) => (
+                  <option key={service.id} value={service.id}>
+                    {service.name}
+                  </option>
+                ))}
+              </select>
+            </div>
             {visible.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {query
@@ -207,13 +230,30 @@ export function StaffDirectory({
               <ul className="space-y-2">
                 {visible.map((s) => (
                   <li key={s.id} className="rounded-lg bg-muted/40 px-4 py-3">
-                    <p className="font-medium">{s.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {data.services
-                        .filter((svc) => s.serviceIds.includes(svc.id))
-                        .map((svc) => svc.name)
-                        .join(', ') || 'Sem serviços associados'}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium">{s.name}</p>
+                      {onAgenda && (
+                        <Button variant="outline" size="sm" onClick={() => onAgenda(s.id)}>
+                          Ver agenda
+                        </Button>
+                      )}
+                    </div>
+                    <details className="mt-1 text-sm text-muted-foreground">
+                      <summary className="cursor-pointer py-1">
+                        {
+                          data.services.filter((service) => s.serviceIds.includes(service.id))
+                            .length
+                        }{' '}
+                        procedimentos vinculados
+                      </summary>
+                      <ul className="mt-2 grid gap-1 pl-4 sm:grid-cols-2">
+                        {data.services
+                          .filter((service) => s.serviceIds.includes(service.id))
+                          .map((service) => (
+                            <li key={service.id}>{service.name}</li>
+                          ))}
+                      </ul>
+                    </details>
                   </li>
                 ))}
               </ul>

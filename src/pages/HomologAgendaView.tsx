@@ -603,15 +603,37 @@ function AuthorizedWork({
               {section === 'inicio' ? (
                 <WorkDashboard unit={unit} userId={userId} allowed={allowed} open={open} />
               ) : section === 'agenda' ? (
-                <UnitAgenda unit={unit} userId={userId} />
+                <UnitAgenda
+                  unit={unit}
+                  userId={userId}
+                  initialPetId={params.get('animal') ?? undefined}
+                  initialServiceId={params.get('procedimento') ?? undefined}
+                  initialStaffId={params.get('profissional') ?? undefined}
+                />
               ) : section === 'atendimento' ? (
                 <DailyQueue unit={unit} userId={userId} />
               ) : section === 'equipe' ? (
-                <StaffDirectory unit={unit} onBusyChange={setRegistryBusy} />
+                <StaffDirectory
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                  onAgenda={(staffId) => setParams({ area: 'agenda', profissional: staffId })}
+                />
               ) : section === 'servicos' ? (
-                <ServiceCatalogDirectory unit={unit} onBusyChange={setRegistryBusy} />
+                <ServiceCatalogDirectory
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                  onBook={
+                    canSchedule(unit)
+                      ? (serviceId) => setParams({ area: 'agenda', procedimento: serviceId })
+                      : undefined
+                  }
+                />
               ) : section === 'clinica' ? (
-                <ClinicalWorkspace unit={unit} onBusyChange={setRegistryBusy} />
+                <ClinicalWorkspace
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                  initialPetId={params.get('animal') ?? undefined}
+                />
               ) : section === 'crm' ? (
                 <CrmWorkspace {...common} roles={unit.roles} />
               ) : section === 'estoque' ? (
@@ -625,7 +647,20 @@ function AuthorizedWork({
               ) : section === 'compras' ? (
                 <PurchaseWorkspace {...common} roles={unit.roles} />
               ) : section === 'cadastro' ? (
-                <RegistryDirectory unit={unit} onBusyChange={setRegistryBusy} />
+                <RegistryDirectory
+                  unit={unit}
+                  onBusyChange={setRegistryBusy}
+                  onBook={
+                    canSchedule(unit)
+                      ? (petId) => setParams({ area: 'agenda', animal: petId })
+                      : undefined
+                  }
+                  onHistory={
+                    allowed.clinica
+                      ? (petId) => setParams({ area: 'clinica', animal: petId })
+                      : undefined
+                  }
+                />
               ) : (
                 <section className="max-w-xl space-y-5">
                   <h2 className="text-2xl font-semibold tracking-tight">Configurações</h2>
@@ -927,7 +962,19 @@ function DailyQueue({ unit, userId }: DailyProps) {
     </section>
   )
 }
-function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
+function UnitAgenda({
+  unit,
+  userId,
+  initialPetId,
+  initialServiceId,
+  initialStaffId,
+}: {
+  unit: HomologUnit
+  userId: string
+  initialPetId?: string
+  initialServiceId?: string
+  initialStaffId?: string
+}) {
   const canManage = canSchedule(unit)
   const [date, setDate] = useState(() => unitToday(unit.timezone))
   const days = useMemo(() => getWeek(date), [date])
@@ -938,13 +985,27 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [refresh, setRefresh] = useState(0)
-  const [staffFilter, setStaffFilter] = useState('')
+  const [staffFilter, setStaffFilter] = useState(initialStaffId ?? '')
   const [search, setSearch] = useState('')
-  const [highlightedServices, setHighlightedServices] = useState<string[]>([])
+  const [procedureFilter, setProcedureFilter] = useState('')
   const moveLock = useRef(false)
   const [moving, setMoving] = useState(false)
   const [moveError, setMoveError] = useState('')
-  const [booking, setBooking] = useState<{ date: string; time: string } | null>(null)
+  const [booking, setBooking] = useState<{
+    date: string
+    time: string
+    petId?: string
+    serviceId?: string
+  } | null>(() =>
+    canManage && (initialPetId || initialServiceId)
+      ? {
+          date: unitToday(unit.timezone),
+          time: '08:00',
+          petId: initialPetId,
+          serviceId: initialServiceId,
+        }
+      : null,
+  )
   const [detail, setDetail] = useState<AgendamentoV1 | null>(null)
   const api = useMemo(() => buildHomologAgendaApi(userId), [userId])
   const reload = useCallback(() => setRefresh((x) => x + 1), [])
@@ -994,7 +1055,14 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
       active = false
     }
   }, [unit, refresh, canManage])
-  const filtered = appointments.filter((a) => !staffFilter || a.staffId === staffFilter)
+  const procedures = [...new Set(appointments.map((a) => a.serviceLabel))].sort((a, b) =>
+    a.localeCompare(b, 'pt-BR'),
+  )
+  const filtered = appointments.filter(
+    (a) =>
+      (!staffFilter || a.staffId === staffFilter) &&
+      (!procedureFilter || a.serviceLabel === procedureFilter),
+  )
   const searchActive = normalizeSearch(search).length > 0
   const searchResults = filtered.filter((a) =>
     matchesSearch(search, a.tutorName, a.petName, a.staffName, a.serviceLabel),
@@ -1115,32 +1183,24 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap gap-2" aria-label="Destacar procedimentos">
-          {catalog?.services.map((service) => (
-            <Button
-              key={service.id}
-              size="sm"
-              variant={highlightedServices.includes(service.service_type) ? 'default' : 'outline'}
-              aria-pressed={highlightedServices.includes(service.service_type)}
-              onClick={() =>
-                setHighlightedServices((old) =>
-                  old.includes(service.service_type)
-                    ? old.filter((x) => x !== service.service_type)
-                    : [...old, service.service_type],
-                )
-              }
-            >
-              <span
-                className={`mr-2 h-2 w-2 rounded-full ${colors[service.service_type] ?? 'bg-primary'}`}
-              />
-              {service.name}
-            </Button>
-          ))}
-          {highlightedServices.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => setHighlightedServices([])}>
-              Limpar destaque
-            </Button>
-          )}
+        <div className="max-w-md space-y-1">
+          <Label htmlFor="agenda-procedure">Procedimento</Label>
+          <select
+            id="agenda-procedure"
+            className={selectClass}
+            value={procedureFilter}
+            onChange={(event) => setProcedureFilter(event.target.value)}
+          >
+            <option value="">Todos os procedimentos da semana</option>
+            {procedureFilter && !procedures.includes(procedureFilter) && (
+              <option value={procedureFilter}>{procedureFilter}</option>
+            )}
+            {procedures.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
         <ErrorNotice message={error} />
         <ErrorNotice message={moveError} />
@@ -1191,7 +1251,6 @@ function UnitAgenda({ unit, userId }: { unit: HomologUnit; userId: string }) {
             }}
             onSelectAppointment={(id) => setDetail(appointments.find((a) => a.id === id) ?? null)}
             getDotColor={(s) => colors[s] ?? 'bg-primary'}
-            highlightedServices={highlightedServices}
             onMoveAppointment={(id, slot, day) => void moveAppointment(id, slot, day)}
             canMoveAppointment={(a) =>
               canManage && !moving && ['confirmed', 'rescheduled'].includes(a.status)
@@ -1267,21 +1326,28 @@ function BookingDialog({
 }: {
   unit: HomologUnit
   catalog: HomologCatalog
-  booking: { date: string; time: string }
+  booking: { date: string; time: string; petId?: string; serviceId?: string }
   api: Api
   onCatalogUpdated: (catalog: HomologCatalog) => void
   onClose: () => void
   onSuccess: () => void
 }) {
-  const [tutor, setTutor] = useState(catalog.tutors[0]?.id ?? '')
+  const initialPet = catalog.pets.find((item) => item.id === booking.petId)
+  const [tutor, setTutor] = useState(initialPet?.tutor_id ?? catalog.tutors[0]?.id ?? '')
   const [tutorSearch, setTutorSearch] = useState('')
   const visibleTutors = catalog.tutors.filter(
     (t) =>
       matchesSearch(tutorSearch, t.name, t.phone ?? '') ||
       catalog.pets.some((p) => p.tutor_id === t.id && matchesSearch(tutorSearch, p.name)),
   )
-  const [pet, setPet] = useState(catalog.pets.find((p) => p.tutor_id === tutor)?.id ?? '')
-  const [serviceId, setService] = useState(catalog.services[0]?.id ?? '')
+  const [pet, setPet] = useState(
+    initialPet?.id ?? catalog.pets.find((p) => p.tutor_id === tutor)?.id ?? '',
+  )
+  const [serviceId, setService] = useState(
+    catalog.services.find((item) => item.id === booking.serviceId)?.id ??
+      catalog.services[0]?.id ??
+      '',
+  )
   const service = catalog.services.find((s) => s.id === serviceId)
   const staffOptions = catalog.staff.filter((s) =>
     catalog.staffServices.some((x) => x.staff_id === s.id && x.service_id === serviceId),
@@ -1301,7 +1367,9 @@ function BookingDialog({
   const registrationFormLock = useRef(false)
   const lock = useRef(false)
   const intention = useRef<BookingIntent | null>(null)
-  const makePayload = (): (Omit<CriarAgendamentoPayloadV1, 'idempotencyKey'> & { serviceId: string }) | null => {
+  const makePayload = ():
+    | (Omit<CriarAgendamentoPayloadV1, 'idempotencyKey'> & { serviceId: string })
+    | null => {
     if (
       !service ||
       !catalog.tutors.some((t) => t.id === tutor) ||
@@ -1403,7 +1471,14 @@ function BookingDialog({
         p_notes: p.notes,
         p_key: intention.current.payload.idempotencyKey,
       })
-      if (error || !data || typeof data !== 'object' || Array.isArray(data) || data.success !== true) throw Error(error?.message ?? 'Falha ao agendar.')
+      if (
+        error ||
+        !data ||
+        typeof data !== 'object' ||
+        Array.isArray(data) ||
+        data.success !== true
+      )
+        throw Error(error?.message ?? 'Falha ao agendar.')
       intention.current = null
       onSuccess()
     } catch (e) {
@@ -1693,8 +1768,10 @@ function StatusDialog({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
   const [service, setService] = useState(() => {
-    const matches = catalog?.services.filter((s) => s.name === a.serviceLabel && s.service_type === a.service)
-    return matches?.length === 1 ? matches[0]?.id ?? '' : ''
+    const matches = catalog?.services.filter(
+      (s) => s.name === a.serviceLabel && s.service_type === a.service,
+    )
+    return matches?.length === 1 ? (matches[0]?.id ?? '') : ''
   })
   const [staff, setStaff] = useState(a.staffId)
   const [duration, setDuration] = useState(a.durationMinutes)
@@ -1722,7 +1799,14 @@ function StatusDialog({
           p_staff: staff,
           p_duration: duration,
         })
-        if (error || !data || typeof data !== 'object' || Array.isArray(data) || data.success !== true) throw Error(error?.message ?? 'Falha ao reagendar.')
+        if (
+          error ||
+          !data ||
+          typeof data !== 'object' ||
+          Array.isArray(data) ||
+          data.success !== true
+        )
+          throw Error(error?.message ?? 'Falha ao reagendar.')
       } else {
         const result = await api.updateStatus({
           appointmentId: a.id,
@@ -1825,7 +1909,9 @@ function StatusDialog({
                       setDuration(next.duration_minutes)
                     }}
                   >
-                    <option value="" disabled>Selecione o procedimento</option>
+                    <option value="" disabled>
+                      Selecione o procedimento
+                    </option>
                     {catalog.services.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}

@@ -156,14 +156,16 @@ function ShiftTimeline({ stay, format }: { stay: Stay; format: (date: string) =>
 }
 export function ClinicalWorkspace({
   unit,
+  initialPetId,
   onBusyChange,
 }: {
   unit: HomologUnit
+  initialPetId?: string
   onBusyChange: (busy: boolean) => void
 }) {
   const [query, setQuery] = useState(''),
     [patients, setPatients] = useState<Patient[]>([]),
-    [selected, setSelected] = useState<string | null>(null),
+    [selected, setSelected] = useState<string | null>(initialPetId ?? null),
     [history, setHistory] = useState<ClinicalHistory | null>(null)
   const [searching, setSearching] = useState(true),
     [loading, setLoading] = useState(false),

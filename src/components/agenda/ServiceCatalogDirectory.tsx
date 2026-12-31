@@ -31,9 +31,11 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 
 export function ServiceCatalogDirectory({
   unit,
+  onBook,
   onBusyChange,
 }: {
   unit: HomologUnit
+  onBook?: (serviceId: string) => void
   onBusyChange: (busy: boolean) => void
 }) {
   const [data, setData] = useState<ServiceCatalogEntry[] | null>(null)
@@ -211,25 +213,54 @@ export function ServiceCatalogDirectory({
                 {query ? 'Nenhum serviço encontrado.' : 'Nenhum serviço cadastrado nesta unidade.'}
               </p>
             ) : (
-              <ul className="space-y-2">
-                {visible.map((s) => (
-                  <li
-                    key={s.id}
-                    className="rounded-lg bg-muted/40 px-4 py-3 flex flex-wrap justify-between gap-2"
-                  >
-                    <div>
-                      <p className="font-medium">{s.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {catalogServiceTypes.find((t) => t.value === s.service_type)?.label ??
-                          s.service_type}
-                        {' · '}
-                        {s.duration_minutes} min · {s.capacity} simultâneo(s)
-                      </p>
-                    </div>
-                    <p className="font-medium">{currency.format(s.price_cents / 100)}</p>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-2">
+                {catalogServiceTypes.map((category) => {
+                  const services = visible.filter(
+                    (service) => service.service_type === category.value,
+                  )
+                  if (!services.length) return null
+                  return (
+                    <details
+                      key={category.value}
+                      open={Boolean(query.trim()) || undefined}
+                      className="rounded-lg bg-muted/40 px-4 py-3"
+                    >
+                      <summary className="cursor-pointer font-medium">
+                        {category.label} · {services.length}
+                      </summary>
+                      <ul className="mt-2 divide-y divide-border">
+                        {services.map((service) => (
+                          <li
+                            key={service.id}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3"
+                          >
+                            <div>
+                              <p className="font-medium">{service.name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {service.duration_minutes} min · {service.capacity} simultâneo(s)
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <p className="font-medium">
+                                {currency.format(service.price_cents / 100)}
+                              </p>
+                              {onBook && (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => onBook(service.id)}
+                                >
+                                  Agendar
+                                </Button>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )
+                })}
+              </div>
             )}
           </>
         )
